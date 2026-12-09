@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -21,6 +20,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { publicImages } from "@/lib/images";
+import { PublicImage } from "@/components/public/PublicImage";
 
 type Service = { id: string; name: string; price: number; durationMin: number; category: string; description?: string | null };
 type Barber = { id: string; displayName: string; specialty: string | null; photoUrl?: string | null; bio?: string | null };
@@ -92,22 +92,6 @@ function addToCalendar(appointment: AppointmentResult, service: Service, shopNam
   link.download = `cita-${appointment.id}.ics`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function PublicPhoto({ src, alt, className }: { src: string | null | undefined; alt: string; className: string }) {
-  const [failed, setFailed] = useState(false);
-  const valid = src?.startsWith("https://images.unsplash.com/") ? src : null;
-  return (
-    <div className={`relative overflow-hidden bg-[var(--public-surface-raised)] ${className}`}>
-      {valid && !failed ? (
-        <Image src={valid} alt={alt} fill sizes="(max-width: 640px) 100vw, 380px" className="object-cover" onError={() => setFailed(true)} />
-      ) : (
-        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_55%_25%,#d4a8532b,transparent_55%),linear-gradient(145deg,#222226,#101012)] text-[var(--public-accent)]/70">
-          <Scissors size={25} aria-hidden="true" />
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function BookingFlow({
@@ -353,7 +337,7 @@ export function BookingFlow({
                     <div className="mt-5 grid gap-3">
                       {filteredServices.map((service, index) => (
                         <button key={service.id} type="button" className={`public-service-option ${serviceId === service.id ? "public-service-option-selected" : ""}`} onClick={() => setServiceId(service.id)}>
-                          <PublicPhoto src={publicImages.services[index % publicImages.services.length]} alt="" className="size-[72px] shrink-0 rounded-xl" />
+                          <PublicImage src={publicImages.services[index % publicImages.services.length]} alt="" className="size-[72px] shrink-0 rounded-xl" sizes="72px" />
                           <span className="min-w-0 flex-1 text-left"><span className="block font-display text-lg">{service.name}</span><span className="mt-1 block line-clamp-1 text-xs text-[var(--public-muted)]">{service.description || service.category.toLowerCase()}</span><span className="mt-2 flex items-center gap-1 text-[11px] text-[var(--public-muted)]"><Clock3 size={12} />{service.durationMin} min</span></span>
                           <span className="flex shrink-0 flex-col items-end gap-2"><span className="font-semibold text-[var(--public-accent)]">S/ {service.price.toFixed(2)}</span><span className={`grid size-5 place-items-center rounded-full border ${serviceId === service.id ? "border-[var(--public-accent)] bg-[var(--public-accent)] text-[#111]" : "border-[var(--public-border)]"}`}>{serviceId === service.id && <Check size={13} />}</span></span>
                         </button>
@@ -378,7 +362,7 @@ export function BookingFlow({
                       </button>
                       {barbers.map((barber, index) => (
                         <button key={barber.id} type="button" className={`public-barber-option ${barberId === barber.id ? "public-service-option-selected" : ""}`} onClick={() => setBarberId(barber.id)}>
-                          <PublicPhoto src={barber.photoUrl ?? publicImages.barbers[index % publicImages.barbers.length]} alt="" className="size-[68px] shrink-0 rounded-xl" />
+                          <PublicImage src={barber.photoUrl ?? publicImages.barbers[index % publicImages.barbers.length]} alt="" className="size-[68px] shrink-0 rounded-xl" sizes="68px" />
                           <span className="min-w-0 flex-1 text-left"><span className="block font-display text-lg">{barber.displayName}</span><span className="mt-1 block truncate text-xs text-[var(--public-muted)]">{barber.specialty || "Barbero profesional"}</span><span className="mt-2 flex items-center gap-1 text-[10px] text-[var(--public-accent)]"><Star size={11} fill="currentColor" />Atención personalizada</span></span>
                           <span className={`grid size-5 place-items-center rounded-full border ${barberId === barber.id ? "border-[var(--public-accent)] bg-[var(--public-accent)] text-[#111]" : "border-[var(--public-border)]"}`}>{barberId === barber.id && <Check size={13} />}</span>
                         </button>

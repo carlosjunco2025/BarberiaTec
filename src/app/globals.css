@@ -226,6 +226,24 @@ h1, h2, h3, h4, .font-display {
 .public-summary-row small, .public-summary-row strong { display: block; }
 .public-summary-row small { color: var(--public-muted); font-size: 10px; }
 .public-summary-row strong { margin-top: 3px; font-size: 12px; font-weight: 500; }
+.public-page-banner { position: relative; display: flex; min-height: 285px; align-items: center; overflow: hidden; border: 1px solid var(--public-border); border-radius: 18px; padding: 28px; }
+.public-sort-select { display: flex; min-height: 44px; align-items: center; gap: 8px; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding: 0 12px; color: var(--public-muted); }
+.public-sort-select select { max-width: 190px; border: 0; background: transparent; color: var(--public-cream); font-size: 11px; outline: 0; }
+.public-sort-select option { background: #17171a; }
+.public-directory-barber { overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); transition: transform 230ms ease, border-color 230ms ease, box-shadow 230ms ease; }
+.public-directory-barber:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--public-accent) 50%, var(--public-border)); box-shadow: 0 14px 40px #d4a85312; }
+.public-product-filters { position: sticky; top: 100px; border: 1px solid var(--public-border); border-radius: 14px; background: var(--public-surface); padding: 18px; }
+.public-filter-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid transparent; border-radius: 8px; padding: 9px 10px; color: var(--public-muted); text-align: left; font-size: 11px; transition: background 180ms ease, color 180ms ease; }
+.public-filter-option span { color: #77767e; font-size: 10px; }
+.public-filter-option:hover, .public-filter-selected { background: #d4a85312; color: var(--public-accent); }
+.public-product-filters input[type="radio"] { accent-color: var(--public-accent); }
+.public-add-cart { display: inline-flex; min-height: 30px; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--public-border); border-radius: 7px; padding: 0 7px; color: var(--public-cream); font-size: 9px; transition: border-color 180ms ease, background 180ms ease, color 180ms ease; }
+.public-add-cart:hover:not(:disabled) { border-color: var(--public-accent); background: var(--public-accent); color: #111; }
+.public-add-cart:disabled { cursor: not-allowed; opacity: .5; }
+.public-cart-backdrop { position: fixed; inset: 0; z-index: 80; background: #000a; }
+.public-cart-drawer { position: absolute; inset: 0 0 0 auto; display: flex; width: min(100%, 440px); flex-direction: column; border-left: 1px solid var(--public-border); background: var(--public-bg); padding: 22px; box-shadow: -20px 0 60px #0008; }
+.public-quantity-button { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid var(--public-border); border-radius: 6px; color: var(--public-cream); }
+.public-quantity-button:hover { border-color: var(--public-accent); color: var(--public-accent); }
 @media (max-width: 639px) {
   .public-container { width: min(100% - 32px, 1280px); }
   .public-footer { margin-bottom: 74px; }
@@ -250,6 +268,14 @@ h1, h2, h3, h4, .font-display {
   .public-booking-aside-open .public-booking-aside-toggle svg { transform: rotate(180deg); }
   .public-booking-aside-content { display: none; max-height: calc(65vh - 48px); overflow-y: auto; border-top: 1px solid var(--public-border); padding: 13px 0 15px; }
   .public-booking-aside-open .public-booking-aside-content { display: block; }
+  .public-page-banner { min-height: 250px; padding: 22px; }
+  .public-sort-select { flex: 1; }
+  .public-sort-select select { max-width: none; width: 100%; }
+  .public-product-filters { position: static; padding: 14px; }
+  .public-product-filters > div:first-child > div { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .public-filter-option { flex: 0 0 auto; border: 1px solid var(--public-border); }
+  .public-product-filters > div:last-child { display: none; }
+  .public-cart-drawer { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .public-site *, .public-site *::before, .public-site *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
