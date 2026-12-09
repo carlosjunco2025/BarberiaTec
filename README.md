@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Barber SaaS (Don Filo demo)
 
-## Getting Started
+Sistema web SaaS para barberías (multi-tenant) construido con Next.js (App Router) + TypeScript.
 
-First, run the development server:
+## Stack
+
+- Next.js 14+ (App Router), TypeScript
+- Tailwind CSS (tema oscuro barbería: carbón/dorado/crema)
+- Prisma ORM + PostgreSQL
+- Auth.js (NextAuth v5, Credentials) con roles
+- Zod, date-fns, TanStack Query (instalado), Recharts/FullCalendar (instalados para extender UI)
+
+## Requisitos
+
+- Node.js 18+
+- Docker (para PostgreSQL local)
+
+## Instalación (4 comandos / flujo recomendado)
+
+1. Instalar dependencias
+
+```bash
+npm install
+```
+
+2. Levantar base de datos (Docker)
+
+```bash
+docker compose up -d
+```
+
+3. Configurar variables de entorno
+
+Copia `.env.example` a `.env` y ajusta si es necesario. Por defecto usa el Postgres de Docker.
+
+```bash
+cp .env.example .env
+```
+
+4. Migrar y seedear (desarrollo)
+
+```bash
+npx prisma db push
+npx prisma db seed
+```
+
+5. Ejecutar en desarrollo
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+App: http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Usuarios demo (seed)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Owner: `owner@donfilo.pe` / `Barber123!`
+- Barbero: `barbero@donfilo.pe` / `Barber123!`
 
-## Learn More
+Barbería demo pública: http://localhost:3000/don-filo
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts útiles
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `npm run dev` - desarrollo
+- `npm run build` - build producción
+- `npm run start` - iniciar build
+- `npm run db:push` - Prisma db push
+- `npm run db:seed` - seed
+- `npm test` - tests (Vitest, incluye tests del motor de disponibilidad)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Notas importantes
 
-## Deploy on Vercel
+- **Multi-tenant**: rutas públicas por slug `/[slug]`. Los datos se filtran por `barbershopId`.
+- **Motor de disponibilidad**: calcula slots (30 min) restando horario, descansos, bloqueos y citas no canceladas; valida duración del servicio y evita dobles reservas con verificación transaccional (409 si hay conflicto).
+- **Mock / pendiente (no productivo todavía)**:
+  - Pagos online (Yape/Plin/Tarjeta): solo estructura/modelo/UI a extender.
+  - Envío real por API de WhatsApp: se genera link `wa.me` con mensaje prellenado.
+  - Algunas pantallas admin/barbero están como **estructura/base** (esqueletos) y deben completarse con CRUDs, calendario FullCalendar, dashboards Recharts, etc.
+- **Zona horaria**: lógica en servidor usa fechas ISO; ajustar a `America/Lima` en UI/formatos según se extienda.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Despliegue sugerido (producción)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Vercel** (frontend/Next.js) + **Neon** o **Supabase** (PostgreSQL).
+- Configura `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `NEXT_PUBLIC_APP_URL`.
+- Ejecuta migraciones con `prisma migrate deploy` en el pipeline.
+
+## Estructura (resumen)
+
+- `src/app` - rutas App Router (público `[slug]`, admin, barbero, login, APIs)
+- `src/server/availability.ts` - motor de disponibilidad
+- `src/lib` - prisma, auth
+- `prisma/schema.prisma`, `prisma/seed.ts`
+- `tests/` - Vitest
+
+## Próximos pasos recomendados
+
+1. Completar CRUDs admin (servicios/productos/barberos/horarios) y agenda con FullCalendar.
+2. Dashboard con Recharts (ingresos, top servicios, ocupación).
+3. Integrar WhatsApp Business API y pasarela de pagos real.
+4. Añadir rate limiting y hardening en endpoints públicos.
+5. Migrar middleware a `proxy` cuando Next lo requiera definitivamente.
