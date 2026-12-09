@@ -6,7 +6,11 @@ export default function AdminPage() {
       <h1 className="text-3xl font-display text-[var(--accent)] mb-4">Panel Admin</h1>
       <p className="text-[var(--muted)] mb-6">Bienvenido. Aquí irán: dashboard, agenda, horarios, catálogo, barberos, comisiones, caja, clientes, configuración.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {["Dashboard", "Agenda", "Horarios", "Catálogo", "Barberos", "Comisiones", "Caja", "Clientes", "Configuración"].map((t) => (
+        <Link href="/admin/catalogo" className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 hover:border-[var(--accent)] block">
+          <h2 className="font-semibold">Catálogo</h2>
+          <p className="text-[var(--muted)] text-sm mt-1">Servicios (y productos)</p>
+        </Link>
+        {["Dashboard", "Agenda", "Horarios", "Barberos", "Comisiones", "Caja", "Clientes", "Configuración"].map((t) => (
           <div key={t} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4">
             <h2 className="font-semibold">{t}</h2>
             <p className="text-[var(--muted)] text-sm mt-1">En desarrollo (estructura lista).</p>
