@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  OWNER
+  RECEPTION
+  BARBER
+  CLIENT
+}
+
+enum ServiceCategory {
+  CORTE
+  PEINADO
+  BARBA
+  COMBO
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AppointmentOrigin {
+  ONLINE
+  MANUAL
+}
+
+enum TimeBlockReason {
+  VACACIONES
+  DIA_LIBRE
+  OTRO
+}
+
+enum CashEntryType {
+  INGRESO
+  EGRESO
+}
+
+enum PaymentMethod {
+  EFECTIVO
+  YAPE
+  PLIN
+  TARJETA
+}
+
+enum LoyaltyLevel {
+  BRONCE
+  PLATA
+  ORO
+}
+
+model Barbershop {
+  id               String   @id @default(cuid())
+  name             String
+  slug             String   @unique
+  logoUrl          String?
+  primaryColor     String   @default("#D4A853")
+  address          String?
+  phone            String?
+  whatsapp         String?
+  instagram        String?
+  facebook         String?
+  mapsUrl          String?
+  openingPolicies  String?
+  cancelPolicies   String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  users        User[]
+  barbers      Barber[]
+  services     Service[]
+  products     Product[]
+  customers    Customer[]
+  appointments Appointment[]
+  cashEntries  CashEntry[]
+  cashClosings CashClosing[]
+  reviews      Review[]
+  waitlist     WaitlistEntry[]
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         Role       @default(RECEPTION)
+  barbershopId String?
+  barbershop   Barbershop? @relation(fields: [barbershopId], references: [id])
+  barber       Barber?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Barber {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id])
+  barbershopId     String
+  barbershop       Barbershop @relation(fields: [barbershopId], references: [id])
+  displayName      String
+  bio              String?
+  specialty        String?
+  photoUrl         String?
+  commissionPercent Float   @default(40)
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  schedules    WorkSchedule[]
+  timeBlocks   TimeBlock[]
+  appointments Appointment[]
+  reviews      Review[]
+}
+
+model Service {
+  id           String          @id @default(cuid())
+  barbershopId String
+  barbershop   Barbershop      @relation(fields: [barbershopId], references: [id])
+  name         String
+  description  String?
+  imageUrl     String?
+  durationMin  Int
+  price        Decimal         @db.Decimal(10, 2)
+  category     ServiceCategory
+  visible      Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  appointments Appointment[]
+}
+
+model Product {
+  id           String     @id @default(cuid())
+  barbershopId String
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
+  name         String
+  imageUrl     String?
+  price        Decimal    @db.Decimal(10, 2)
+  stock        Int        @default(0)
+  visible      Boolean    @default(true)
+  lowStockAlert Int       @default(3)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model WorkSchedule {
+  id         String   @id @default(cuid())
+  barberId   String
+  barber     Barber   @relation(fields: [barberId], references: [id])
+  dayOfWeek  Int      // 0=Sunday ... 6=Saturday
+  startTime  String   // "09:00"
+  endTime    String   // "18:00"
+  breakStart String?  // "13:00"
+  breakEnd   String?  // "14:00"
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([barberId, dayOfWeek])
+}
+
+model TimeBlock {
+  id         String          @id @default(cuid())
+  barberId   String
+  barber     Barber          @relation(fields: [barberId], references: [id])
+  startAt    DateTime
+  endAt      DateTime
+  reason     TimeBlockReason @default(OTRO)
+  note       String?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([barberId, startAt, endAt])
+}
+
+model Customer {
+  id           String     @id @default(cuid())
+  barbershopId String
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
+  name         String
+  whatsapp     String
+  notes        String?
+  preferences  String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  appointments Appointment[]
+  loyalty      LoyaltyCard?
+  reviews      Review[]
+  waitlist     WaitlistEntry[]
+
+  @@index([barbershopId, whatsapp])
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  barbershopId  String
+  barbershop    Barbershop        @relation(fields: [barbershopId], references: [id])
+  customerId    String
+  customer      Customer          @relation(fields: [customerId], references: [id])
+  barberId      String
+  barber        Barber            @relation(fields: [barberId], references: [id])
+  serviceId     String
+  service       Service           @relation(fields: [serviceId], references: [id])
+  startAt       DateTime
+  endAt         DateTime
+  status        AppointmentStatus @default(PENDING)
+  origin        AppointmentOrigin @default(ONLINE)
+  priceFinal    Decimal           @db.Decimal(10, 2)
+  commissionAmt Decimal           @db.Decimal(10, 2) @default(0)
+  publicToken   String            @unique @default(cuid())
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([barbershopId, barberId, startAt])
+  @@index([barbershopId, startAt])
+}
+
+model CashEntry {
+  id           String        @id @default(cuid())
+  barbershopId String
+  barbershop   Barbershop    @relation(fields: [barbershopId], references: [id])
+  type         CashEntryType
+  amount       Decimal       @db.Decimal(10, 2)
+  method       PaymentMethod
+  concept      String
+  date         DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+}
+
+model CashClosing {
+  id           String     @id @default(cuid())
+  barbershopId String
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
+  date         DateTime   @db.Date
+  totalIngresos Decimal   @db.Decimal(10, 2) @default(0)
+  totalEgresos  Decimal   @db.Decimal(10, 2) @default(0)
+  byMethod      Json?
+  expectedCash  Decimal   @db.Decimal(10, 2) @default(0)
+  countedCash   Decimal   @db.Decimal(10, 2) @default(0)
+  difference    Decimal   @db.Decimal(10, 2) @default(0)
+  notes         String?
+  createdAt    DateTime   @default(now())
+
+  @@unique([barbershopId, date])
+}
+
+model Review {
+  id           String     @id @default(cuid())
+  barbershopId String
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
+  barberId     String
+  barber       Barber     @relation(fields: [barberId], references: [id])
+  customerId   String?
+  customer     Customer?  @relation(fields: [customerId], references: [id])
+  customerName String
+  rating       Int
+  comment      String?
+  createdAt    DateTime   @default(now())
+}
+
+model LoyaltyCard {
+  id         String       @id @default(cuid())
+  customerId String       @unique
+  customer   Customer     @relation(fields: [customerId], references: [id])
+  points     Int          @default(0)
+  level      LoyaltyLevel @default(BRONCE)
+  visits     Int          @default(0)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+}
+
+model WaitlistEntry {
+  id           String     @id @default(cuid())
+  barbershopId String
+  barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
+  customerId   String
+  customer     Customer   @relation(fields: [customerId], references: [id])
+  barberId     String?
+  preferredDate DateTime?
+  note         String?
+  createdAt    DateTime   @default(now())
+}
