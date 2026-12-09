@@ -1,0 +1,90 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin";
+import { z } from "zod";
+
+export async function GET(req: Request) {
+  const authz = await requireAdmin();
+  if (!authz) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!authz.barbershopId) return NextResponse.json({ error: "No barbershop" }, { status: 400 });
+  const url = new URL(req.url);
+  const date = url.searchParams.get("date"); // YYYY-MM-DD
+  const where: any = { barbershopId: authz.barbershopId };
+  if (date) {
+    const dayStart = new Date(date + "T00:00:00");
+    const dayEnd = new Date(date + "T23:59:59.999");
+    where.startAt = { gte: dayStart, lte: dayEnd };
+  }
+  const appts = await prisma.appointment.findMany({
+    where,
+    include: { customer: true, barber: true, service: true },
+    orderBy: { startAt: "asc" },
+    take: 200,
+  });
+  return NextResponse.json(appts);
+}
+
+const createSchema = z.object({
+  barberId: z.string().min(1),
+  serviceId: z.string().min(1),
+  startAt: z.string().datetime(),
+  customerName: z.string().min(2),
+  customerWhatsapp: z.string().min(6),
+});
+
+export async function POST(req: Request) {
+  const authz = await requireAdmin();
+  if (!authz) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!authz.barbershopId) return NextResponse.json({ error: "No barbershop" }, { status: 400 });
+  const json = await req.json().catch(() => null);
+  const parsed = createSchema.safeParse(json);
+  if (!parsed.success) return NextResponse.json({ error: "Datos inválidos", details: parsed.error.flatten() }, { status: 400 });
+  const { barberId, serviceId, startAt, customerName, customerWhatsapp } = parsed.data;
+  const service = await prisma.service.findFirst({ where: { id: serviceId, barbershopId: authz.barbershopId } });
+  if (!service) return NextResponse.json({ error: "Servicio no encontrado" }, { status: 404 });
+  const barber = await prisma.barber.findFirst({ where: { id: barberId, barbershopId: authz.barbershopId } });
+  if (!barber) return NextResponse.json({ error: "Barbero no encontrado" }, { status: 404 });
+  const start = new Date(startAt);
+  const end = new Date(start.getTime() + service.durationMin * 60000);
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const conflict = await tx.appointment.findFirst({
+        where: {
+          barberId,
+          barbershopId: authz.barbershopId!,
+          status: { notIn: ["CANCELLED"] },
+          startAt: { lt: end },
+          endAt: { gt: start },
+        },
+      });
+      if (conflict) throw new Error("CONFLICT");
+      let customer = await tx.customer.findFirst({ where: { barbershopId: authz.barbershopId!, whatsapp: customerWhatsapp } });
+      if (!customer) {
+        customer = await tx.customer.create({ data: { barbershopId: authz.barbershopId!, name: customerName, whatsapp: customerWhatsapp } });
+        await tx.loyaltyCard.create({ data: { customerId: customer.id } });
+      } else {
+        await tx.customer.update({ where: { id: customer.id }, data: { name: customerName } });
+      }
+      const appt = await tx.appointment.create({
+        data: {
+          barbershopId: authz.barbershopId!,
+          customerId: customer.id,
+          barberId,
+          serviceId,
+          startAt: start,
+          endAt: end,
+          status: "CONFIRMED",
+          origin: "MANUAL",
+          priceFinal: service.price,
+          commissionAmt: 0,
+        },
+        include: { customer: true, barber: true, service: true },
+      });
+      return appt;
+    });
+    return NextResponse.json(result, { status: 201 });
+  } catch (e: any) {
+    if (e.message === "CONFLICT") return NextResponse.json({ error: "Horario ya ocupado" }, { status: 409 });
+    return NextResponse.json({ error: "Error al crear cita" }, { status: 500 });
+  }
+}
