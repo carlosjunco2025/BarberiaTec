@@ -182,6 +182,50 @@ h1, h2, h3, h4, .font-display {
 .public-compare-handle span::after { right: 8px; transform: translateY(-50%) rotate(135deg); }
 .public-compare-range { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; margin: 0; cursor: ew-resize; opacity: 0; }
 .public-compare-range:focus-visible { opacity: .01; outline-offset: -3px !important; }
+.public-booking-stepper { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
+.public-booking-progress { position: absolute; top: 17px; left: 7%; right: 7%; height: 2px; background: var(--public-border); }
+.public-booking-progress span { display: block; height: 100%; background: var(--public-accent); }
+.public-step { position: relative; z-index: 1; display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: center; gap: 7px; color: var(--public-muted); }
+.public-step:disabled { cursor: default; }
+.public-step-icon { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--public-border); border-radius: 50%; background: var(--public-bg); transition: border-color 220ms ease, background 220ms ease, color 220ms ease; }
+.public-step-active .public-step-icon { border-color: color-mix(in srgb, var(--public-accent) 60%, var(--public-border)); color: var(--public-accent); }
+.public-step-current .public-step-icon { border-color: var(--public-accent); background: var(--public-accent); color: #14110c; box-shadow: 0 0 0 4px color-mix(in srgb, var(--public-accent) 13%, transparent); }
+.public-step-label { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.public-step-active .public-step-label { color: var(--public-cream); }
+.public-booking-search { display: flex; height: 44px; align-items: center; gap: 10px; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding-inline: 13px; color: var(--public-muted); }
+.public-booking-search:focus-within { border-color: var(--public-accent); }
+.public-booking-search input { width: 100%; border: 0; background: transparent; color: var(--public-cream); font-size: 13px; outline: 0; }
+.public-service-option, .public-barber-option { display: flex; width: 100%; align-items: center; gap: 14px; border: 1px solid var(--public-border); border-radius: 14px; background: #131315; padding: 12px; transition: border-color 200ms ease, background 200ms ease, box-shadow 200ms ease; }
+.public-service-option:hover, .public-barber-option:hover, .public-service-option-selected { border-color: color-mix(in srgb, var(--public-accent) 65%, var(--public-border)); background: color-mix(in srgb, var(--public-accent) 5%, #131315); }
+.public-service-option-selected { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--public-accent) 20%, transparent); }
+.public-booking-skeleton { position: relative; overflow: hidden; border-radius: 12px; background: var(--public-surface-raised); }
+.public-booking-skeleton::after { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #ffffff0b, transparent); content: ""; animation: public-skeleton 1.3s infinite; transform: translateX(-100%); }
+@keyframes public-skeleton { to { transform: translateX(100%); } }
+.public-booking-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border: 1px dashed var(--public-border); border-radius: 14px; background: #101012; padding: 22px; color: var(--public-muted); font-size: 13px; }
+.public-date-strip { display: flex; gap: 8px; overflow-x: auto; padding: 3px 2px 8px; scrollbar-color: var(--public-border) transparent; scrollbar-width: thin; }
+.public-date-option { display: flex; min-width: 59px; flex-direction: column; align-items: center; gap: 3px; border: 1px solid var(--public-border); border-radius: 12px; background: #121214; padding: 9px 7px; color: var(--public-muted); transition: border-color 200ms ease, background 200ms ease, color 200ms ease; }
+.public-date-option strong { color: var(--public-cream); font-size: 18px; font-weight: 600; }
+.public-date-option span { font-size: 9px; text-transform: capitalize; }
+.public-date-option:hover { border-color: var(--public-accent); }
+.public-date-selected { border-color: var(--public-accent); background: color-mix(in srgb, var(--public-accent) 11%, #121214); color: var(--public-accent); }
+.public-date-selected strong { color: var(--public-accent); }
+.public-time-option { min-height: 43px; border: 1px solid var(--public-border); border-radius: 9px; background: #121214; color: #e6e2d9; font-size: 12px; transition: border-color 180ms ease, background 180ms ease, color 180ms ease; }
+.public-time-option:hover, .public-time-selected { border-color: var(--public-accent); background: color-mix(in srgb, var(--public-accent) 10%, #121214); color: var(--public-accent); }
+.public-booking-field { display: block; }
+.public-booking-field > span { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 600; }
+.public-booking-field input { width: 100%; height: 48px; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding: 0 14px; color: var(--public-cream); font-size: 14px; }
+.public-booking-field input:focus { border-color: var(--public-accent); outline: none; }
+.public-booking-field small { display: block; margin-top: 7px; color: var(--public-muted); font-size: 10px; }
+.public-booking-confirm-summary { display: flex; align-items: center; gap: 10px; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding: 13px; color: var(--public-muted); font-size: 11px; }
+.public-ticket { position: relative; border: 1px solid var(--public-border); border-radius: 14px; background: #121214; padding: 20px; }
+.public-booking-aside { position: sticky; top: 100px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); padding: 22px; }
+.public-booking-aside-toggle { display: none; }
+.public-summary-row { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
+.public-summary-row:last-child { margin-bottom: 0; }
+.public-summary-icon { display: grid; width: 34px; height: 34px; flex-shrink: 0; place-items: center; border: 1px solid var(--public-border); border-radius: 10px; color: var(--public-accent); }
+.public-summary-row small, .public-summary-row strong { display: block; }
+.public-summary-row small { color: var(--public-muted); font-size: 10px; }
+.public-summary-row strong { margin-top: 3px; font-size: 12px; font-weight: 500; }
 @media (max-width: 639px) {
   .public-container { width: min(100% - 32px, 1280px); }
   .public-footer { margin-bottom: 74px; }
@@ -194,6 +238,18 @@ h1, h2, h3, h4, .font-display {
   .public-quick-view { opacity: 1; transform: translateY(0); }
   .public-empty-card { align-items: flex-start; padding: 20px; }
   .public-compare { height: 190px; }
+  .public-booking-stepper { gap: 0; }
+  .public-booking-progress { top: 15px; left: 8%; right: 8%; }
+  .public-step-icon { width: 32px; height: 32px; }
+  .public-step-label { max-width: 62px; font-size: 8px; }
+  .public-service-option, .public-barber-option { gap: 10px; padding: 9px; }
+  .public-date-option { min-width: 54px; }
+  .public-booking-aside { position: fixed; z-index: 38; right: 10px; bottom: 76px; left: 10px; max-height: 65vh; border-radius: 14px; padding: 0 15px; box-shadow: 0 12px 45px #0009; }
+  .public-booking-aside-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 14px 0; color: var(--public-cream); font-size: 13px; font-weight: 600; }
+  .public-booking-aside-toggle svg { color: var(--public-accent); transition: transform 200ms ease; }
+  .public-booking-aside-open .public-booking-aside-toggle svg { transform: rotate(180deg); }
+  .public-booking-aside-content { display: none; max-height: calc(65vh - 48px); overflow-y: auto; border-top: 1px solid var(--public-border); padding: 13px 0 15px; }
+  .public-booking-aside-open .public-booking-aside-content { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
   .public-site *, .public-site *::before, .public-site *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
