@@ -1,0 +1,476 @@
+"use client";
+
+import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock3,
+  Scissors,
+  Search,
+  ShieldCheck,
+  Star,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { publicImages } from "@/lib/images";
+import { PublicImage } from "@/components/public/PublicImage";
+
+type Service = { id: string; name: string; price: number; durationMin: number; category: string; description?: string | null };
+type Barber = { id: string; displayName: string; specialty: string | null; photoUrl?: string | null; bio?: string | null };
+type Slot = { start: string; end: string; barberId: string };
+type AppointmentResult = { id: string; publicToken: string; startAt: string; endAt: string; status: string };
+type CartDate = { value: string; weekday: string; day: string; month: string };
+
+const stepNames = ["Servicio", "Barbero", "Fecha y hora", "Tus datos", "Confirmación"];
+const categories = [
+  { value: "TODOS", label: "Todos" },
+  { value: "CORTE", label: "Cortes" },
+  { value: "BARBA", label: "Barba" },
+  { value: "COMBO", label: "Combos" },
+  { value: "PEINADO", label: "Peinados" },
+];
+
+function localDateKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function buildDates(): CartDate[] {
+  return Array.from({ length: 14 }, (_, index) => {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + index);
+    return {
+      value: localDateKey(date),
+      weekday: index === 0 ? "Hoy" : new Intl.DateTimeFormat("es-PE", { weekday: "short" }).format(date).replace(".", ""),
+      day: String(date.getDate()),
+      month: new Intl.DateTimeFormat("es-PE", { month: "short" }).format(date).replace(".", ""),
+    };
+  });
+}
+
+function formatTime(dateString: string) {
+  return new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: true }).format(new Date(dateString));
+}
+
+function formatAppointmentDate(dateString: string) {
+  return new Intl.DateTimeFormat("es-PE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(dateString));
+}
+
+function addToCalendar(appointment: AppointmentResult, service: Service, shopName: string) {
+  const escapeIcs = (value: string) => value.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\n/g, "\\n");
+  const toIcsDate = (value: string) => new Date(value).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const content = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Barberia//Reserva//ES",
+    "BEGIN:VEVENT",
+    `UID:${appointment.id}@barberia`,
+    `DTSTAMP:${toIcsDate(new Date().toISOString())}`,
+    `DTSTART:${toIcsDate(appointment.startAt)}`,
+    `DTEND:${toIcsDate(appointment.endAt)}`,
+    `SUMMARY:${escapeIcs(`${service.name} · ${shopName}`)}`,
+    `DESCRIPTION:${escapeIcs(`Reserva en ${shopName}`)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  const url = URL.createObjectURL(new Blob([content], { type: "text/calendar;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `cita-${appointment.id}.ics`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function BookingFlow({
+  slug,
+  shopName,
+  shopWhatsapp,
+  initialServiceId,
+  initialBarberId,
+}: {
+  slug: string;
+  shopName: string;
+  shopWhatsapp: string | null;
+  initialServiceId: string;
+  initialBarberId: string;
+}) {
+  const [step, setStep] = useState(1);
+  const [services, setServices] = useState<Service[]>([]);
+  const [barbers, setBarbers] = useState<Barber[]>([]);
+  const [serviceId, setServiceId] = useState(initialServiceId);
+  const [barberId, setBarberId] = useState(initialBarberId);
+  const [assignedBarberId, setAssignedBarberId] = useState(initialBarberId && initialBarberId !== "any" ? initialBarberId : "");
+  const [selectedDate, setSelectedDate] = useState(localDateKey(new Date()));
+  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [serviceError, setServiceError] = useState("");
+  const [slotsError, setSlotsError] = useState("");
+  const [availabilityRetry, setAvailabilityRetry] = useState(0);
+  const [category, setCategory] = useState("TODOS");
+  const [search, setSearch] = useState("");
+  const [name, setName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [result, setResult] = useState<AppointmentResult | null>(null);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+  const dates = useMemo(() => buildDates(), []);
+
+  const selectedService = services.find((service) => service.id === serviceId);
+  const selectedBarber = barbers.find((barber) => barber.id === (assignedBarberId || barberId));
+  const chooseService = (id: string) => {
+    setServiceId(id);
+    setSelectedSlot(null);
+    setSlots([]);
+    setSlotsError("");
+    setAssignedBarberId(barberId !== "any" ? barberId : "");
+  };
+  const chooseBarber = (id: string) => {
+    setBarberId(id);
+    setAssignedBarberId(id !== "any" ? id : "");
+    setSelectedSlot(null);
+    setSlots([]);
+    setSlotsError("");
+  };
+  const chooseDate = (date: string) => {
+    setSelectedDate(date);
+    setSelectedSlot(null);
+    setAssignedBarberId(barberId !== "any" ? barberId : "");
+    setSlots([]);
+    setSlotsError("");
+  };
+  const filteredServices = services.filter((service) => {
+    const categoryMatches = category === "TODOS" || service.category === category;
+    return categoryMatches && service.name.toLowerCase().includes(search.trim().toLowerCase());
+  });
+
+  useEffect(() => {
+    let active = true;
+    async function loadOptions() {
+      setLoadingData(true);
+      setServiceError("");
+      try {
+        const [serviceResponse, barberResponse] = await Promise.all([
+          fetch(`/api/public/${slug}/services`),
+          fetch(`/api/public/${slug}/barbers`),
+        ]);
+        if (!serviceResponse.ok || !barberResponse.ok) throw new Error("No pudimos cargar el catálogo. Inténtalo nuevamente.");
+        const [serviceData, barberData] = await Promise.all([serviceResponse.json(), barberResponse.json()]);
+        if (!Array.isArray(serviceData) || !Array.isArray(barberData)) throw new Error("Recibimos una respuesta inesperada. Recarga e inténtalo nuevamente.");
+        if (!active) return;
+        setServices(serviceData.map((item: Service) => ({ ...item, price: Number(item.price) })));
+        setBarbers(barberData);
+      } catch (error) {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : "Error al cargar los datos.";
+        setServiceError(message);
+        toast.error(message);
+      } finally {
+        if (active) setLoadingData(false);
+      }
+    }
+    void loadOptions();
+    return () => { active = false; };
+  }, [slug]);
+
+  useEffect(() => {
+    if (!selectedService || !selectedDate || !barberId) return;
+
+    const controller = new AbortController();
+    const selectedServiceId = selectedService.id;
+    async function loadSlots() {
+      setLoadingSlots(true);
+      setSlotsError("");
+      try {
+        const targetBarbers = barberId === "any" ? barbers : barbers.filter((barber) => barber.id === barberId);
+        if (targetBarbers.length === 0) {
+          setSlots([]);
+          return;
+        }
+        const results = await Promise.all(targetBarbers.map(async (barber) => {
+          const query = new URLSearchParams({ barberId: barber.id, date: selectedDate, serviceId: selectedServiceId });
+          const response = await fetch(`/api/public/${slug}/availability?${query}`, { signal: controller.signal });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "No pudimos consultar los horarios.");
+          if (!Array.isArray(data)) throw new Error("Recibimos una respuesta inesperada al consultar horarios.");
+          return (data as Omit<Slot, "barberId">[]).map((slot) => ({ ...slot, barberId: barber.id }));
+        }));
+        setSlots(results.flat().sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const message = error instanceof Error ? error.message : "No se pudieron cargar los horarios.";
+        setSlotsError(message);
+        setSlots([]);
+        toast.error(message);
+      } finally {
+        if (!controller.signal.aborted) setLoadingSlots(false);
+      }
+    }
+    void loadSlots();
+    return () => controller.abort();
+  }, [availabilityRetry, barberId, barbers, selectedDate, selectedService, serviceId, slug]);
+
+  const slotsByPeriod = useMemo(() => ({
+    morning: slots.filter((slot) => new Date(slot.start).getHours() < 12),
+    afternoon: slots.filter((slot) => new Date(slot.start).getHours() >= 12 && new Date(slot.start).getHours() < 18),
+    evening: slots.filter((slot) => new Date(slot.start).getHours() >= 18),
+  }), [slots]);
+
+  const goToStep = (nextStep: number) => {
+    if (nextStep === 2 && !serviceId) return toast.error("Elige un servicio para continuar.");
+    if (nextStep === 3 && !barberId) return toast.error("Elige un barbero o selecciona cualquiera disponible.");
+    if (nextStep === 4 && (!selectedSlot || !assignedBarberId)) return toast.error("Elige un horario disponible.");
+    setStep(nextStep);
+  };
+
+  const selectSlot = (slot: Slot) => {
+    setSelectedSlot(slot);
+    setAssignedBarberId(slot.barberId);
+    setStep(4);
+  };
+
+  const submitBooking = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedService || !selectedSlot || !assignedBarberId) return;
+    const normalizedWhatsapp = whatsapp.replace(/[^\d+]/g, "");
+    if (name.trim().length < 2) return toast.error("Escribe tu nombre para continuar.");
+    if (normalizedWhatsapp.replace(/\D/g, "").length < 6) return toast.error("Ingresa un número de WhatsApp válido.");
+    setSubmitting(true);
+    try {
+      const response = await fetch(`/api/public/${slug}/appointments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          barberId: assignedBarberId,
+          serviceId: selectedService.id,
+          startAt: selectedSlot.start,
+          customerName: name.trim(),
+          customerWhatsapp: normalizedWhatsapp,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        if (response.status === 409) {
+          setSelectedSlot(null);
+          setStep(3);
+          setAvailabilityRetry((count) => count + 1);
+          toast.error(data.error || "Ese horario acaba de ocuparse. Elige otro disponible.");
+          return;
+        }
+        throw new Error(data.error || "No pudimos confirmar la reserva.");
+      }
+      if (!data.publicToken || !data.startAt || !data.endAt) throw new Error("La cita se creó, pero no recibimos sus datos de confirmación. Contacta a la barbería.");
+      setResult(data as AppointmentResult);
+      setStep(5);
+      toast.success("Tu cita quedó reservada.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "No pudimos confirmar la reserva.";
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
+  }, [assignedBarberId, name, selectedService, selectedSlot, slug, whatsapp]);
+
+  const whatsappNumber = shopWhatsapp?.replace(/\D/g, "");
+  const whatsappUrl = result && selectedService && whatsappNumber
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hola, soy ${name}. Reservé ${selectedService.name} en ${formatAppointmentDate(result.startAt)}.`)}`
+    : null;
+  const chosenBarberName = selectedBarber?.displayName || (barberId === "any" ? "Cualquiera disponible" : "Por elegir");
+  const progress = (step - 1) * 25;
+
+  return (
+    <div className="public-container min-h-[70vh] py-8 pb-32 sm:py-12">
+      <Link href={`/${slug}`} className="public-text-link text-sm"><ArrowLeft size={15} /> Volver al inicio</Link>
+      <div className="mt-7 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[.22em] text-[var(--public-accent)]">Una cita, a tu manera</p>
+          <h1 className="font-display text-4xl sm:text-5xl">Reserva tu momento.</h1>
+          <p className="mt-2 text-sm text-[var(--public-muted)]">Solo unos pasos para dejar tu estilo en buenas manos.</p>
+        </div>
+        <span className="flex items-center gap-2 text-xs text-[var(--public-muted)]"><ShieldCheck size={16} className="text-[var(--public-accent)]" />Reserva segura y directa</span>
+      </div>
+
+      <div className="public-booking-stepper mt-8">
+        <div className="public-booking-progress"><motion.span animate={{ width: `${progress}%` }} transition={{ duration: .35 }} /></div>
+        {stepNames.map((label, index) => {
+          const number = index + 1;
+          const Icon = [Scissors, UserRound, CalendarDays, UsersRound, CheckCircle2][index];
+          return (
+            <button type="button" className={`public-step ${step >= number ? "public-step-active" : ""} ${step === number ? "public-step-current" : ""}`} key={label} onClick={() => number < step && number < 5 && setStep(number)} disabled={number > step || step === 5}>
+              <span className="public-step-icon">{step > number ? <Check size={15} /> : <Icon size={16} />}</span>
+              <span className="public-step-label">{label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-[var(--public-border)] bg-[var(--public-surface)] p-4 sm:p-7">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, x: 14 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -14 }}
+              transition={{ duration: .22 }}
+            >
+              {step === 1 && (
+                <div>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div><p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 01</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">¿Qué te gustaría hacer?</h2></div>
+                    <span className="rounded-full border border-[var(--public-border)] px-3 py-1 text-xs text-[var(--public-muted)]">{services.length} servicios</span>
+                  </div>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {categories.map((item) => <button key={item.value} type="button" onClick={() => setCategory(item.value)} className={`public-chip ${category === item.value ? "public-chip-active" : ""}`}>{item.label}</button>)}
+                  </div>
+                  <label className="public-booking-search mt-4">
+                    <Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar un servicio" aria-label="Buscar un servicio" />
+                  </label>
+                  {loadingData ? (
+                    <div className="mt-5 grid gap-3">{[1, 2, 3].map((item) => <div key={item} className="public-booking-skeleton h-24" />)}</div>
+                  ) : serviceError ? (
+                    <div className="public-booking-empty mt-5"><p>{serviceError}</p><button className="public-chip public-chip-active mt-3" type="button" onClick={() => window.location.reload()}>Volver a intentar</button></div>
+                  ) : filteredServices.length ? (
+                    <div className="mt-5 grid gap-3">
+                      {filteredServices.map((service, index) => (
+                        <button key={service.id} type="button" className={`public-service-option ${serviceId === service.id ? "public-service-option-selected" : ""}`} onClick={() => chooseService(service.id)}>
+                          <PublicImage src={publicImages.services[index % publicImages.services.length]} alt="" className="size-[72px] shrink-0 rounded-xl" sizes="72px" />
+                          <span className="min-w-0 flex-1 text-left"><span className="block font-display text-lg">{service.name}</span><span className="mt-1 block line-clamp-1 text-xs text-[var(--public-muted)]">{service.description || service.category.toLowerCase()}</span><span className="mt-2 flex items-center gap-1 text-[11px] text-[var(--public-muted)]"><Clock3 size={12} />{service.durationMin} min</span></span>
+                          <span className="flex shrink-0 flex-col items-end gap-2"><span className="font-semibold text-[var(--public-accent)]">S/ {service.price.toFixed(2)}</span><span className={`grid size-5 place-items-center rounded-full border ${serviceId === service.id ? "border-[var(--public-accent)] bg-[var(--public-accent)] text-[#111]" : "border-[var(--public-border)]"}`}>{serviceId === service.id && <Check size={13} />}</span></span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="public-booking-empty mt-5"><Scissors size={28} className="text-[var(--public-accent)]" /><p>{services.length ? "No encontramos servicios para estos filtros." : "Aún no hay servicios publicados. Comunícate con la barbería para coordinar."}</p></div>
+                  )}
+                  <div className="mt-6 flex justify-end"><button type="button" className="public-button px-5 py-3" disabled={!selectedService} onClick={() => goToStep(2)}>Continuar <ArrowRight size={16} /></button></div>
+                </div>
+              )}
+
+              {step === 2 && (
+                <div>
+                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 02</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">¿Con quién te atiendes?</h2><p className="mt-2 text-sm text-[var(--public-muted)]">O deja que encontremos al profesional disponible para ti.</p>
+                  {loadingData ? <div className="mt-5 grid gap-3">{[1, 2, 3].map((item) => <div key={item} className="public-booking-skeleton h-24" />)}</div> : (
+                    <div className="mt-5 grid gap-3">
+                      <button type="button" className={`public-barber-option ${barberId === "any" ? "public-service-option-selected" : ""}`} onClick={() => chooseBarber("any")}>
+                        <span className="grid size-[68px] shrink-0 place-items-center rounded-xl border border-[var(--public-accent)]/20 bg-[var(--public-accent)]/10 text-[var(--public-accent)]"><UsersRound size={25} /></span>
+                        <span className="flex-1 text-left"><span className="block font-display text-lg">Cualquiera disponible</span><span className="mt-1 block text-xs text-[var(--public-muted)]">Buscaremos el primer horario libre</span></span>
+                        <span className={`grid size-5 place-items-center rounded-full border ${barberId === "any" ? "border-[var(--public-accent)] bg-[var(--public-accent)] text-[#111]" : "border-[var(--public-border)]"}`}>{barberId === "any" && <Check size={13} />}</span>
+                      </button>
+                      {barbers.map((barber, index) => (
+                        <button key={barber.id} type="button" className={`public-barber-option ${barberId === barber.id ? "public-service-option-selected" : ""}`} onClick={() => chooseBarber(barber.id)}>
+                          <PublicImage src={barber.photoUrl ?? publicImages.barbers[index % publicImages.barbers.length]} alt="" className="size-[68px] shrink-0 rounded-xl" sizes="68px" />
+                          <span className="min-w-0 flex-1 text-left"><span className="block font-display text-lg">{barber.displayName}</span><span className="mt-1 block truncate text-xs text-[var(--public-muted)]">{barber.specialty || "Barbero profesional"}</span><span className="mt-2 flex items-center gap-1 text-[10px] text-[var(--public-accent)]"><Star size={11} fill="currentColor" />Atención personalizada</span></span>
+                          <span className={`grid size-5 place-items-center rounded-full border ${barberId === barber.id ? "border-[var(--public-accent)] bg-[var(--public-accent)] text-[#111]" : "border-[var(--public-border)]"}`}>{barberId === barber.id && <Check size={13} />}</span>
+                        </button>
+                      ))}
+                      {barbers.length === 0 && <div className="public-booking-empty"><UsersRound size={25} className="text-[var(--public-accent)]" /><p>No hay barberos disponibles en este momento.</p></div>}
+                    </div>
+                  )}
+                  <div className="mt-6 flex justify-between"><button type="button" className="public-ghost-button px-4 py-3 text-sm" onClick={() => setStep(1)}><ArrowLeft size={15} /> Atrás</button><button type="button" className="public-button px-5 py-3" onClick={() => goToStep(3)}>Ver horarios <ArrowRight size={16} /></button></div>
+                </div>
+              )}
+
+              {step === 3 && (
+                <div>
+                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 03</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">Encuentra tu horario.</h2><p className="mt-2 text-sm text-[var(--public-muted)]">Selecciona un día y el horario que mejor te quede.</p>
+                  <div className="public-date-strip mt-5" role="group" aria-label="Elegir fecha">
+                    {dates.map((date) => <button type="button" key={date.value} className={`public-date-option ${selectedDate === date.value ? "public-date-selected" : ""}`} onClick={() => chooseDate(date.value)}><span>{date.weekday}</span><strong>{date.day}</strong><span>{date.month}</span></button>)}
+                  </div>
+                  {loadingSlots ? (
+                    <div className="mt-7"><div className="public-booking-skeleton mb-4 h-6 w-28" /><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="public-booking-skeleton h-11" />)}</div></div>
+                  ) : slotsError ? (
+                    <div className="public-booking-empty mt-6"><p>{slotsError}</p><button type="button" className="public-chip public-chip-active mt-3" onClick={() => setAvailabilityRetry((count) => count + 1)}>Volver a cargar</button></div>
+                  ) : slots.length ? (
+                    <div className="mt-7 space-y-6">
+                      {[
+                        ["morning", "Mañana", "Antes de las 12:00"],
+                        ["afternoon", "Tarde", "12:00 – 18:00"],
+                        ["evening", "Noche", "Desde las 18:00"],
+                      ].map(([period, label, time]) => {
+                        const periodSlots = slotsByPeriod[period as keyof typeof slotsByPeriod];
+                        return periodSlots.length ? <div key={period}><div className="mb-3 flex items-center justify-between"><h3 className="font-display text-xl">{label}</h3><span className="text-[10px] text-[var(--public-muted)]">{time}</span></div><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{periodSlots.map((slot) => <button key={`${slot.barberId}-${slot.start}`} type="button" onClick={() => selectSlot(slot)} className={`public-time-option ${selectedSlot?.start === slot.start && selectedSlot.barberId === slot.barberId ? "public-time-selected" : ""}`}>{formatTime(slot.start)}</button>)}</div></div> : null;
+                      })}
+                      {barberId === "any" && <p className="text-xs text-[var(--public-muted)]">Al elegir un horario, asignaremos al barbero disponible correspondiente.</p>}
+                    </div>
+                  ) : (
+                    <div className="public-booking-empty mt-6"><CalendarDays size={26} className="text-[var(--public-accent)]" /><div><h3 className="font-display text-lg">No hay horarios para este día.</h3><p className="mt-1 text-xs text-[var(--public-muted)]">Prueba con otra fecha o con cualquiera disponible.</p></div></div>
+                  )}
+                  <div className="mt-6 flex justify-start"><button type="button" className="public-ghost-button px-4 py-3 text-sm" onClick={() => setStep(2)}><ArrowLeft size={15} /> Cambiar barbero</button></div>
+                </div>
+              )}
+
+              {step === 4 && (
+                <form onSubmit={submitBooking}>
+                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 04</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">¿A nombre de quién?</h2><p className="mt-2 text-sm text-[var(--public-muted)]">Usaremos tu WhatsApp solo para confirmar los detalles de tu cita.</p>
+                  <label className="public-booking-field mt-6"><span>Nombre completo</span><input autoComplete="name" required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder="Tu nombre" /></label>
+                  <label className="public-booking-field mt-4"><span>WhatsApp</span><input autoComplete="tel" type="tel" required minLength={6} value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} placeholder="Ej. +51 999 111 222" /><small>Incluye el código de país si corresponde.</small></label>
+                  <div className="public-booking-confirm-summary mt-6"><CheckCircle2 size={18} className="text-[var(--public-accent)]" /><span>Al confirmar, tu horario quedará reservado para ti.</span></div>
+                  <div className="mt-7 flex flex-wrap justify-between gap-3"><button type="button" className="public-ghost-button px-4 py-3 text-sm" onClick={() => setStep(3)}><ArrowLeft size={15} /> Elegir otro horario</button><button type="submit" className="public-button px-5 py-3" disabled={submitting}>{submitting ? "Confirmando…" : "Confirmar cita"} <ArrowRight size={16} /></button></div>
+                </form>
+              )}
+
+              {step === 5 && result && selectedService && (
+                <div className="py-2 text-center">
+                  <motion.span className="mx-auto grid size-20 place-items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 190, damping: 14 }}><CheckCircle2 size={42} /></motion.span>
+                  <p className="mt-6 text-[10px] font-bold uppercase tracking-[.22em] text-[var(--public-accent)]">Todo listo</p>
+                  <h2 className="mt-2 font-display text-3xl sm:text-4xl">Tu cita está reservada.</h2>
+                  <p className="mt-2 text-sm text-[var(--public-muted)]">Hemos guardado tu espacio. Aquí tienes los detalles.</p>
+                  <div className="public-ticket mx-auto mt-7 max-w-lg text-left">
+                    <div className="flex items-start justify-between gap-3 border-b border-dashed border-[var(--public-border)] pb-4"><div><p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">Servicio</p><p className="mt-1 font-display text-xl">{selectedService.name}</p></div><span className="text-right font-semibold text-[var(--public-accent)]">S/ {selectedService.price.toFixed(2)}</span></div>
+                    <div className="grid grid-cols-2 gap-4 py-4">
+                      <div><p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">Barbero</p><p className="mt-1 text-sm">{selectedBarber?.displayName || "Equipo disponible"}</p></div>
+                      <div><p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">Duración</p><p className="mt-1 text-sm">{selectedService.durationMin} min</p></div>
+                      <div className="col-span-2"><p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">Fecha y hora</p><p className="mt-1 text-sm capitalize">{formatAppointmentDate(result.startAt)}</p></div>
+                      <div><p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">A nombre de</p><p className="mt-1 text-sm">{name}</p></div>
+                      <div><p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">Estado</p><p className="mt-1 text-sm">Pendiente de confirmación</p></div>
+                    </div>
+                  </div>
+                  <div className="mx-auto mt-5 flex max-w-lg flex-wrap justify-center gap-2">
+                    <button type="button" className="public-ghost-button px-4 py-2.5 text-xs" onClick={() => addToCalendar(result, selectedService, shopName)}>Agregar al calendario <CalendarDays size={14} /></button>
+                    {whatsappUrl && <a className="public-ghost-button px-4 py-2.5 text-xs" href={whatsappUrl} target="_blank" rel="noreferrer">Compartir por WhatsApp</a>}
+                    <Link className="public-button px-4 py-2.5 text-xs" href={`/${slug}/mi-cita/${result.publicToken}`}>Ver mi cita <ArrowRight size={14} /></Link>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </section>
+
+        <aside className={`public-booking-aside ${mobileSummaryOpen ? "public-booking-aside-open" : ""}`}>
+          <button type="button" className="public-booking-aside-toggle" onClick={() => setMobileSummaryOpen((open) => !open)} aria-expanded={mobileSummaryOpen}>
+            <span>Resumen de tu cita</span><ChevronDown size={17} />
+          </button>
+          <div className="public-booking-aside-content">
+            <p className="hidden text-[10px] font-bold uppercase tracking-[.2em] text-[var(--public-accent)] lg:block">Tu elección</p>
+            <h2 className="hidden mt-2 font-display text-2xl lg:block">Resumen de tu cita</h2>
+            <div className="mt-4 border-t border-[var(--public-border)] pt-4">
+              <div className="public-summary-row"><span className="public-summary-icon"><Scissors size={15} /></span><span><small>Servicio</small><strong>{selectedService?.name || "Por elegir"}</strong></span></div>
+              <div className="public-summary-row"><span className="public-summary-icon"><UserRound size={15} /></span><span><small>Barbero</small><strong>{chosenBarberName}</strong></span></div>
+              <div className="public-summary-row"><span className="public-summary-icon"><CalendarDays size={15} /></span><span><small>Fecha</small><strong>{selectedSlot ? new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long" }).format(new Date(selectedSlot.start)) : "Por elegir"}</strong></span></div>
+              <div className="public-summary-row"><span className="public-summary-icon"><Clock3 size={15} /></span><span><small>Hora</small><strong>{selectedSlot ? formatTime(selectedSlot.start) : "Por elegir"}</strong></span></div>
+            </div>
+            <div className="mt-4 flex items-end justify-between border-t border-[var(--public-border)] pt-4"><span className="text-sm text-[var(--public-muted)]">Total estimado</span><strong className="font-display text-2xl text-[var(--public-accent)]">S/ {selectedService?.price.toFixed(2) ?? "0.00"}</strong></div>
+            {selectedService && <p className="mt-1 text-right text-[10px] text-[var(--public-muted)]">Duración aprox. {selectedService.durationMin} min</p>}
+            <div className="mt-4 flex items-center gap-2 rounded-lg bg-[#0f0f11] p-3 text-[10px] leading-4 text-[var(--public-muted)]"><ShieldCheck size={17} className="shrink-0 text-[var(--public-accent)]" />Tu horario se confirma al finalizar la reserva.</div>
+            {step > 1 && step < 5 && <button type="button" className="public-text-link mt-4 text-xs" onClick={() => setStep(1)}><ArrowLeft size={13} /> Cambiar servicio</button>}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

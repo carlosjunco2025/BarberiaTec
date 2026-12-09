@@ -1,14 +1,15 @@
 # Barber SaaS (Don Filo demo)
 
-Sistema web SaaS para barberías (multi-tenant) construido con Next.js (App Router) + TypeScript.
+Sistema web SaaS para barberías (multi-tenant) construido con Next.js 16 (App Router) + TypeScript.
 
 ## Stack
 
-- Next.js 14+ (App Router), TypeScript
-- Tailwind CSS (tema oscuro barbería: carbón/dorado/crema)
+- Next.js 16 (App Router), TypeScript
+- Tailwind CSS 4 (tema público carbón/dorado/crema)
 - Prisma ORM + PostgreSQL
 - Auth.js (NextAuth v5, Credentials) con roles
-- Zod, date-fns, TanStack Query (instalado), Recharts/FullCalendar (instalados para extender UI)
+- Framer Motion, Embla Carousel, Lucide, Sonner
+- Zod, date-fns, TanStack Query, Recharts/FullCalendar
 
 ## Requisitos
 
@@ -77,6 +78,18 @@ Barbería demo pública: http://localhost:3000/don-filo
   - Envío real por API de WhatsApp: se genera link `wa.me` con mensaje prellenado.
   - Algunas pantallas admin/barbero están como **estructura/base** (esqueletos) y deben completarse con CRUDs, calendario FullCalendar, dashboards Recharts, etc.
 - **Zona horaria**: lógica en servidor usa fechas ISO; ajustar a `America/Lima` en UI/formatos según se extienda.
+
+## Experiencia pública
+
+Las rutas `/{slug}` incluyen una portada responsive, carta de servicios, equipo, productos, contacto, reserva y consulta de citas. La identidad pública lee el color, logo y datos de contacto de cada barbería; los horarios se derivan de los horarios publicados para sus barberos activos.
+
+- Imágenes de catálogo e inspiración: `src/lib/images.ts`. Se pueden reemplazar las URL de Unsplash; las imágenes de tenant se cargan sin optimización y muestran un fallback si no están disponibles.
+- La reserva utiliza únicamente los endpoints existentes `/api/public/{slug}/services`, `/barbers`, `/availability` y `/appointments`. La reserva “cualquiera disponible” consulta los horarios de cada barbero y confirma con el barbero real que corresponde al slot.
+- El carrito de productos se guarda localmente por barbería. El pedido se coordina por WhatsApp o teléfono para recojo en tienda; no se crea una orden ni se realiza un cobro online.
+- El formulario de contacto prepara un mensaje en WhatsApp, ya que el proyecto no cuenta con un endpoint público de contacto.
+- Las imágenes externas de Unsplash están autorizadas en `next.config.ts`; las fuentes Playfair Display e Inter se cargan desde `next/font/google`.
+
+El diseño y sus tokens están limitados a `src/app/[slug]` y a los componentes compartidos en `src/components/public`; no alteran las pantallas de administración, autenticación ni la lógica de disponibilidad.
 
 ## Despliegue sugerido (producción)
 

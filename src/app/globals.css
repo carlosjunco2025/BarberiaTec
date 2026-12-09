@@ -63,3 +63,247 @@ h1, h2, h3, h4, .font-display {
   border-radius: 999px;
 }
 
+.public-site {
+  --public-bg: #0e0e10;
+  --public-surface: #17171a;
+  --public-surface-raised: #212126;
+  --public-accent: #d4a853;
+  --public-cream: #f5f0e6;
+  --public-muted: #a5a4ad;
+  --public-border: #303035;
+  min-height: 100vh;
+  overflow: clip;
+  background: var(--public-bg);
+  color: var(--public-cream);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+.public-site a,
+.public-site button { -webkit-tap-highlight-color: transparent; }
+.public-site a:focus-visible,
+.public-site button:focus-visible,
+.public-site input:focus-visible {
+  outline: 2px solid var(--public-accent);
+  outline-offset: 3px;
+}
+.public-container { width: min(100% - 40px, 1280px); margin-inline: auto; }
+.public-topline { background: #111113; color: var(--public-muted); border-bottom: 1px solid var(--public-border); }
+.public-topline a:hover,
+.public-topline svg { color: var(--public-accent); }
+.public-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid transparent;
+  background: rgba(14, 14, 16, .86);
+  backdrop-filter: blur(0);
+  transition: background-color 240ms ease, border-color 240ms ease, box-shadow 240ms ease, backdrop-filter 240ms ease;
+}
+.public-header-scrolled { border-color: var(--public-border); background: rgba(14, 14, 16, .88); backdrop-filter: blur(16px); box-shadow: 0 8px 32px #0005; }
+.public-nav-link { color: #ceccd0; font-size: 13px; transition: color 200ms ease; }
+.public-nav-link:hover { color: var(--public-accent); }
+.public-icon-link {
+  position: relative;
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--public-cream);
+  transition: color 200ms ease, border-color 200ms ease, background 200ms ease;
+}
+.public-icon-link:hover { border-color: var(--public-border); background: var(--public-surface); color: var(--public-accent); }
+.public-search { align-items: center; gap: 8px; border-bottom: 1px solid var(--public-border); padding: 7px 4px; color: var(--public-muted); }
+.public-search input { width: 90px; border: 0; background: transparent; color: var(--public-cream); font-size: 12px; outline: none; }
+.public-cart-count { position: absolute; top: 0; right: 0; display: grid; min-width: 17px; height: 17px; place-items: center; border-radius: 99px; background: var(--public-accent); padding-inline: 4px; color: #111; font-size: 10px; font-weight: 700; }
+.public-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--public-accent);
+  border-radius: 10px;
+  background: var(--public-accent);
+  color: #16130e;
+  font-weight: 700;
+  box-shadow: 0 5px 20px color-mix(in srgb, var(--public-accent) 15%, transparent);
+  transition: transform 220ms ease, box-shadow 220ms ease, filter 220ms ease;
+}
+.public-button:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 8px 28px color-mix(in srgb, var(--public-accent) 27%, transparent); }
+.public-drawer-backdrop { position: fixed; inset: 0; z-index: 60; background: #0009; }
+.public-drawer { position: absolute; right: 0; top: 0; display: flex; height: 100%; width: min(88vw, 390px); flex-direction: column; background: var(--public-bg); padding: 24px; box-shadow: -20px 0 60px #0007; }
+.public-drawer-link { border-bottom: 1px solid var(--public-border); padding: 16px 2px; color: #e6e2d9; font-size: 16px; }
+.public-drawer-link:hover { color: var(--public-accent); }
+.public-footer { margin-top: 40px; border-top: 1px solid var(--public-border); background: #111113; }
+.public-footer-heading { font-size: 13px; font-family: var(--font-inter), sans-serif; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.public-footer a:hover { color: var(--public-accent); }
+.public-social { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--public-border); border-radius: 50%; color: var(--public-muted); }
+.public-whatsapp { position: fixed; right: 20px; bottom: 24px; z-index: 35; display: flex; height: 50px; align-items: center; gap: 8px; border: 1px solid #45be73; border-radius: 99px; background: #168642; padding: 0 17px; color: white; font-size: 13px; font-weight: 700; box-shadow: 0 8px 30px #0006; transition: transform 200ms ease; }
+.public-whatsapp:hover { transform: translateY(-3px); }
+.public-mobile-bar { display: none; }
+.public-ghost-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #ffffff55; border-radius: 10px; color: var(--public-cream); font-size: 14px; font-weight: 600; transition: border-color 200ms ease, background 200ms ease; }
+.public-ghost-button:hover { border-color: var(--public-accent); background: #d4a85312; }
+.public-text-link { display: inline-flex; align-items: center; gap: 7px; color: var(--public-accent); transition: gap 200ms ease, color 200ms ease; }
+.public-text-link:hover { gap: 11px; color: #f0c96a; }
+.public-slider-arrow { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #ffffff40; border-radius: 50%; background: #08080855; color: white; transition: border-color 200ms ease, background 200ms ease; }
+.public-slider-arrow:hover { border-color: var(--public-accent); background: #d4a853; color: #111; }
+.public-slider-dot { width: 7px; height: 7px; border-radius: 99px; background: #ffffff75; transition: width 200ms ease, background 200ms ease; }
+.public-slider-dot-active { width: 24px; background: var(--public-accent); }
+.public-category-card { position: relative; display: block; overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; }
+.public-service-card, .public-barber-card, .public-product-card { overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); transition: border-color 250ms ease, box-shadow 250ms ease, transform 250ms ease; }
+.public-service-card:hover, .public-barber-card:hover, .public-product-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--public-accent) 50%, var(--public-border)); box-shadow: 0 14px 40px #d4a85312; }
+.public-quick-view { position: absolute; right: 12px; bottom: 12px; border: 1px solid #ffffff66; border-radius: 99px; background: #111c; padding: 8px 13px; color: white; font-size: 11px; opacity: 0; transform: translateY(5px); transition: opacity 200ms ease, transform 200ms ease; }
+.public-service-card:hover .public-quick-view, .public-quick-view:focus-visible { opacity: 1; transform: translateY(0); }
+.public-chip { border: 1px solid var(--public-border); border-radius: 99px; background: var(--public-surface); padding: 9px 16px; color: var(--public-muted); font-size: 12px; transition: border-color 200ms ease, color 200ms ease, background 200ms ease; }
+.public-chip:hover, .public-chip-active { border-color: var(--public-accent); background: color-mix(in srgb, var(--public-accent) 10%, var(--public-surface)); color: var(--public-accent); }
+.public-empty-card { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); padding: 24px; }
+.public-process-card { min-height: 230px; border: 1px solid var(--public-border); border-radius: 16px; background: linear-gradient(145deg, var(--public-surface), #141416); padding: 25px; transition: border-color 220ms ease, transform 220ms ease; }
+.public-process-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--public-accent) 40%, var(--public-border)); }
+.public-review-card { border: 1px solid var(--public-border); border-radius: 18px; background: radial-gradient(ellipse at 100% 0, #d4a8530d, transparent 50%), var(--public-surface); padding: 26px; }
+.public-brand-marquee { overflow: hidden; }
+.public-brand-track { display: flex; width: max-content; align-items: center; gap: 58px; animation: public-marquee 32s linear infinite; }
+.public-brand-track span { display: flex; align-items: center; gap: 9px; color: #83828a; font-size: 12px; font-weight: 700; letter-spacing: .16em; white-space: nowrap; }
+.public-brand-track svg { color: var(--public-accent); }
+@keyframes public-marquee { to { transform: translateX(-50%); } }
+.public-location-card { min-height: 350px; border: 1px solid var(--public-border); border-radius: 18px; background: radial-gradient(ellipse at 100% 0, #d4a8530c, transparent 55%), var(--public-surface); padding: 28px; }
+.public-map-panel { position: relative; min-height: 350px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 18px; background: radial-gradient(ellipse at 50% 50%, #29292e 0, #17171a 55%, #121214 100%); }
+.public-map-grid { position: absolute; inset: -50%; opacity: .2; background-image: linear-gradient(35deg, transparent 47%, #67666c 48%, #67666c 49%, transparent 50%), linear-gradient(145deg, transparent 46%, #5b5a62 47%, #5b5a62 48%, transparent 49%), linear-gradient(#29292d 1px, transparent 1px), linear-gradient(90deg, #29292d 1px, transparent 1px); background-size: 170px 125px, 220px 165px, 50px 50px, 50px 50px; transform: rotate(-8deg); }
+.public-final-cta { position: relative; overflow: hidden; border-block: 1px solid var(--public-border); }
+.public-modal-backdrop, .public-lightbox { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; overflow-y: auto; background: #000c; padding: 20px; backdrop-filter: blur(7px); }
+.public-modal { position: relative; width: min(100%, 540px); overflow: hidden; border: 1px solid var(--public-border); border-radius: 18px; background: var(--public-bg); box-shadow: 0 20px 80px #0009; }
+.public-lightbox { z-index: 85; }
+.public-compare { position: relative; height: 240px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); }
+.public-compare-label { position: absolute; top: 16px; z-index: 2; border-radius: 99px; background: #090909a6; padding: 7px 11px; color: white; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.public-compare-handle { position: absolute; z-index: 2; top: 0; bottom: 0; width: 2px; background: white; pointer-events: none; transform: translateX(-50%); }
+.public-compare-handle span { position: absolute; top: 50%; left: 50%; display: block; width: 38px; height: 38px; border: 2px solid white; border-radius: 50%; background: #111c; transform: translate(-50%,-50%); }
+.public-compare-handle span::before, .public-compare-handle span::after { position: absolute; top: 50%; width: 6px; height: 6px; border-top: 1px solid white; border-left: 1px solid white; content: ""; }
+.public-compare-handle span::before { left: 8px; transform: translateY(-50%) rotate(-45deg); }
+.public-compare-handle span::after { right: 8px; transform: translateY(-50%) rotate(135deg); }
+.public-compare-range { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; margin: 0; cursor: ew-resize; opacity: 0; }
+.public-compare-range:focus-visible { opacity: .01; outline-offset: -3px !important; }
+.public-booking-stepper { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
+.public-booking-progress { position: absolute; top: 17px; left: 7%; right: 7%; height: 2px; background: var(--public-border); }
+.public-booking-progress span { display: block; height: 100%; background: var(--public-accent); }
+.public-step { position: relative; z-index: 1; display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: center; gap: 7px; color: var(--public-muted); }
+.public-step:disabled { cursor: default; }
+.public-step-icon { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid var(--public-border); border-radius: 50%; background: var(--public-bg); transition: border-color 220ms ease, background 220ms ease, color 220ms ease; }
+.public-step-active .public-step-icon { border-color: color-mix(in srgb, var(--public-accent) 60%, var(--public-border)); color: var(--public-accent); }
+.public-step-current .public-step-icon { border-color: var(--public-accent); background: var(--public-accent); color: #14110c; box-shadow: 0 0 0 4px color-mix(in srgb, var(--public-accent) 13%, transparent); }
+.public-step-label { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.public-step-active .public-step-label { color: var(--public-cream); }
+.public-booking-search { display: flex; height: 44px; align-items: center; gap: 10px; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding-inline: 13px; color: var(--public-muted); }
+.public-booking-search:focus-within { border-color: var(--public-accent); }
+.public-booking-search input { width: 100%; border: 0; background: transparent; color: var(--public-cream); font-size: 13px; outline: 0; }
+.public-service-option, .public-barber-option { display: flex; width: 100%; align-items: center; gap: 14px; border: 1px solid var(--public-border); border-radius: 14px; background: #131315; padding: 12px; transition: border-color 200ms ease, background 200ms ease, box-shadow 200ms ease; }
+.public-service-option:hover, .public-barber-option:hover, .public-service-option-selected { border-color: color-mix(in srgb, var(--public-accent) 65%, var(--public-border)); background: color-mix(in srgb, var(--public-accent) 5%, #131315); }
+.public-service-option-selected { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--public-accent) 20%, transparent); }
+.public-booking-skeleton { position: relative; overflow: hidden; border-radius: 12px; background: var(--public-surface-raised); }
+.public-booking-skeleton::after { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #ffffff0b, transparent); content: ""; animation: public-skeleton 1.3s infinite; transform: translateX(-100%); }
+@keyframes public-skeleton { to { transform: translateX(100%); } }
+.public-booking-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border: 1px dashed var(--public-border); border-radius: 14px; background: #101012; padding: 22px; color: var(--public-muted); font-size: 13px; }
+.public-date-strip { display: flex; gap: 8px; overflow-x: auto; padding: 3px 2px 8px; scrollbar-color: var(--public-border) transparent; scrollbar-width: thin; }
+.public-date-option { display: flex; min-width: 59px; flex-direction: column; align-items: center; gap: 3px; border: 1px solid var(--public-border); border-radius: 12px; background: #121214; padding: 9px 7px; color: var(--public-muted); transition: border-color 200ms ease, background 200ms ease, color 200ms ease; }
+.public-date-option strong { color: var(--public-cream); font-size: 18px; font-weight: 600; }
+.public-date-option span { font-size: 9px; text-transform: capitalize; }
+.public-date-option:hover { border-color: var(--public-accent); }
+.public-date-selected { border-color: var(--public-accent); background: color-mix(in srgb, var(--public-accent) 11%, #121214); color: var(--public-accent); }
+.public-date-selected strong { color: var(--public-accent); }
+.public-time-option { min-height: 43px; border: 1px solid var(--public-border); border-radius: 9px; background: #121214; color: #e6e2d9; font-size: 12px; transition: border-color 180ms ease, background 180ms ease, color 180ms ease; }
+.public-time-option:hover, .public-time-selected { border-color: var(--public-accent); background: color-mix(in srgb, var(--public-accent) 10%, #121214); color: var(--public-accent); }
+.public-booking-field { display: block; }
+.public-booking-field > span { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 600; }
+.public-booking-field input { width: 100%; height: 48px; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding: 0 14px; color: var(--public-cream); font-size: 14px; }
+.public-booking-field input:focus { border-color: var(--public-accent); outline: none; }
+.public-booking-field small { display: block; margin-top: 7px; color: var(--public-muted); font-size: 10px; }
+.public-booking-confirm-summary { display: flex; align-items: center; gap: 10px; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding: 13px; color: var(--public-muted); font-size: 11px; }
+.public-ticket { position: relative; border: 1px solid var(--public-border); border-radius: 14px; background: #121214; padding: 20px; }
+.public-booking-aside { position: sticky; top: 100px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); padding: 22px; }
+.public-booking-aside-toggle { display: none; }
+.public-summary-row { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
+.public-summary-row:last-child { margin-bottom: 0; }
+.public-summary-icon { display: grid; width: 34px; height: 34px; flex-shrink: 0; place-items: center; border: 1px solid var(--public-border); border-radius: 10px; color: var(--public-accent); }
+.public-summary-row small, .public-summary-row strong { display: block; }
+.public-summary-row small { color: var(--public-muted); font-size: 10px; }
+.public-summary-row strong { margin-top: 3px; font-size: 12px; font-weight: 500; }
+.public-page-banner { position: relative; display: flex; min-height: 285px; align-items: center; overflow: hidden; border: 1px solid var(--public-border); border-radius: 18px; padding: 28px; }
+.public-sort-select { display: flex; min-height: 44px; align-items: center; gap: 8px; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding: 0 12px; color: var(--public-muted); }
+.public-sort-select select { max-width: 190px; border: 0; background: transparent; color: var(--public-cream); font-size: 11px; outline: 0; }
+.public-sort-select option { background: #17171a; }
+.public-directory-barber { overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); transition: transform 230ms ease, border-color 230ms ease, box-shadow 230ms ease; }
+.public-directory-barber:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--public-accent) 50%, var(--public-border)); box-shadow: 0 14px 40px #d4a85312; }
+.public-product-filters { position: sticky; top: 100px; border: 1px solid var(--public-border); border-radius: 14px; background: var(--public-surface); padding: 18px; }
+.public-filter-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid transparent; border-radius: 8px; padding: 9px 10px; color: var(--public-muted); text-align: left; font-size: 11px; transition: background 180ms ease, color 180ms ease; }
+.public-filter-option span { color: #77767e; font-size: 10px; }
+.public-filter-option:hover, .public-filter-selected { background: #d4a85312; color: var(--public-accent); }
+.public-product-filters input[type="radio"] { accent-color: var(--public-accent); }
+.public-add-cart { display: inline-flex; min-height: 30px; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--public-border); border-radius: 7px; padding: 0 7px; color: var(--public-cream); font-size: 9px; transition: border-color 180ms ease, background 180ms ease, color 180ms ease; }
+.public-add-cart:hover:not(:disabled) { border-color: var(--public-accent); background: var(--public-accent); color: #111; }
+.public-add-cart:disabled { cursor: not-allowed; opacity: .5; }
+.public-cart-backdrop { position: fixed; inset: 0; z-index: 80; background: #000a; }
+.public-cart-drawer { position: absolute; inset: 0 0 0 auto; display: flex; width: min(100%, 440px); flex-direction: column; border-left: 1px solid var(--public-border); background: var(--public-bg); padding: 22px; box-shadow: -20px 0 60px #0008; }
+.public-quantity-button { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid var(--public-border); border-radius: 6px; color: var(--public-cream); }
+.public-quantity-button:hover { border-color: var(--public-accent); color: var(--public-accent); }
+.public-hours-details summary { width: fit-content; cursor: pointer; color: var(--public-accent); font-size: 11px; }
+.public-hours-details summary:hover { color: #f0c96a; }
+.public-footer-map { height: 170px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 14px; filter: grayscale(1) contrast(.9) brightness(.75); }
+.public-footer-map iframe, .public-map-embed { width: 100%; height: 100%; border: 0; }
+.public-contact-map { min-height: 270px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; }
+.public-contact-map > .public-map-panel { height: 100%; min-height: 270px; border: 0; border-radius: 0; }
+.public-contact-icon { display: grid; width: 36px; height: 36px; flex-shrink: 0; place-items: center; border: 1px solid var(--public-border); border-radius: 10px; color: var(--public-accent); }
+.public-booking-field textarea { width: 100%; resize: vertical; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding: 12px 14px; color: var(--public-cream); font-size: 14px; }
+.public-booking-field textarea:focus { border-color: var(--public-accent); outline: none; }
+.public-appointment-ticket { position: relative; overflow: hidden; border: 1px solid var(--public-border); border-radius: 18px; background: linear-gradient(145deg, #1a1a1d, #121214); box-shadow: 0 16px 50px #0005; }
+.public-ticket-notch { position: absolute; z-index: 1; top: 98px; width: 24px; height: 24px; border: 1px solid var(--public-border); border-radius: 50%; background: var(--public-bg); }
+.public-ticket-notch-left { left: -13px; }
+.public-ticket-notch-right { right: -13px; }
+.public-appointment-status { border-radius: 99px; padding: 7px 10px; font-size: 10px; }
+.public-status-pending { border: 1px solid #d4a85340; background: #d4a85312; color: var(--public-accent); }
+.public-status-confirmed, .public-status-completed { border: 1px solid #4bb37b50; background: #4bb37b12; color: #82d7a4; }
+.public-status-cancelled { border: 1px solid #ee727250; background: #ee727212; color: #f19292; }
+.public-appointment-detail { display: flex; align-items: flex-start; gap: 10px; }
+.public-appointment-detail > svg { margin-top: 2px; flex-shrink: 0; color: var(--public-accent); }
+.public-appointment-detail small { color: var(--public-muted); font-size: 10px; }
+.public-lookup-card { width: min(100%, 440px); border: 1px solid var(--public-border); border-radius: 18px; background: var(--public-surface); padding: 22px; }
+@media (max-width: 639px) {
+  .public-container { width: min(100% - 32px, 1280px); }
+  .public-footer { margin-bottom: 74px; }
+  .public-whatsapp { right: 15px; bottom: 89px; width: 48px; height: 48px; justify-content: center; padding: 0; }
+  .public-mobile-bar { position: fixed; inset: auto 0 0; z-index: 45; display: grid; height: 68px; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--public-border); background: rgba(18, 18, 20, .96); padding: 5px 8px max(5px, env(safe-area-inset-bottom)); backdrop-filter: blur(14px); }
+  .public-mobile-bar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--public-muted); font-size: 10px; }
+  .public-mobile-bar a:hover { color: var(--public-accent); }
+  .public-mobile-bar .public-mobile-book { margin: -17px auto 0; width: 58px; height: 58px; border: 4px solid var(--public-bg); border-radius: 50%; background: var(--public-accent); color: #14110c; font-weight: 700; box-shadow: 0 4px 18px #0008; }
+  .public-mobile-book span { font-size: 9px; }
+  .public-quick-view { opacity: 1; transform: translateY(0); }
+  .public-empty-card { align-items: flex-start; padding: 20px; }
+  .public-compare { height: 190px; }
+  .public-booking-stepper { gap: 0; }
+  .public-booking-progress { top: 15px; left: 8%; right: 8%; }
+  .public-step-icon { width: 32px; height: 32px; }
+  .public-step-label { max-width: 62px; font-size: 8px; }
+  .public-service-option, .public-barber-option { gap: 10px; padding: 9px; }
+  .public-date-option { min-width: 54px; }
+  .public-booking-aside { position: fixed; z-index: 38; right: 10px; bottom: 76px; left: 10px; max-height: 65vh; border-radius: 14px; padding: 0 15px; box-shadow: 0 12px 45px #0009; }
+  .public-booking-aside-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 14px 0; color: var(--public-cream); font-size: 13px; font-weight: 600; }
+  .public-booking-aside-toggle svg { color: var(--public-accent); transition: transform 200ms ease; }
+  .public-booking-aside-open .public-booking-aside-toggle svg { transform: rotate(180deg); }
+  .public-booking-aside-content { display: none; max-height: calc(65vh - 48px); overflow-y: auto; border-top: 1px solid var(--public-border); padding: 13px 0 15px; }
+  .public-booking-aside-open .public-booking-aside-content { display: block; }
+  .public-page-banner { min-height: 250px; padding: 22px; }
+  .public-sort-select { flex: 1; }
+  .public-sort-select select { max-width: none; width: 100%; }
+  .public-product-filters { position: static; padding: 14px; }
+  .public-product-filters > div:first-child > div { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .public-filter-option { flex: 0 0 auto; border: 1px solid var(--public-border); }
+  .public-product-filters > div:last-child { display: none; }
+  .public-cart-drawer { padding: 18px; }
+  .public-footer-map { height: 130px; }
+  .public-contact-map { min-height: 230px; }
+  .public-contact-map > .public-map-panel { min-height: 230px; }
+  .public-lookup-card { padding: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-site *, .public-site *::before, .public-site *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .public-brand-track { animation: none; }
+}
+
