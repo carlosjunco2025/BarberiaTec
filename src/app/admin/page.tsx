@@ -10,7 +10,11 @@ export default function AdminPage() {
           <h2 className="font-semibold">Catálogo</h2>
           <p className="text-[var(--muted)] text-sm mt-1">Servicios (y productos)</p>
         </Link>
-        {["Dashboard", "Agenda", "Horarios", "Barberos", "Comisiones", "Caja", "Clientes", "Configuración"].map((t) => (
+        <Link href="/admin/horarios" className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 hover:border-[var(--accent)] block">
+          <h2 className="font-semibold">Horarios</h2>
+          <p className="text-[var(--muted)] text-sm mt-1">Por barbero</p>
+        </Link>
+        {["Dashboard", "Agenda", "Barberos", "Comisiones", "Caja", "Clientes", "Configuración"].map((t) => (
           <div key={t} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4">
             <h2 className="font-semibold">{t}</h2>
             <p className="text-[var(--muted)] text-sm mt-1">En desarrollo (estructura lista).</p>
