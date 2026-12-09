@@ -1,0 +1,94 @@
+import { prisma } from "@/lib/prisma";
+import { addMinutes, format, isBefore, parse, startOfDay } from "date-fns";
+
+export type Slot = { start: string; end: string };
+
+function timeToMinutes(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+function minutesToTime(min: number) {
+  const h = Math.floor(min / 60)
+    .toString()
+    .padStart(2, "0");
+  const m = (min % 60).toString().padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+export async function getAvailableSlots(params: {
+  barbershopId: string;
+  barberId: string;
+  dateStr: string; // YYYY-MM-DD
+  serviceDurationMin: number;
+}) {
+  const { barbershopId, barberId, dateStr, serviceDurationMin } = params;
+  const date = new Date(dateStr + "T00:00:00");
+  const dayOfWeek = date.getDay(); // 0 Sun
+  const now = new Date();
+
+  const schedules = await prisma.workSchedule.findMany({ where: { barberId, dayOfWeek } });
+  if (schedules.length === 0) return [];
+
+  // fetch blocks and appointments for the day
+  const dayStart = new Date(dateStr + "T00:00:00");
+  const dayEnd = new Date(dateStr + "T23:59:59.999");
+  const blocks = await prisma.timeBlock.findMany({
+    where: { barberId, startAt: { lte: dayEnd }, endAt: { gte: dayStart } },
+  });
+  const appts = await prisma.appointment.findMany({
+    where: {
+      barberId,
+      barbershopId,
+      status: { notIn: ["CANCELLED"] },
+      startAt: { lte: dayEnd },
+      endAt: { gte: dayStart },
+    },
+  });
+
+  const slots: Slot[] = [];
+  for (const sch of schedules) {
+    let cursor = timeToMinutes(sch.startTime);
+    const endWork = timeToMinutes(sch.endTime);
+    const breakStart = sch.breakStart ? timeToMinutes(sch.breakStart) : null;
+    const breakEnd = sch.breakEnd ? timeToMinutes(sch.breakEnd) : null;
+
+    while (cursor + serviceDurationMin <= endWork) {
+      const slotStartMin = cursor;
+      const slotEndMin = cursor + serviceDurationMin;
+
+      // skip if overlaps break
+      if (breakStart !== null && breakEnd !== null) {
+        if (slotStartMin < breakEnd && slotEndMin > breakStart) {
+          cursor += 30;
+          continue;
+        }
+      }
+
+      const slotStart = new Date(dateStr + "T" + minutesToTime(slotStartMin) + ":00");
+      const slotEnd = new Date(dateStr + "T" + minutesToTime(slotEndMin) + ":00");
+
+      // no past slots today
+      if (isBefore(slotStart, now)) {
+        cursor += 30;
+        continue;
+      }
+
+      // check overlap with blocks
+      const blocked = blocks.some((b) => slotStart < b.endAt && slotEnd > b.startAt);
+      if (blocked) {
+        cursor += 30;
+        continue;
+      }
+      // check overlap with appointments
+      const taken = appts.some((a) => slotStart < a.endAt && slotEnd > a.startAt);
+      if (taken) {
+        cursor += 30;
+        continue;
+      }
+
+      slots.push({ start: slotStart.toISOString(), end: slotEnd.toISOString() });
+      cursor += 30;
+    }
+  }
+  return slots;
+}
