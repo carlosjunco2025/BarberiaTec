@@ -142,6 +142,46 @@ h1, h2, h3, h4, .font-display {
 .public-whatsapp { position: fixed; right: 20px; bottom: 24px; z-index: 35; display: flex; height: 50px; align-items: center; gap: 8px; border: 1px solid #45be73; border-radius: 99px; background: #168642; padding: 0 17px; color: white; font-size: 13px; font-weight: 700; box-shadow: 0 8px 30px #0006; transition: transform 200ms ease; }
 .public-whatsapp:hover { transform: translateY(-3px); }
 .public-mobile-bar { display: none; }
+.public-ghost-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #ffffff55; border-radius: 10px; color: var(--public-cream); font-size: 14px; font-weight: 600; transition: border-color 200ms ease, background 200ms ease; }
+.public-ghost-button:hover { border-color: var(--public-accent); background: #d4a85312; }
+.public-text-link { display: inline-flex; align-items: center; gap: 7px; color: var(--public-accent); transition: gap 200ms ease, color 200ms ease; }
+.public-text-link:hover { gap: 11px; color: #f0c96a; }
+.public-slider-arrow { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid #ffffff40; border-radius: 50%; background: #08080855; color: white; transition: border-color 200ms ease, background 200ms ease; }
+.public-slider-arrow:hover { border-color: var(--public-accent); background: #d4a853; color: #111; }
+.public-slider-dot { width: 7px; height: 7px; border-radius: 99px; background: #ffffff75; transition: width 200ms ease, background 200ms ease; }
+.public-slider-dot-active { width: 24px; background: var(--public-accent); }
+.public-category-card { position: relative; display: block; overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; }
+.public-service-card, .public-barber-card, .public-product-card { overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); transition: border-color 250ms ease, box-shadow 250ms ease, transform 250ms ease; }
+.public-service-card:hover, .public-barber-card:hover, .public-product-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--public-accent) 50%, var(--public-border)); box-shadow: 0 14px 40px #d4a85312; }
+.public-quick-view { position: absolute; right: 12px; bottom: 12px; border: 1px solid #ffffff66; border-radius: 99px; background: #111c; padding: 8px 13px; color: white; font-size: 11px; opacity: 0; transform: translateY(5px); transition: opacity 200ms ease, transform 200ms ease; }
+.public-service-card:hover .public-quick-view, .public-quick-view:focus-visible { opacity: 1; transform: translateY(0); }
+.public-chip { border: 1px solid var(--public-border); border-radius: 99px; background: var(--public-surface); padding: 9px 16px; color: var(--public-muted); font-size: 12px; transition: border-color 200ms ease, color 200ms ease, background 200ms ease; }
+.public-chip:hover, .public-chip-active { border-color: var(--public-accent); background: color-mix(in srgb, var(--public-accent) 10%, var(--public-surface)); color: var(--public-accent); }
+.public-empty-card { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); padding: 24px; }
+.public-process-card { min-height: 230px; border: 1px solid var(--public-border); border-radius: 16px; background: linear-gradient(145deg, var(--public-surface), #141416); padding: 25px; transition: border-color 220ms ease, transform 220ms ease; }
+.public-process-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--public-accent) 40%, var(--public-border)); }
+.public-review-card { border: 1px solid var(--public-border); border-radius: 18px; background: radial-gradient(ellipse at 100% 0, #d4a8530d, transparent 50%), var(--public-surface); padding: 26px; }
+.public-brand-marquee { overflow: hidden; }
+.public-brand-track { display: flex; width: max-content; align-items: center; gap: 58px; animation: public-marquee 32s linear infinite; }
+.public-brand-track span { display: flex; align-items: center; gap: 9px; color: #83828a; font-size: 12px; font-weight: 700; letter-spacing: .16em; white-space: nowrap; }
+.public-brand-track svg { color: var(--public-accent); }
+@keyframes public-marquee { to { transform: translateX(-50%); } }
+.public-location-card { min-height: 350px; border: 1px solid var(--public-border); border-radius: 18px; background: radial-gradient(ellipse at 100% 0, #d4a8530c, transparent 55%), var(--public-surface); padding: 28px; }
+.public-map-panel { position: relative; min-height: 350px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 18px; background: radial-gradient(ellipse at 50% 50%, #29292e 0, #17171a 55%, #121214 100%); }
+.public-map-grid { position: absolute; inset: -50%; opacity: .2; background-image: linear-gradient(35deg, transparent 47%, #67666c 48%, #67666c 49%, transparent 50%), linear-gradient(145deg, transparent 46%, #5b5a62 47%, #5b5a62 48%, transparent 49%), linear-gradient(#29292d 1px, transparent 1px), linear-gradient(90deg, #29292d 1px, transparent 1px); background-size: 170px 125px, 220px 165px, 50px 50px, 50px 50px; transform: rotate(-8deg); }
+.public-final-cta { position: relative; overflow: hidden; border-block: 1px solid var(--public-border); }
+.public-modal-backdrop, .public-lightbox { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; overflow-y: auto; background: #000c; padding: 20px; backdrop-filter: blur(7px); }
+.public-modal { position: relative; width: min(100%, 540px); overflow: hidden; border: 1px solid var(--public-border); border-radius: 18px; background: var(--public-bg); box-shadow: 0 20px 80px #0009; }
+.public-lightbox { z-index: 85; }
+.public-compare { position: relative; height: 240px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; background: var(--public-surface); }
+.public-compare-label { position: absolute; top: 16px; z-index: 2; border-radius: 99px; background: #090909a6; padding: 7px 11px; color: white; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+.public-compare-handle { position: absolute; z-index: 2; top: 0; bottom: 0; width: 2px; background: white; pointer-events: none; transform: translateX(-50%); }
+.public-compare-handle span { position: absolute; top: 50%; left: 50%; display: block; width: 38px; height: 38px; border: 2px solid white; border-radius: 50%; background: #111c; transform: translate(-50%,-50%); }
+.public-compare-handle span::before, .public-compare-handle span::after { position: absolute; top: 50%; width: 6px; height: 6px; border-top: 1px solid white; border-left: 1px solid white; content: ""; }
+.public-compare-handle span::before { left: 8px; transform: translateY(-50%) rotate(-45deg); }
+.public-compare-handle span::after { right: 8px; transform: translateY(-50%) rotate(135deg); }
+.public-compare-range { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; margin: 0; cursor: ew-resize; opacity: 0; }
+.public-compare-range:focus-visible { opacity: .01; outline-offset: -3px !important; }
 @media (max-width: 639px) {
   .public-container { width: min(100% - 32px, 1280px); }
   .public-footer { margin-bottom: 74px; }
@@ -151,8 +191,12 @@ h1, h2, h3, h4, .font-display {
   .public-mobile-bar a:hover { color: var(--public-accent); }
   .public-mobile-bar .public-mobile-book { margin: -17px auto 0; width: 58px; height: 58px; border: 4px solid var(--public-bg); border-radius: 50%; background: var(--public-accent); color: #14110c; font-weight: 700; box-shadow: 0 4px 18px #0008; }
   .public-mobile-book span { font-size: 9px; }
+  .public-quick-view { opacity: 1; transform: translateY(0); }
+  .public-empty-card { align-items: flex-start; padding: 20px; }
+  .public-compare { height: 190px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .public-site *, .public-site *::before, .public-site *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .public-brand-track { animation: none; }
 }
 
