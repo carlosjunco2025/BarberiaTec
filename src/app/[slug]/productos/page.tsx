@@ -21,6 +21,7 @@ export default async function ProductosPage({
   });
   return (
     <ProductCatalog
+      key={query.cart === "1" ? "cart-open" : "catalog"}
       slug={slug}
       shopName={shop.name}
       shopWhatsapp={shop.whatsapp}
