@@ -19,7 +19,7 @@ export default async function BarbershopHome({
       whatsapp: true,
       mapsUrl: true,
       services: { where: { visible: true }, orderBy: { createdAt: "desc" } },
-      barbers: { where: { active: true }, orderBy: { displayName: "asc" } },
+      barbers: { where: { active: true }, include: { reviews: { select: { rating: true } } }, orderBy: { displayName: "asc" } },
       products: { where: { visible: true, stock: { gt: 0 } }, orderBy: { createdAt: "desc" } },
       reviews: { take: 8, orderBy: { createdAt: "desc" } },
       _count: { select: { appointments: { where: { status: "COMPLETED" } } } },
@@ -55,6 +55,10 @@ export default async function BarbershopHome({
         specialty: barber.specialty,
         bio: barber.bio,
         photoUrl: barber.photoUrl,
+        rating: barber.reviews.length
+          ? barber.reviews.reduce((sum, review) => sum + review.rating, 0) / barber.reviews.length
+          : null,
+        reviewCount: barber.reviews.length,
       }))}
       products={shop.products.map((product) => ({
         id: product.id,

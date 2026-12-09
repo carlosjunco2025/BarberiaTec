@@ -244,6 +244,27 @@ h1, h2, h3, h4, .font-display {
 .public-cart-drawer { position: absolute; inset: 0 0 0 auto; display: flex; width: min(100%, 440px); flex-direction: column; border-left: 1px solid var(--public-border); background: var(--public-bg); padding: 22px; box-shadow: -20px 0 60px #0008; }
 .public-quantity-button { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid var(--public-border); border-radius: 6px; color: var(--public-cream); }
 .public-quantity-button:hover { border-color: var(--public-accent); color: var(--public-accent); }
+.public-hours-details summary { width: fit-content; cursor: pointer; color: var(--public-accent); font-size: 11px; }
+.public-hours-details summary:hover { color: #f0c96a; }
+.public-footer-map { height: 170px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 14px; filter: grayscale(1) contrast(.9) brightness(.75); }
+.public-footer-map iframe, .public-map-embed { width: 100%; height: 100%; border: 0; }
+.public-contact-map { min-height: 270px; overflow: hidden; border: 1px solid var(--public-border); border-radius: 16px; }
+.public-contact-map > .public-map-panel { height: 100%; min-height: 270px; border: 0; border-radius: 0; }
+.public-contact-icon { display: grid; width: 36px; height: 36px; flex-shrink: 0; place-items: center; border: 1px solid var(--public-border); border-radius: 10px; color: var(--public-accent); }
+.public-booking-field textarea { width: 100%; resize: vertical; border: 1px solid var(--public-border); border-radius: 10px; background: #101012; padding: 12px 14px; color: var(--public-cream); font-size: 14px; }
+.public-booking-field textarea:focus { border-color: var(--public-accent); outline: none; }
+.public-appointment-ticket { position: relative; overflow: hidden; border: 1px solid var(--public-border); border-radius: 18px; background: linear-gradient(145deg, #1a1a1d, #121214); box-shadow: 0 16px 50px #0005; }
+.public-ticket-notch { position: absolute; z-index: 1; top: 98px; width: 24px; height: 24px; border: 1px solid var(--public-border); border-radius: 50%; background: var(--public-bg); }
+.public-ticket-notch-left { left: -13px; }
+.public-ticket-notch-right { right: -13px; }
+.public-appointment-status { border-radius: 99px; padding: 7px 10px; font-size: 10px; }
+.public-status-pending { border: 1px solid #d4a85340; background: #d4a85312; color: var(--public-accent); }
+.public-status-confirmed, .public-status-completed { border: 1px solid #4bb37b50; background: #4bb37b12; color: #82d7a4; }
+.public-status-cancelled { border: 1px solid #ee727250; background: #ee727212; color: #f19292; }
+.public-appointment-detail { display: flex; align-items: flex-start; gap: 10px; }
+.public-appointment-detail > svg { margin-top: 2px; flex-shrink: 0; color: var(--public-accent); }
+.public-appointment-detail small { color: var(--public-muted); font-size: 10px; }
+.public-lookup-card { width: min(100%, 440px); border: 1px solid var(--public-border); border-radius: 18px; background: var(--public-surface); padding: 22px; }
 @media (max-width: 639px) {
   .public-container { width: min(100% - 32px, 1280px); }
   .public-footer { margin-bottom: 74px; }
@@ -276,6 +297,10 @@ h1, h2, h3, h4, .font-display {
   .public-filter-option { flex: 0 0 auto; border: 1px solid var(--public-border); }
   .public-product-filters > div:last-child { display: none; }
   .public-cart-drawer { padding: 18px; }
+  .public-footer-map { height: 130px; }
+  .public-contact-map { min-height: 230px; }
+  .public-contact-map > .public-map-panel { min-height: 230px; }
+  .public-lookup-card { padding: 19px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .public-site *, .public-site *::before, .public-site *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }

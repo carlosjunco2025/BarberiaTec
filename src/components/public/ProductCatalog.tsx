@@ -17,7 +17,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PublicImage } from "@/components/public/PublicImage";
 import { publicImages } from "@/lib/images";
-import { PublicCartItem, readPublicCart, savePublicCart } from "@/lib/public-cart";
+import { PublicCartItem, getPublicCartSnapshot, savePublicCart } from "@/lib/public-cart";
+import { usePublicCart } from "@/components/public/usePublicCart";
 
 type Product = {
   id: string;
@@ -54,18 +55,17 @@ export function ProductCatalog({
   const [search, setSearch] = useState("");
   const [priceRange, setPriceRange] = useState("all");
   const [sort, setSort] = useState("name");
-  const [cart, setCart] = useState<PublicCartItem[]>([]);
+  const cart = usePublicCart(slug);
   const [cartOpen, setCartOpen] = useState(initialCartOpen);
   const [quickProduct, setQuickProduct] = useState<Product | null>(null);
 
   useEffect(() => {
-    const saved = readPublicCart(slug);
+    const saved = getPublicCartSnapshot(slug);
     const refreshed = saved.flatMap((item) => {
       const current = products.find((product) => product.id === item.id);
       if (!current || current.stock < 1) return [];
       return [{ ...item, name: current.name, price: current.price, imageUrl: current.imageUrl, stock: current.stock, quantity: Math.min(item.quantity, current.stock) }];
     });
-    setCart(refreshed);
     if (JSON.stringify(refreshed) !== JSON.stringify(saved)) {
       try {
         savePublicCart(slug, refreshed);
@@ -73,11 +73,9 @@ export function ProductCatalog({
         toast.error(error instanceof Error ? error.message : "No se pudo actualizar el carrito.");
       }
     }
-    if (initialCartOpen) setCartOpen(true);
-  }, [initialCartOpen, products, slug]);
+  }, [products, slug]);
 
   const persist = (nextCart: PublicCartItem[]) => {
-    setCart(nextCart);
     try {
       savePublicCart(slug, nextCart);
     } catch (error) {

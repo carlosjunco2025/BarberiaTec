@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicChrome } from "@/components/public/PublicChrome";
 import { prisma } from "@/lib/prisma";
+import { getPublicHours } from "@/lib/public-hours";
 
 type Props = {
   children: React.ReactNode;
@@ -12,6 +13,7 @@ async function getShop(slug: string) {
   return prisma.barbershop.findUnique({
     where: { slug },
     select: {
+      id: true,
       name: true,
       slug: true,
       logoUrl: true,
@@ -51,12 +53,15 @@ export default async function PublicLayout({ children, params }: Props) {
   const { slug } = await params;
   const shop = await getShop(slug);
   if (!shop) notFound();
+  const hours = await getPublicHours(shop.id);
 
   return (
     <PublicChrome
       shop={{
         ...shop,
         primaryColor: /^#[\da-f]{6}$/i.test(shop.primaryColor) ? shop.primaryColor : "#D4A853",
+        todayHours: hours.todayLabel,
+        weeklyHours: hours.weekly,
       }}
     >
       {children}

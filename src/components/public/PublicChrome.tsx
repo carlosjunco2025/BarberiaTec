@@ -30,6 +30,8 @@ type PublicShop = {
   instagram: string | null;
   facebook: string | null;
   mapsUrl: string | null;
+  todayHours: string;
+  weeklyHours: { day: string; hours: string }[];
 };
 
 const links = [
@@ -59,6 +61,7 @@ export function PublicChrome({
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [logoFailed, setLogoFailed] = useState(false);
   const instagramUrl = socialHref(shop.instagram, "instagram");
   const facebookUrl = socialHref(shop.facebook, "facebook");
   const whatsappNumber = shop.whatsapp?.replace(/\D/g, "");
@@ -132,7 +135,7 @@ export function PublicChrome({
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-1.5 md:flex">
               <Clock3 size={13} aria-hidden="true" />
-              Atención hoy · 09:00–20:00
+              {shop.todayHours}
             </span>
             {instagramUrl && (
               <a href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram">
@@ -151,13 +154,15 @@ export function PublicChrome({
       <header className={`public-header ${scrolled ? "public-header-scrolled" : ""}`}>
         <div className="public-container flex h-[76px] items-center justify-between gap-5">
           <Link href={`/${shop.slug}`} className="flex min-w-0 items-center gap-3" aria-label={`${shop.name}, inicio`}>
-            {shop.logoUrl ? (
+            {shop.logoUrl && !logoFailed ? (
               <Image
                 src={shop.logoUrl}
                 alt=""
                 width={44}
                 height={44}
+                unoptimized
                 className="size-11 rounded-full object-cover"
+                onError={() => setLogoFailed(true)}
               />
             ) : (
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--public-accent)]/50 bg-[var(--public-accent)]/10 text-[var(--public-accent)]">
@@ -282,7 +287,13 @@ export function PublicChrome({
             <div>
               <h2 className="public-footer-heading">Visítanos</h2>
               <p className="mt-4 text-sm leading-6 text-[var(--public-muted)]">{shop.address ?? "Consulta nuestra ubicación por WhatsApp."}</p>
-              <p className="mt-3 text-sm text-[var(--public-muted)]">Lun–Sáb · 09:00–20:00</p>
+              <p className="mt-3 text-sm text-[var(--public-muted)]">{shop.todayHours}</p>
+              <details className="public-hours-details mt-3">
+                <summary>Ver horario semanal</summary>
+                <div className="mt-2 space-y-1">
+                  {shop.weeklyHours.map(({ day, hours }) => <p key={day} className="flex justify-between gap-5 text-xs"><span>{day}</span><span>{hours}</span></p>)}
+                </div>
+              </details>
               {shop.mapsUrl && (
                 <a className="mt-3 inline-flex items-center gap-1 text-sm text-[var(--public-accent)]" href={shop.mapsUrl} target="_blank" rel="noreferrer">
                   Cómo llegar <ArrowUpRight size={14} />
@@ -303,6 +314,16 @@ export function PublicChrome({
               ) : null}
             </div>
           </div>
+          {shop.address && (
+            <div className="public-footer-map mt-10">
+              <iframe
+                title={`Mapa de ${shop.name}`}
+                src={`https://maps.google.com/maps?output=embed&q=${encodeURIComponent(shop.address)}`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          )}
           <div className="mt-12 flex flex-col gap-3 border-t border-[var(--public-border)] pt-5 text-xs text-[var(--public-muted)] sm:flex-row sm:items-center sm:justify-between">
             <p>© {new Date().getFullYear()} {shop.name}. Hecho para quienes cuidan su estilo.</p>
             <p>Yape · Plin · Tarjeta · Efectivo</p>

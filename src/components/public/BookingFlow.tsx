@@ -128,10 +128,31 @@ export function BookingFlow({
   const [whatsapp, setWhatsapp] = useState("");
   const [result, setResult] = useState<AppointmentResult | null>(null);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
-  const dates = useMemo(buildDates, []);
+  const dates = useMemo(() => buildDates(), []);
 
   const selectedService = services.find((service) => service.id === serviceId);
   const selectedBarber = barbers.find((barber) => barber.id === (assignedBarberId || barberId));
+  const chooseService = (id: string) => {
+    setServiceId(id);
+    setSelectedSlot(null);
+    setSlots([]);
+    setSlotsError("");
+    setAssignedBarberId(barberId !== "any" ? barberId : "");
+  };
+  const chooseBarber = (id: string) => {
+    setBarberId(id);
+    setAssignedBarberId(id !== "any" ? id : "");
+    setSelectedSlot(null);
+    setSlots([]);
+    setSlotsError("");
+  };
+  const chooseDate = (date: string) => {
+    setSelectedDate(date);
+    setSelectedSlot(null);
+    setAssignedBarberId(barberId !== "any" ? barberId : "");
+    setSlots([]);
+    setSlotsError("");
+  };
   const filteredServices = services.filter((service) => {
     const categoryMatches = category === "TODOS" || service.category === category;
     return categoryMatches && service.name.toLowerCase().includes(search.trim().toLowerCase());
@@ -167,17 +188,7 @@ export function BookingFlow({
   }, [slug]);
 
   useEffect(() => {
-    setSelectedSlot(null);
-    setAssignedBarberId(barberId !== "any" ? barberId : "");
-  }, [barberId, selectedDate, serviceId]);
-
-  useEffect(() => {
-    if (!selectedService || !selectedDate || !barberId) {
-      setSlots([]);
-      setLoadingSlots(false);
-      setSlotsError("");
-      return;
-    }
+    if (!selectedService || !selectedDate || !barberId) return;
 
     const controller = new AbortController();
     const selectedServiceId = selectedService.id;
@@ -336,7 +347,7 @@ export function BookingFlow({
                   ) : filteredServices.length ? (
                     <div className="mt-5 grid gap-3">
                       {filteredServices.map((service, index) => (
-                        <button key={service.id} type="button" className={`public-service-option ${serviceId === service.id ? "public-service-option-selected" : ""}`} onClick={() => setServiceId(service.id)}>
+                        <button key={service.id} type="button" className={`public-service-option ${serviceId === service.id ? "public-service-option-selected" : ""}`} onClick={() => chooseService(service.id)}>
                           <PublicImage src={publicImages.services[index % publicImages.services.length]} alt="" className="size-[72px] shrink-0 rounded-xl" sizes="72px" />
                           <span className="min-w-0 flex-1 text-left"><span className="block font-display text-lg">{service.name}</span><span className="mt-1 block line-clamp-1 text-xs text-[var(--public-muted)]">{service.description || service.category.toLowerCase()}</span><span className="mt-2 flex items-center gap-1 text-[11px] text-[var(--public-muted)]"><Clock3 size={12} />{service.durationMin} min</span></span>
                           <span className="flex shrink-0 flex-col items-end gap-2"><span className="font-semibold text-[var(--public-accent)]">S/ {service.price.toFixed(2)}</span><span className={`grid size-5 place-items-center rounded-full border ${serviceId === service.id ? "border-[var(--public-accent)] bg-[var(--public-accent)] text-[#111]" : "border-[var(--public-border)]"}`}>{serviceId === service.id && <Check size={13} />}</span></span>
@@ -355,13 +366,13 @@ export function BookingFlow({
                   <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 02</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">¿Con quién te atiendes?</h2><p className="mt-2 text-sm text-[var(--public-muted)]">O deja que encontremos al profesional disponible para ti.</p>
                   {loadingData ? <div className="mt-5 grid gap-3">{[1, 2, 3].map((item) => <div key={item} className="public-booking-skeleton h-24" />)}</div> : (
                     <div className="mt-5 grid gap-3">
-                      <button type="button" className={`public-barber-option ${barberId === "any" ? "public-service-option-selected" : ""}`} onClick={() => setBarberId("any")}>
+                      <button type="button" className={`public-barber-option ${barberId === "any" ? "public-service-option-selected" : ""}`} onClick={() => chooseBarber("any")}>
                         <span className="grid size-[68px] shrink-0 place-items-center rounded-xl border border-[var(--public-accent)]/20 bg-[var(--public-accent)]/10 text-[var(--public-accent)]"><UsersRound size={25} /></span>
                         <span className="flex-1 text-left"><span className="block font-display text-lg">Cualquiera disponible</span><span className="mt-1 block text-xs text-[var(--public-muted)]">Buscaremos el primer horario libre</span></span>
                         <span className={`grid size-5 place-items-center rounded-full border ${barberId === "any" ? "border-[var(--public-accent)] bg-[var(--public-accent)] text-[#111]" : "border-[var(--public-border)]"}`}>{barberId === "any" && <Check size={13} />}</span>
                       </button>
                       {barbers.map((barber, index) => (
-                        <button key={barber.id} type="button" className={`public-barber-option ${barberId === barber.id ? "public-service-option-selected" : ""}`} onClick={() => setBarberId(barber.id)}>
+                        <button key={barber.id} type="button" className={`public-barber-option ${barberId === barber.id ? "public-service-option-selected" : ""}`} onClick={() => chooseBarber(barber.id)}>
                           <PublicImage src={barber.photoUrl ?? publicImages.barbers[index % publicImages.barbers.length]} alt="" className="size-[68px] shrink-0 rounded-xl" sizes="68px" />
                           <span className="min-w-0 flex-1 text-left"><span className="block font-display text-lg">{barber.displayName}</span><span className="mt-1 block truncate text-xs text-[var(--public-muted)]">{barber.specialty || "Barbero profesional"}</span><span className="mt-2 flex items-center gap-1 text-[10px] text-[var(--public-accent)]"><Star size={11} fill="currentColor" />Atención personalizada</span></span>
                           <span className={`grid size-5 place-items-center rounded-full border ${barberId === barber.id ? "border-[var(--public-accent)] bg-[var(--public-accent)] text-[#111]" : "border-[var(--public-border)]"}`}>{barberId === barber.id && <Check size={13} />}</span>
@@ -378,7 +389,7 @@ export function BookingFlow({
                 <div>
                   <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 03</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">Encuentra tu horario.</h2><p className="mt-2 text-sm text-[var(--public-muted)]">Selecciona un día y el horario que mejor te quede.</p>
                   <div className="public-date-strip mt-5" role="group" aria-label="Elegir fecha">
-                    {dates.map((date) => <button type="button" key={date.value} className={`public-date-option ${selectedDate === date.value ? "public-date-selected" : ""}`} onClick={() => setSelectedDate(date.value)}><span>{date.weekday}</span><strong>{date.day}</strong><span>{date.month}</span></button>)}
+                    {dates.map((date) => <button type="button" key={date.value} className={`public-date-option ${selectedDate === date.value ? "public-date-selected" : ""}`} onClick={() => chooseDate(date.value)}><span>{date.weekday}</span><strong>{date.day}</strong><span>{date.month}</span></button>)}
                   </div>
                   {loadingSlots ? (
                     <div className="mt-7"><div className="public-booking-skeleton mb-4 h-6 w-28" /><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="public-booking-skeleton h-11" />)}</div></div>

@@ -16,7 +16,9 @@ export function PublicImage({
   sizes?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const validSource = src?.startsWith("https://images.unsplash.com/") ? src : null;
+  const validSource = src?.startsWith("https://") || (src?.startsWith("/") && !src.startsWith("//"))
+    ? src
+    : null;
 
   return (
     <div className={`relative overflow-hidden bg-[var(--public-surface-raised)] ${className}`}>
@@ -25,6 +27,7 @@ export function PublicImage({
           src={validSource}
           alt={alt}
           fill
+          unoptimized
           sizes={sizes}
           className="object-cover"
           onError={() => setFailed(true)}

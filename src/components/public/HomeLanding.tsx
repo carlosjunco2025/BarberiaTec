@@ -25,6 +25,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { publicImages } from "@/lib/images";
 import { PublicImage } from "@/components/public/PublicImage";
+import { MapEmbed } from "@/components/public/MapEmbed";
 
 type Service = {
   id: string;
@@ -40,6 +41,8 @@ type Barber = {
   specialty: string | null;
   bio: string | null;
   photoUrl: string | null;
+  rating: number | null;
+  reviewCount: number;
 };
 type Product = { id: string; name: string; price: number; imageUrl: string | null };
 type Review = { id: string; customerName: string; rating: number; comment: string | null };
@@ -402,6 +405,7 @@ export function HomeLanding({
                       </div>
                     </div>
                     <p className="line-clamp-2 min-h-10 px-4 pt-3 text-xs leading-5 text-[var(--public-muted)]">{barber.bio || "Atención cercana, técnica cuidada y respeto por tu estilo."}</p>
+                    <p className="mx-4 mt-3 flex items-center gap-1 text-[10px] text-[var(--public-muted)]">{barber.rating ? <><Star size={12} fill="currentColor" className="text-[var(--public-accent)]" />{barber.rating.toFixed(1)} · {barber.reviewCount} reseñas</> : <><Star size={12} className="text-[var(--public-accent)]" />Tu próxima recomendación puede ser la primera.</>}</p>
                     <Link href={`/${shop.slug}/reservar?barberId=${barber.id}`} className="public-text-link mx-4 mb-4 mt-4 border-t border-[var(--public-border)] pt-4 text-xs">Reservar con {barber.displayName} <ArrowUpRight size={14} /></Link>
                   </article>
                 </Reveal>
@@ -545,15 +549,7 @@ export function HomeLanding({
               {shop.phone && <a className="public-ghost-button px-5 py-3 text-sm" href={`tel:${shop.phone}`}>Llamar</a>}
             </div>
           </div>
-          <div className="public-map-panel">
-            <div className="public-map-grid" />
-            <div className="relative z-10 flex h-full flex-col items-center justify-center text-center">
-              <span className="grid size-14 place-items-center rounded-full border border-[var(--public-accent)]/40 bg-[var(--public-bg)] text-[var(--public-accent)] shadow-[0_0_40px_#d4a85322]"><MapPin size={24} /></span>
-              <p className="mt-4 font-display text-xl">{shop.name}</p>
-              <p className="mt-1 max-w-[230px] text-xs text-[var(--public-muted)]">{shop.address || "Ubicación compartida al reservar"}</p>
-              {shop.mapsUrl && <a className="mt-4 text-xs text-[var(--public-accent)] underline underline-offset-4" href={shop.mapsUrl} target="_blank" rel="noreferrer">Abrir en mapas</a>}
-            </div>
-          </div>
+          <div className="public-contact-map"><MapEmbed name={shop.name} address={shop.address} /></div>
         </div>
       </section>
 
