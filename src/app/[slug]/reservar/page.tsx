@@ -71,14 +71,17 @@ export default function ReservarPage() {
     : "";
 
   return (
-    <div className="min-h-screen max-w-2xl mx-auto px-4 py-8">
+    <div className="min-h-screen container-page py-8">
       <Link href={`/${slug}`} className="text-[var(--accent)] text-sm hover:underline">← Volver</Link>
-      <h1 className="text-3xl font-display mt-4 mb-2">Reservar cita</h1>
-      <div className="flex gap-2 mb-6 text-xs">
-        {[1, 2, 3, 4].map((n) => (
-          <div key={n} className={`flex-1 h-1 rounded ${step >= n ? "bg-[var(--accent)]" : "bg-[var(--border)]"}`} />
-        ))}
-      </div>
+      <div className="card p-6 md:p-8 mt-4">
+        <p className="badge inline-block mb-3">Reserva en 4 pasos</p>
+        <h1 className="text-3xl md:text-4xl font-display mb-2">Reservar cita</h1>
+        <p className="text-[var(--muted)] mb-6">Elige servicio, barbero, horario y confirma.</p>
+        <div className="flex gap-2 mb-6 text-xs">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className={`flex-1 h-2 rounded-full ${step >= n ? "bg-[var(--accent)]" : "bg-[var(--border)]"}`} />
+          ))}
+        </div>
 
       {step === 1 && (
         <div>
@@ -162,6 +165,7 @@ export default function ReservarPage() {
           </a>
         </div>
       )}
+      </div>
     </div>
   );
 }
