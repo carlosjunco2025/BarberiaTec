@@ -77,12 +77,12 @@ const slides = [
 ];
 
 const categories = [
-  { title: "Cortes", code: "CORTE", image: publicImages.categories.cortes, note: "Tu estilo, bien definido" },
-  { title: "Barba", code: "BARBA", image: publicImages.categories.barba, note: "Perfilado con precisión" },
-  { title: "Combos", code: "COMBO", image: publicImages.categories.combos, note: "El ritual completo" },
-  { title: "Peinados", code: "PEINADO", image: publicImages.categories.peinados, note: "Para cada ocasión" },
-  { title: "Color", code: "CORTE", image: publicImages.categories.color, note: "Un cambio con carácter" },
-  { title: "Niños", code: "CORTE", image: publicImages.categories.ninos, note: "Pequeños con gran estilo" },
+  { title: "Cortes", code: "CORTE", image: publicImages.categories.cortes, note: "Tu estilo, bien definido", id: "cortes" },
+  { title: "Barba", code: "BARBA", image: publicImages.categories.barba, note: "Perfilado con precisión", id: "barba" },
+  { title: "Combos", code: "COMBO", image: publicImages.categories.combos, note: "El ritual completo", id: "combos" },
+  { title: "Peinados", code: "PEINADO", image: publicImages.categories.peinados, note: "Para cada ocasión", id: "peinados" },
+  { title: "Color", code: "CORTE", image: publicImages.categories.color, note: "Un cambio con carácter", id: "color"},
+  { title: "Niños", code: "CORTE", image: publicImages.categories.ninos, note: "Pequeños con gran estilo", id: "ninos" },
 ];
 
 function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -292,7 +292,7 @@ export function HomeLanding({
         </Reveal>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {categories.map((category, index) => (
-            <Reveal key={category.code}>
+            <Reveal key={category.id}>
               <Link
                 href={`/${shop.slug}/servicios?category=${category.code}`}
                 className={`public-category-card group ${index === 0 ? "row-span-2 min-h-[340px] sm:min-h-[450px]" : "min-h-[164px] sm:min-h-[215px]"}`}
