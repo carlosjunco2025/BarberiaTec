@@ -81,8 +81,8 @@ const categories = [
   { title: "Barba", code: "BARBA", image: publicImages.categories.barba, note: "Perfilado con precisión", id: "barba" },
   { title: "Combos", code: "COMBO", image: publicImages.categories.combos, note: "El ritual completo", id: "combos" },
   { title: "Peinados", code: "PEINADO", image: publicImages.categories.peinados, note: "Para cada ocasión", id: "peinados" },
-  { title: "Color", code: "CORTE", image: publicImages.categories.color, note: "Un cambio con carácter", id: "color"},
-  { title: "Niños", code: "CORTE", image: publicImages.categories.ninos, note: "Pequeños con gran estilo", id: "ninos" },
+  { title: "Color", code: "COLOR", image: publicImages.categories.color, note: "Un cambio con carácter", id: "color"},
+  { title: "Niños", code: "NINOS", image: publicImages.categories.ninos, note: "Pequeños con gran estilo", id: "ninos" },
 ];
 
 function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {

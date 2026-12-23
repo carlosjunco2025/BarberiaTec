@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { publicImages } from "@/lib/images";
 import { PublicImage } from "@/components/public/PublicImage";
+import { categoryOptions } from "@/lib/categories";
 
 type Service = { id: string; name: string; price: number; durationMin: number; category: string; description?: string | null };
 type Barber = { id: string; displayName: string; specialty: string | null; photoUrl?: string | null; bio?: string | null };
@@ -31,10 +32,7 @@ type CartDate = { value: string; weekday: string; day: string; month: string };
 const stepNames = ["Servicio", "Barbero", "Fecha y hora", "Tus datos", "Confirmación"];
 const categories = [
   { value: "TODOS", label: "Todos" },
-  { value: "CORTE", label: "Cortes" },
-  { value: "BARBA", label: "Barba" },
-  { value: "COMBO", label: "Combos" },
-  { value: "PEINADO", label: "Peinados" },
+  ...categoryOptions
 ];
 
 function localDateKey(date: Date) {

@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowUpRight, Clock3, Search, Scissors, SlidersHorizontal, X
 import { useMemo, useState } from "react";
 import { PublicImage } from "@/components/public/PublicImage";
 import { publicImages } from "@/lib/images";
+import { categoryLabels } from "@/lib/categories";
 
 type Service = {
   id: string;
@@ -17,12 +18,6 @@ type Service = {
   imageUrl: string | null;
 };
 
-const categoryLabels: Record<string, string> = {
-  CORTE: "Cortes",
-  BARBA: "Barba",
-  COMBO: "Combos",
-  PEINADO: "Peinados",
-};
 
 export function ServiceCatalog({
   slug,

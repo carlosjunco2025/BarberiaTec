@@ -20,6 +20,8 @@ enum ServiceCategory {
   PEINADO
   BARBA
   COMBO
+  COLOR
+  NINOS
 }
 
 enum AppointmentStatus {

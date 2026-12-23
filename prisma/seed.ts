@@ -91,9 +91,10 @@ async function main() {
     { name: "Corte + Barba", desc: "Combo completo", durationMin: 60, price: 50, category: ServiceCategory.COMBO },
     { name: "Barba Premium", desc: "Perfilado y toalla caliente", durationMin: 30, price: 30, category: ServiceCategory.BARBA },
     { name: "Peinado Evento", desc: "Peinado para ocasión", durationMin: 40, price: 40, category: ServiceCategory.PEINADO },
-    { name: "Kids Cut", desc: "Corte infantil", durationMin: 30, price: 20, category: ServiceCategory.CORTE },
+    { name: "Kids Cut", desc: "Corte infantil", durationMin: 30, price: 20, category: ServiceCategory.NINOS },
     { name: "Afeitado Clásico", desc: "Navaja y espuma", durationMin: 30, price: 28, category: ServiceCategory.BARBA },
     { name: "Combo VIP", desc: "Corte + Barba + Mascarilla", durationMin: 75, price: 70, category: ServiceCategory.COMBO },
+    { name: "Coloración completa", desc: "Tinte profesional de cabello", durationMin: 90, price: 80, category: ServiceCategory.COLOR },
   ];
   const services: any[] = [];
   for (const s of servicesData) {
