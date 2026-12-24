@@ -1,33 +1,94 @@
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { context, money, Stat } from "./common";
+import { format, startOfDay, addDays, subDays } from "date-fns";
+import { totals } from "@/server/till";
 
-export default function AdminPage() {
+export default async function Home() {
+  const { barbershopId } = await context();
+  const today = startOfDay(new Date()),
+    end = addDays(today, 1),
+    week = subDays(today, 6);
+  const [list, cash, clients, team] = await Promise.all([
+    prisma.appointment.findMany({
+      where: { barbershopId, startAt: { gte: week, lt: end } },
+      include: { customer: true, service: true, barber: true },
+      orderBy: { startAt: "asc" },
+    }),
+    prisma.cashEntry.findMany({
+      where: { barbershopId, date: { gte: today, lt: end } },
+    }),
+    prisma.customer.count({ where: { barbershopId } }),
+    prisma.barber.count({ where: { barbershopId, active: true } }),
+  ]);
+  const current = list.filter(
+    (a) => a.startAt >= today && a.status !== "CANCELLED",
+  );
+  const open = current.filter((a) =>
+    ["PENDING", "CONFIRMED"].includes(a.status),
+  );
+  const { income, expenses } = totals(cash);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  const counts = days.map(
+    (d) =>
+      list.filter(
+        (a) =>
+          a.startAt >= d &&
+          a.startAt < addDays(d, 1) &&
+          a.status === "COMPLETED",
+      ).length,
+  );
   return (
-    <div className="min-h-screen p-6">
-      <h1 className="text-3xl font-display text-[var(--accent)] mb-4">Panel Admin</h1>
-      <p className="text-[var(--muted)] mb-6">Bienvenido. Aquí irán: dashboard, agenda, horarios, catálogo, barberos, comisiones, caja, clientes, configuración.</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Link href="/admin/catalogo" className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 hover:border-[var(--accent)] block">
-          <h2 className="font-semibold">Catálogo</h2>
-          <p className="text-[var(--muted)] text-sm mt-1">Servicios (y productos)</p>
-        </Link>
-        <Link href="/admin/horarios" className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 hover:border-[var(--accent)] block">
-          <h2 className="font-semibold">Horarios</h2>
-          <p className="text-[var(--muted)] text-sm mt-1">Por barbero</p>
-        </Link>
-        <Link href="/admin/agenda" className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 hover:border-[var(--accent)] block">
-          <h2 className="font-semibold">Agenda</h2>
-          <p className="text-[var(--muted)] text-sm mt-1">Citas del día + manual</p>
-        </Link>
-        {["Dashboard", "Barberos", "Comisiones", "Caja", "Clientes", "Configuración"].map((t) => (
-          <div key={t} className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4">
-            <h2 className="font-semibold">{t}</h2>
-            <p className="text-[var(--muted)] text-sm mt-1">En desarrollo (estructura lista).</p>
+    <>
+      <small>
+        {format(today, "dd / MM / yyyy")} · {team} barberos activos
+      </small>
+      <h1>Resumen del día</h1>
+      <div className="stats">
+        <Stat title="Ingresos" value={money(income)} />
+        <Stat title="Saldo del día" value={money(income.minus(expenses))} />
+        <Stat title="Citas sin cancelar" value={current.length} />
+        <Stat title="Clientes registrados" value={clients} />
+      </div>
+      <div className="split">
+        <section className="box">
+          <h2>Servicios completados</h2>
+          <small>Últimos siete días</small>
+          <div className="bars">
+            {days.map((d, i) => (
+              <div key={i}>
+                {counts[i]}
+                <i
+                  style={{
+                    height: Math.max(
+                      3,
+                      (115 * counts[i]) / Math.max(1, ...counts),
+                    ),
+                  }}
+                />
+                <small>{format(d, "dd/MM")}</small>
+              </div>
+            ))}
           </div>
-        ))}
+        </section>
+        <section className="box">
+          <h2>Por atender hoy</h2>
+          {open.slice(0, 6).map((a) => (
+            <div className="line" key={a.id}>
+              <b>
+                {format(a.startAt, "HH:mm")} · {a.customer.name}
+              </b>
+              <small>
+                {a.service.name} · {a.barber.displayName}
+              </small>
+            </div>
+          ))}
+          {!open.length && <p className="sub">No quedan citas por atender.</p>}
+          <Link className="inline-block mt-4 gold" href="/admin/agenda">
+            Abrir agenda →
+          </Link>
+        </section>
       </div>
-      <div className="mt-8">
-        <Link href="/login" className="text-[var(--accent)] hover:underline">Cerrar sesión (ir a login)</Link>
-      </div>
-    </div>
+    </>
   );
 }

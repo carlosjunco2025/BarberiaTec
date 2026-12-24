@@ -62,6 +62,7 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  subscription Subscription?
   id               String   @id @default(cuid())
   name             String
   slug             String   @unique
@@ -292,4 +293,62 @@ model WaitlistEntry {
   preferredDate DateTime?
   note         String?
   createdAt    DateTime   @default(now())
+}
+
+model CommercialPlan {
+ id String @id @default(cuid())
+ name String @unique
+ cents Int
+ seats Int
+ active Boolean @default(true)
+ subscriptions Subscription[]
+ createdAt DateTime @default(now())
+}
+
+model Subscription {
+ barbershopId String @id
+ barbershop Barbershop @relation(fields:[barbershopId],references:[id])
+ planId String
+ plan CommercialPlan @relation(fields:[planId],references:[id])
+ seats Int
+ cents Int
+ trial Boolean @default(true)
+ suspended Boolean @default(false)
+ cancelAtEnd Boolean @default(false)
+ endsAt DateTime
+ orders BillingOrder[]
+ createdAt DateTime @default(now())
+ @@index([endsAt])
+}
+
+enum OrderState {
+ OPEN
+ REVIEW
+ PAID
+ VOID
+}
+
+model BillingOrder {
+ id String @id @default(cuid())
+ barbershopId String
+ subscription Subscription @relation(fields:[barbershopId],references:[barbershopId])
+ planId String
+ planName String
+ seats Int
+ cents Int
+ state OrderState @default(OPEN)
+ reference String?
+ receipt String? @unique
+ paidAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([barbershopId,state])
+}
+
+model PlatformEvent {
+ id String @id @default(cuid())
+ actor String
+ shopId String?
+ detail String
+ createdAt DateTime @default(now())
+ @@index([createdAt])
 }

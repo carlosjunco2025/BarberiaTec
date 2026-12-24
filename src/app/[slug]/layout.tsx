@@ -1,3 +1,4 @@
+import { publicAccess } from "@/server/saas";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicChrome } from "@/components/public/PublicChrome";
@@ -10,6 +11,7 @@ type Props = {
 };
 
 async function getShop(slug: string) {
+  if (!(await publicAccess(slug))) notFound();
   return prisma.barbershop.findUnique({
     where: { slug },
     select: {
@@ -59,7 +61,9 @@ export default async function PublicLayout({ children, params }: Props) {
     <PublicChrome
       shop={{
         ...shop,
-        primaryColor: /^#[\da-f]{6}$/i.test(shop.primaryColor) ? shop.primaryColor : "#D4A853",
+        primaryColor: /^#[\da-f]{6}$/i.test(shop.primaryColor)
+          ? shop.primaryColor
+          : "#D4A853",
         todayHours: hours.todayLabel,
         weeklyHours: hours.weekly,
       }}

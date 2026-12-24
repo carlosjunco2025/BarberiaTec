@@ -1,0 +1,257 @@
+.bt {
+  --paper: #f5f1e8;
+  --dim: #b1b5ae;
+  --line: #ffffff1a;
+  --hi: #ebc378;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 82% 0, #282319, transparent 43%), #0d0e10;
+  color: var(--paper);
+  padding: 0 max(5vw, 18px) 80px;
+  overflow-wrap: anywhere;
+}
+.bt header,
+.bt nav,
+.btLine,
+.btRow,
+.btBrand,
+.btFields {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.bt header,
+.btLine,
+.btRow {
+  justify-content: space-between;
+}
+.bt header {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+  max-width: 1250px;
+  margin: auto;
+}
+.bt nav {
+  font-size: 14px;
+  color: var(--dim);
+  gap: 20px;
+}
+.btBrand {
+  font:
+    600 23px var(--font-playfair),
+    Georgia;
+  gap: 9px;
+  color: var(--hi);
+}
+.bt main {
+  max-width: 1250px;
+  margin: 42px auto;
+}
+.bt h1 {
+  font-size: clamp(34px, 4vw, 56px);
+  line-height: 1.1;
+  margin: 12px 0 22px;
+}
+.bt h2 {
+  font-size: 26px;
+  margin-bottom: 12px;
+}
+.bt p,
+.bt small {
+  font-size: 14px;
+  color: var(--dim);
+  line-height: 1.65;
+}
+.bt b,
+.bt strong {
+  font-weight: 600;
+}
+.bt .btButton,
+.bt .btSoft,
+.bt summary,
+.bt nav button {
+  cursor: pointer;
+}
+.bt .btButton,
+.bt .btSoft {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 10px;
+  padding: 11px 17px;
+  background: var(--hi);
+  color: #171510;
+  font-size: 14px;
+  font-weight: 600;
+}
+.bt .btSoft {
+  color: var(--paper);
+  border: 1px solid #ffffff35;
+  background: transparent;
+}
+.bt button:disabled {
+  opacity: 0.5;
+}
+.bt nav a:hover,
+.bt nav button:hover,
+.bt summary:hover {
+  color: var(--hi);
+}
+.bt .btCard,
+.bt details {
+  padding: clamp(16px, 2vw, 27px);
+  margin: 14px 0;
+  background: #17181b;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  min-width: 0;
+}
+.bt details[open] > summary {
+  margin-bottom: 17px;
+}
+.bt summary {
+  font-weight: 600;
+}
+.bt summary.btRow:after {
+  content: "+";
+  color: var(--hi);
+  font-size: 19px;
+}
+.bt details[open] > summary.btRow:after {
+  content: "−";
+}
+.btGrid {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+}
+.btMetric {
+  font-size: clamp(23px, 2.4vw, 36px);
+  display: block;
+  margin: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+.btGrid .btCard:first-child {
+  background: linear-gradient(130deg, #352b1a, #191817);
+}
+.btFields {
+  align-items: end;
+  margin: 14px 0;
+  gap: 12px;
+}
+.btFields label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dim);
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.btFields input,
+.btFields select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  color: var(--paper);
+  background: #101113;
+  border: 1px solid #ffffff29;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.btFields [role="status"] {
+  flex-basis: 100%;
+  color: var(--hi);
+  font-size: 14px;
+}
+.btLine {
+  border-top: 1px solid var(--line);
+  padding: 17px 0;
+}
+.btBadge,
+.btOver {
+  font-size: 12px;
+  color: var(--hi);
+  letter-spacing: 0.04em;
+}
+.btBadge {
+  padding: 5px 9px;
+  background: #ebc37815;
+  border-radius: 8px;
+  display: inline-block;
+}
+.btOver {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.bt .hero {
+  padding: 5vh 0 3vh;
+}
+.bt .hero h1 {
+  font-size: clamp(42px, 6vw, 84px);
+  max-width: 870px;
+}
+.bt .hero p {
+  font-size: 18px;
+  max-width: 680px;
+}
+.bt .btPlan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bt .btPlan .btButton {
+  margin-top: auto;
+}
+.bt .btPlan h2 {
+  margin: 0;
+}
+.bt .btPlan ul {
+  display: grid;
+  gap: 9px;
+  color: var(--dim);
+  font-size: 14px;
+  margin: 8px 0 18px;
+}
+.bt .btPlan li:before {
+  content: "✓";
+  margin-right: 9px;
+  color: var(--hi);
+}
+@media (max-width: 700px) {
+  .bt nav {
+    gap: 12px;
+  }
+  .bt main {
+    margin: 25px auto;
+  }
+  .btGrid {
+    gap: 0;
+  }
+  .bt .btCard {
+    margin: 7px 0;
+  }
+  .btFields label {
+    flex-basis: 100%;
+  }
+  .bt .hero {
+    padding: 16px 0;
+  }
+  .btLine > div {
+    max-width: 100%;
+  }
+  .bt summary.btRow {
+    gap: 9px;
+  }
+  .bt .metrics {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .bt .metrics .btCard {
+    padding: 12px;
+  }
+  .bt .metrics .btMetric {
+    font-size: 20px;
+  }
+}

@@ -1,3 +1,4 @@
+import { publicAccess } from "@/server/saas";
 import { notFound } from "next/navigation";
 import { ProductCatalog } from "@/components/public/ProductCatalog";
 import { prisma } from "@/lib/prisma";
@@ -10,6 +11,7 @@ export default async function ProductosPage({
   searchParams: Promise<{ cart?: string }>;
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
+  if (!(await publicAccess(slug))) notFound();
   const shop = await prisma.barbershop.findUnique({
     where: { slug },
     select: { id: true, name: true, whatsapp: true, phone: true },

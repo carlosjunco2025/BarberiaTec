@@ -1,0 +1,146 @@
+import { PrismaClient, Prisma } from "@prisma/client";
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const tables = [
+  "barbershop",
+  "user",
+  "barber",
+  "customer",
+  "service",
+  "product",
+  "workSchedule",
+  "timeBlock",
+  "appointment",
+  "cashEntry",
+  "cashClosing",
+  "review",
+  "loyaltyCard",
+  "waitlistEntry",
+  "commercialPlan",
+  "subscription",
+  "billingOrder",
+  "platformEvent",
+];
+const header = Buffer.from("BT01");
+const key = Buffer.from(process.env.BACKUP_KEY || "", "base64");
+const restoring = process.argv[2] === "--restore";
+const destination = process.env.RESTORE_DATABASE_URL;
+const dir = resolve(process.env.BACKUP_DIR || "backups");
+function open(data) {
+  if (!data.subarray(0, 4).equals(header)) throw Error("format");
+  const stream = createDecipheriv("aes-256-gcm", key, data.subarray(4, 16));
+  stream.setAAD(header);
+  stream.setAuthTag(data.subarray(16, 32));
+  return JSON.parse(
+    gunzipSync(
+      Buffer.concat([stream.update(data.subarray(32)), stream.final()]),
+    ).toString("utf8"),
+  );
+}
+async function backup() {
+  const db = new PrismaClient();
+  try {
+    const [info] =
+      await db.$queryRaw`SELECT to_regclass('"Subscription"') IS NOT NULL AS ok`;
+    const included = info.ok ? tables : tables.slice(0, 14);
+    const rows = await db.$transaction(
+      included.map((t) => db[t].findMany()),
+      { isolationLevel: "RepeatableRead" },
+    );
+    const stamp = new Date().toISOString().replaceAll(":", "-");
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", key, iv);
+    cipher.setAAD(header);
+    const encrypted = Buffer.concat([
+      cipher.update(
+        gzipSync(JSON.stringify({ tables: included, rows, stamp })),
+      ),
+      cipher.final(),
+    ]);
+    const bytes = Buffer.concat([header, iv, cipher.getAuthTag(), encrypted]);
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    const file = join(dir, stamp + ".btbackup");
+    await writeFile(file, bytes, { flag: "wx", mode: 0o600 });
+    const check = open(await readFile(file));
+    if (check.stamp !== stamp) throw Error("verify");
+    console.log(
+      "Respaldo verificado",
+      stamp,
+      rows.map((r) => r.length).join(","),
+    );
+  } finally {
+    await db.$disconnect();
+  }
+}
+async function restore() {
+  if (
+    !destination ||
+    destination === process.env.DATABASE_URL ||
+    !process.argv[3]
+  )
+    throw Error("destination");
+  const data = open(await readFile(process.argv[3]));
+  if (
+    data.tables.length === 14 &&
+    JSON.stringify(data.tables) === JSON.stringify(tables.slice(0, 14))
+  ) {
+    data.tables = tables;
+    data.rows.push([], [], [], []);
+  }
+  if (JSON.stringify(data.tables) !== JSON.stringify(tables))
+    throw Error("schema");
+  const db = new PrismaClient({ datasourceUrl: destination });
+  try {
+    await db.$transaction(
+      async (tx) => {
+        for (const t of tables)
+          if (await tx[t].count()) throw Error("nonempty");
+        for (const [i, t] of tables.entries()) {
+          const items = data.rows[i];
+          if (t === "cashClosing")
+            for (const item of items)
+              if (item.byMethod === null) item.byMethod = Prisma.DbNull;
+          if (items.length) await tx[t].createMany({ data: items });
+          if ((await tx[t].count()) !== items.length) throw Error("count");
+        }
+      },
+      { timeout: 120000, isolationLevel: "Serializable" },
+    );
+    console.log(
+      "Restauración verificada",
+      data.rows.map((r) => r.length).join(","),
+    );
+  } finally {
+    await db.$disconnect();
+  }
+}
+if (key.length !== 32) {
+  console.error("Configura BACKUP_KEY en Base64 (32 bytes).");
+  process.exitCode = 1;
+} else if (restoring) {
+  try {
+    await restore();
+  } catch {
+    console.error(
+      "Sin restauración. Revisa archivo, clave y RESTORE_DATABASE_URL. El esquema destino debe estar creado y vacío.",
+    );
+    process.exitCode = 1;
+  }
+} else {
+  const daily = process.argv[2] === "--daily";
+  do {
+    try {
+      await backup();
+    } catch {
+      console.error(
+        "No se verificó el respaldo. Revisa acceso, espacio y base de datos.",
+      );
+      if (!daily) process.exitCode = 1;
+    }
+    if (daily) await sleep(86400000);
+  } while (daily);
+}

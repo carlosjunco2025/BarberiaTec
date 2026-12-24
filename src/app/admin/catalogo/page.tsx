@@ -1,39 +1,80 @@
-"use client";
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { categoryOptions, categoryLabels } from "@/lib/categories";
+import { context, Field, money, Toggle } from "../common";
+import { Edit } from "../controls";
+import type { Service } from "@prisma/client";
 
-type Service = { id: string; name: string; price: number; durationMin: number; category: string; visible: boolean };
-
-export default function CatalogoPage() {
-  const [services, setServices] = useState<Service[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("/api/admin/services")
-      .then((r) => r.json())
-      .then((d) => setServices(Array.isArray(d) ? d : []))
-      .finally(() => setLoading(false));
-  }, []);
-
+function ServiceForm({ item: s }: { item?: Service }) {
   return (
-    <div className="min-h-screen p-6">
-      <Link href="/admin" className="text-[var(--accent)] text-sm hover:underline">← Admin</Link>
-      <h1 className="text-2xl font-display mt-4 mb-4">Catálogo (Servicios)</h1>
-      {loading ? <p className="text-[var(--muted)]">Cargando...</p> : (
-        <div className="space-y-2">
-          {services.map((s) => (
-            <div key={s.id} className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-4 flex justify-between">
-              <div>
-                <p className="font-medium">{s.name}</p>
-                <p className="text-[var(--muted)] text-sm">{s.category} • {s.durationMin} min</p>
-              </div>
-              <p>S/ {Number(s.price).toFixed(2)}</p>
-            </div>
+    <Edit
+      action="service"
+      id={s?.id}
+      label={s ? "Guardar servicio" : "Publicar servicio"}
+    >
+      <Field title="Nombre" k="name" v={s?.name} />
+      <label>
+        Categoría
+        <select name="category" defaultValue={s?.category}>
+          {categoryOptions.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
           ))}
-          {services.length === 0 && <p className="text-[var(--muted)]">No hay servicios.</p>}
-        </div>
-      )}
-      <p className="text-[var(--muted)] text-sm mt-6">CRUD completo (crear/editar/eliminar) se puede ampliar.</p>
-    </div>
+        </select>
+      </label>
+      <Field
+        title="Duración (min)"
+        k="durationMin"
+        type="number"
+        min={5}
+        max={1440}
+        v={s?.durationMin ?? 30}
+      />
+      <Field
+        title="Precio (S/)"
+        k="price"
+        type="number"
+        min={0}
+        step="0.01"
+        v={s?.price.toString()}
+      />
+      <Field title="Descripción" k="description" optional v={s?.description} />
+      <Toggle k="visible" on={s?.visible ?? true} yes="Visible" no="Oculto" />
+    </Edit>
+  );
+}
+export default async function Catalog() {
+  const { barbershopId } = await context(true);
+  const services = await prisma.service.findMany({
+    where: { barbershopId },
+    orderBy: { name: "asc" },
+  });
+  return (
+    <>
+      <h1>Catálogo</h1>
+      <section className="box">
+        <h2>Nuevo servicio</h2>
+        <ServiceForm />
+      </section>
+      {services.map((s) => (
+        <details key={s.id}>
+          <summary>
+            <b>{s.name}</b>
+            <small>
+              {categoryLabels[s.category]} · {s.durationMin} min ·{" "}
+              {money(s.price)}
+            </small>
+            <span className="tag">{s.visible ? "Visible" : "Oculto"}</span>
+          </summary>
+          <ServiceForm item={s} />
+          <Edit
+            action="remove"
+            id={s.id}
+            label="Eliminar servicio"
+            ask="¿Eliminar este servicio sin historial?"
+          />
+        </details>
+      ))}
+    </>
   );
 }

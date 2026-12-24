@@ -1,3 +1,4 @@
+import { publicAccess } from "@/server/saas";
 import { notFound } from "next/navigation";
 import { HomeLanding } from "@/components/public/HomeLanding";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +9,7 @@ export default async function BarbershopHome({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  if (!(await publicAccess(slug))) notFound();
   const shop = await prisma.barbershop.findUnique({
     where: { slug },
     select: {
@@ -19,8 +21,15 @@ export default async function BarbershopHome({
       whatsapp: true,
       mapsUrl: true,
       services: { where: { visible: true }, orderBy: { createdAt: "desc" } },
-      barbers: { where: { active: true }, include: { reviews: { select: { rating: true } } }, orderBy: { displayName: "asc" } },
-      products: { where: { visible: true, stock: { gt: 0 } }, orderBy: { createdAt: "desc" } },
+      barbers: {
+        where: { active: true },
+        include: { reviews: { select: { rating: true } } },
+        orderBy: { displayName: "asc" },
+      },
+      products: {
+        where: { visible: true, stock: { gt: 0 } },
+        orderBy: { createdAt: "desc" },
+      },
       reviews: { take: 8, orderBy: { createdAt: "desc" } },
       _count: { select: { appointments: { where: { status: "COMPLETED" } } } },
     },
@@ -56,7 +65,8 @@ export default async function BarbershopHome({
         bio: barber.bio,
         photoUrl: barber.photoUrl,
         rating: barber.reviews.length
-          ? barber.reviews.reduce((sum, review) => sum + review.rating, 0) / barber.reviews.length
+          ? barber.reviews.reduce((sum, review) => sum + review.rating, 0) /
+            barber.reviews.length
           : null,
         reviewCount: barber.reviews.length,
       }))}

@@ -1,0 +1,185 @@
+import Link from "next/link";
+import { Scissors } from "lucide-react";
+import { format } from "date-fns";
+import type { BillingOrder, CommercialPlan } from "@prisma/client";
+import { pen } from "@/server/saas";
+import { Action } from "./Action";
+import { Exit } from "@/app/cuenta/password";
+import "./platform.css";
+
+export const date = (d: Date) => format(d, "dd/MM/yyyy HH:mm");
+export function Brand() {
+  return (
+    <Link href="/" className="btBrand">
+      <Scissors size={21} />
+      BarberiaTec
+    </Link>
+  );
+}
+export function Header({ central = false }: { central?: boolean }) {
+  return (
+    <header>
+      <Brand />
+      <nav>
+        {central ? (
+          <>
+            <Link href="/plataforma">Central</Link>
+            <Link href="/plataforma?tab=planes">Planes</Link>
+            <Link href="/plataforma?tab=cobros">Cobros</Link>
+            <Link href="/plataforma?tab=historial">Actividad</Link>
+          </>
+        ) : (
+          <Link href="/admin">Mi negocio</Link>
+        )}
+        <Link href="/cuenta">Cuenta</Link>
+        <Exit />
+      </nav>
+    </header>
+  );
+}
+export function PlanSelect({
+  plans,
+  initial,
+}: {
+  plans: CommercialPlan[];
+  initial?: string;
+}) {
+  return (
+    <label>
+      Plan mensual
+      <select name="plan" required defaultValue={initial}>
+        {plans.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name} · {pen(p.cents)} · {p.seats} plazas
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+export function Signup({
+  plans,
+  signup = false,
+  initial,
+}: {
+  plans: CommercialPlan[];
+  signup?: boolean;
+  initial?: string;
+}) {
+  return (
+    <Action
+      label={signup ? "Comenzar la prueba" : "Crear barbería"}
+      action="create"
+      signup={signup}
+    >
+      <label>
+        Barbería
+        <input
+          name="name"
+          required
+          minLength={2}
+          maxLength={80}
+          placeholder="Corte Norte"
+        />
+      </label>
+      <label>
+        Dirección pública
+        <input
+          name="slug"
+          required
+          pattern="[a-z0-9]+(-[a-z0-9]+)*"
+          minLength={3}
+          maxLength={48}
+          placeholder="corte-norte"
+        />
+      </label>
+      <label>
+        Propietario
+        <input name="owner" required minLength={2} />
+      </label>
+      <label>
+        Correo de acceso
+        <input type="email" name="email" autoComplete="email" required />
+      </label>
+      <label>
+        Contraseña · mínimo 12
+        <input
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={12}
+          maxLength={72}
+          required
+        />
+      </label>
+      <PlanSelect plans={plans} initial={initial} />
+    </Action>
+  );
+}
+export function Order({
+  bill,
+  central = false,
+}: {
+  bill: BillingOrder;
+  central?: boolean;
+}) {
+  const state = {
+    OPEN: "Por pagar",
+    REVIEW: "En revisión",
+    PAID: "Pagada",
+    VOID: "Anulada",
+  }[bill.state];
+  const props = { shop: bill.barbershopId, order: bill.id };
+  return (
+    <div className="btLine">
+      <div>
+        <strong>
+          {bill.planName} · {pen(bill.cents)}
+        </strong>{" "}
+        <span className="btBadge">{state}</span>
+        <p>
+          {date(bill.createdAt)} · {bill.id}
+        </p>
+        {(bill.receipt || bill.reference) && (
+          <p>
+            Referencia {bill.receipt ?? bill.reference}{" "}
+            {bill.paidAt ? " · " + date(bill.paidAt) : ""}
+          </p>
+        )}
+      </div>
+      {central && ["OPEN", "REVIEW"].includes(bill.state) ? (
+        <div>
+          <Action
+            {...props}
+            action="settle"
+            label="Confirmar ingreso"
+            ask="¿Has comprobado este ingreso en la cuenta bancaria? Se ampliará el acceso."
+          >
+            <label>
+              Importe recibido (S/)
+              <input type="number" min="1" step="0.01" name="amount" required />
+            </label>
+            <label>
+              Referencia verificada
+              <input name="ref" required minLength={4} />
+            </label>
+          </Action>
+          <Action
+            {...props}
+            action="void"
+            label="Anular orden"
+            ask="¿Anular la orden sin registrar un cobro?"
+            secondary
+          />
+        </div>
+      ) : !central && bill.state === "OPEN" ? (
+        <Action {...props} action="reference" label="Comunicar pago">
+          <label>
+            Referencia bancaria
+            <input name="ref" minLength={4} maxLength={80} required />
+          </label>
+        </Action>
+      ) : null}
+    </div>
+  );
+}
