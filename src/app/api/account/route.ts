@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { decode } from "next-auth/jwt";
 import { z } from "zod";
-import { allow, version } from "@/server/access";
+import { quota } from "@/server/guard";
+import { version } from "@/server/access";
 
 export async function POST(req: Request) {
   const fail = () => Response.json({ ok: false }, { status: 400 });
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
       }).catch(() => null)
     : null;
   const userId = token ? recovery?.sub : (await auth())?.user?.id;
-  if (!userId || !allow("change:" + userId)) return fail();
+  if (!userId || !(await quota("change:" + userId, 8, 300))) return fail();
   const u = await prisma.user.findUnique({ where: { id: userId } });
   if (!u) return fail();
   if (

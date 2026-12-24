@@ -21,7 +21,9 @@
     "saas:init": "node --env-file-if-exists=.env --import tsx scripts/platform.ts init",
     "saas:renew": "node --env-file-if-exists=.env --import tsx scripts/platform.ts renew",
     "saas:daily": "node --env-file-if-exists=.env --import tsx scripts/platform.ts renew --daily",
-    "saas:local": "node scripts/local.mjs"
+    "saas:local": "node scripts/local.mjs",
+    "saas:guard": "node --env-file-if-exists=.env --import tsx scripts/platform.ts guard",
+    "saas:mfa": "node scripts/enroll.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -40,8 +42,11 @@
     "fflate": "0.8.2",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.89.0",
+    "mercadopago": "3.7.0",
     "next": "16.5.1",
     "next-auth": "^5.0.0-beta.32",
+    "nodemailer": "8.0.11",
+    "otpauth": "9.6.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.93.0",
@@ -55,6 +60,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
+    "@types/nodemailer": "8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^1.6.0",

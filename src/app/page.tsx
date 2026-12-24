@@ -1,3 +1,4 @@
+import { registration } from "@/server/mail";
 import Link from "next/link";
 import { Brand, Signup } from "@/components/platform/UI";
 import { prisma } from "@/lib/prisma";
@@ -15,7 +16,7 @@ export default async function Landing({
         orderBy: { cents: "asc" },
       })
     : [];
-  const signup = process.env.SAAS_SIGNUP !== "off";
+  const signup = registration();
   const selected = plans.find((p) => p.id === plan);
   return (
     <div className="bt">
@@ -23,6 +24,7 @@ export default async function Landing({
         <Brand />
         <nav>
           <Link href="/">Planes</Link>
+          <Link href="/legal">Condiciones y privacidad</Link>
           <Link className="btSoft" href="/login">
             Iniciar sesión →
           </Link>
@@ -97,6 +99,36 @@ export default async function Landing({
             )}
           </>
         )}
+        <section className="btCard" aria-label="Preguntas frecuentes">
+          <h2>Antes de empezar</h2>
+          <details>
+            <summary>¿Qué necesito para recibir reservas?</summary>
+            <p>
+              Registra el local, publica un servicio y asigna un horario a un
+              barbero activo. Comparte la dirección pública del local con tus
+              clientes.
+            </p>
+          </details>
+          <details>
+            <summary>¿Qué ocurre al terminar la prueba?</summary>
+            <p>
+              No se carga ninguna tarjeta automáticamente. Si no renuevas, se
+              pausan las reservas y el panel operativo. El propietario conserva
+              acceso a Mi suscripción.
+            </p>
+          </details>
+          <details>
+            <summary>¿Puedo cambiar de plan o cancelar?</summary>
+            <p>
+              Sí. Solicita una orden desde Mi suscripción o cancela al
+              vencimiento. Para pasar a un plan menor debes respetar su límite
+              de barberos activos.
+            </p>
+          </details>
+          {process.env.BT_CONTACT && (
+            <p>Atención comercial: {process.env.BT_CONTACT}</p>
+          )}
+        </section>
       </main>
     </div>
   );

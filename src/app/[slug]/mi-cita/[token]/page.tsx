@@ -33,7 +33,7 @@ export default async function MiCitaPage({
   if (!shop) notFound();
   const appointment = await prisma.appointment.findUnique({
     where: { publicToken: token },
-    include: { service: true, barber: true, customer: true },
+    include: { service: true, barber: true },
   });
   if (!appointment || appointment.barbershopId !== shop.id) notFound();
   const status = appointmentStatus[appointment.status] ?? {
@@ -49,8 +49,8 @@ export default async function MiCitaPage({
     hour: "numeric",
     minute: "2-digit",
   }).format(appointment.startAt);
-  const rescheduleMessage = `Hola, soy ${appointment.customer.name}. Quisiera reprogramar mi cita de ${appointment.service.name} para el ${appointmentDate}.`;
-  const cancelMessage = `Hola, soy ${appointment.customer.name}. Necesito cancelar mi cita de ${appointment.service.name} del ${appointmentDate}.`;
+  const rescheduleMessage = `Hola. Quisiera reprogramar mi cita de ${appointment.service.name} para el ${appointmentDate}.`;
+  const cancelMessage = `Hola. Necesito cancelar mi cita de ${appointment.service.name} del ${appointmentDate}.`;
 
   return (
     <div className="public-container min-h-[65vh] py-8 pb-16">
@@ -107,7 +107,7 @@ export default async function MiCitaPage({
               <Scissors size={17} />
               <div>
                 <small>Cliente</small>
-                <p className="mt-1 text-sm">{appointment.customer.name}</p>
+                <p className="mt-1 text-sm">Datos reservados</p>
               </div>
             </div>
             <div className="public-appointment-detail">

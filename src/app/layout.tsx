@@ -13,13 +13,21 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Barbería SaaS",
-  description: "Sistema de reservas para barberías",
+  title: "BarberiaTec · Reservas y gestión de barberías",
+  description:
+    "Agenda, ventas y comisiones para barberías. Crea tu página de reservas y prueba BarberiaTec durante 14 días.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="es" className={`${inter.variable} ${playfair.variable} h-full antialiased`}>
+    <html
+      lang="es"
+      className={`${inter.variable} ${playfair.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

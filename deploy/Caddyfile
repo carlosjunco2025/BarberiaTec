@@ -1,4 +1,8 @@
 {$BARBER_DOMAIN} {
+  header Strict-Transport-Security "max-age=31536000"
+  request_body {
+    max_size 1MB
+  }
   reverse_proxy 127.0.0.1:3000
   encode gzip
 }

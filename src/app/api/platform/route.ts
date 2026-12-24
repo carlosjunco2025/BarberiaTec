@@ -4,12 +4,13 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
-import { allow } from "@/server/access";
+import { quota } from "@/server/guard";
+import { mailOn, registration, verified } from "@/server/mail";
 import {
   checkSeats,
   event,
   lockShop,
-  nextPeriod,
+  settle,
   offer,
   pen,
   ready,
@@ -20,6 +21,9 @@ const id = z.string().min(1).max(100);
 const name = z.string().trim().min(2).max(80);
 const ref = z.string().trim().min(4).max(80).toUpperCase();
 const reserved = [
+  "legal",
+  "privacidad",
+  "terminos",
   "admin",
   "api",
   "login",
@@ -40,6 +44,8 @@ const order = { ...shop, order: id };
 const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("create"),
+    proof: z.string().max(4096).optional(),
+    terms: z.string().optional(),
     name,
     slug: z
       .string()
@@ -109,9 +115,14 @@ export async function POST(req: Request) {
     account?.role === "OWNER" && "shop" in d && account.barbershopId === d.shop;
   if (!central) {
     if (d.action === "create") {
-      if (account || process.env.SAAS_SIGNUP === "off")
-        return fail("Alta no disponible.", 403);
-      if (!allow("signup:all") || !allow("signup:" + d.email))
+      if (account || !registration()) return fail("Alta no disponible.", 403);
+      if (d.terms !== "v1")
+        return fail(
+          "Acepta las condiciones comerciales y revisa el aviso de privacidad.",
+        );
+      if (mailOn() && !(await verified(d.email, d.proof)))
+        return fail("Verifica tu correo con un código válido.", 403);
+      if (!(await quota("signup:" + d.email, 6, 900)))
         return fail("Espera unos minutos antes de volver a intentarlo.", 429);
     } else if (
       !owner ||
@@ -197,7 +208,10 @@ export async function POST(req: Request) {
         await event(
           tx,
           actor,
-          "Alta en " + plan.name + " · 14 días de prueba",
+          "Alta en " +
+            plan.name +
+            " · 14 días de prueba" +
+            (!central ? " · Condiciones v1 aceptadas" : ""),
           shopId,
         );
         return;
@@ -279,35 +293,7 @@ export async function POST(req: Request) {
         (bill.reference && d.ref !== bill.reference)
       )
         throw new Rule("El importe o la referencia no coincide con la orden.");
-      await checkSeats(tx, barbershopId, bill.seats);
-      const paidAt = new Date(),
-        endsAt = nextPeriod(sub, bill.cents, paidAt);
-      await tx.billingOrder.update({
-        where: { id: bill.id },
-        data: { state: "PAID", paidAt, receipt: d.ref },
-      });
-      await tx.subscription.update({
-        where,
-        data: {
-          planId: bill.planId,
-          cents: bill.cents,
-          seats: bill.seats,
-          trial: false,
-          cancelAtEnd: false,
-          endsAt,
-        },
-      });
-      await event(
-        tx,
-        actor,
-        "Pago verificado · " +
-          bill.planName +
-          " · " +
-          pen(bill.cents) +
-          " · " +
-          bill.id,
-        barbershopId,
-      );
+      await settle(tx, sub, bill, d.ref, actor);
     });
     return Response.json({ ok: true });
   } catch (e) {

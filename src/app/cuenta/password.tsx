@@ -44,8 +44,8 @@ export function Password({ recover = false }: { recover?: boolean }) {
       {recover ? (
         <>
           <p>
-            Pide al responsable del servidor un código tras verificar tu
-            identidad. Dura 15 minutos y solo sirve una vez.
+            Usa el código del correo o solicítalo al responsable del servidor
+            tras identificarte. Dura 15 minutos y solo sirve una vez.
           </p>
           <label>
             Código de recuperación

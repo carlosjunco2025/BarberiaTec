@@ -5,22 +5,32 @@ import { format, startOfDay, addDays, subDays } from "date-fns";
 import { totals } from "@/server/till";
 
 export default async function Home() {
-  const { barbershopId } = await context();
+  const { barbershopId, owner } = await context();
   const today = startOfDay(new Date()),
     end = addDays(today, 1),
     week = subDays(today, 6);
-  const [list, cash, clients, team] = await Promise.all([
-    prisma.appointment.findMany({
-      where: { barbershopId, startAt: { gte: week, lt: end } },
-      include: { customer: true, service: true, barber: true },
-      orderBy: { startAt: "asc" },
-    }),
-    prisma.cashEntry.findMany({
-      where: { barbershopId, date: { gte: today, lt: end } },
-    }),
-    prisma.customer.count({ where: { barbershopId } }),
-    prisma.barber.count({ where: { barbershopId, active: true } }),
-  ]);
+  const [list, cash, clients, team, services, shifts, shop] = await Promise.all(
+    [
+      prisma.appointment.findMany({
+        where: { barbershopId, startAt: { gte: week, lt: end } },
+        include: { customer: true, service: true, barber: true },
+        orderBy: { startAt: "asc" },
+      }),
+      prisma.cashEntry.findMany({
+        where: { barbershopId, date: { gte: today, lt: end } },
+      }),
+      prisma.customer.count({ where: { barbershopId } }),
+      prisma.barber.count({ where: { barbershopId, active: true } }),
+      prisma.service.count({ where: { barbershopId, visible: true } }),
+      prisma.workSchedule.count({
+        where: { barber: { barbershopId, active: true } },
+      }),
+      prisma.barbershop.findUniqueOrThrow({
+        where: { id: barbershopId },
+        select: { slug: true },
+      }),
+    ],
+  );
   const current = list.filter(
     (a) => a.startAt >= today && a.status !== "CANCELLED",
   );
@@ -44,6 +54,30 @@ export default async function Home() {
         {format(today, "dd / MM / yyyy")} · {team} barberos activos
       </small>
       <h1>Resumen del día</h1>
+      {owner && (!services || !team || !shifts) && (
+        <section className="box">
+          <h2>Prepara tu primera reserva</h2>
+          <p className="sub">
+            Completa los tres pasos antes de compartir /{shop.slug}.
+          </p>
+          <div className="actions">
+            {[
+              [services, "catalogo", "Publicar un servicio"],
+              [team, "barberos", "Registrar un barbero"],
+              [shifts, "horarios", "Asignar un horario"],
+            ].map(([n, path, title]) => (
+              <Link
+                className={n ? "outline" : "gold"}
+                key={path}
+                href={"/admin/" + path}
+              >
+                {n ? "✓ " : ""}
+                {title}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="stats">
         <Stat title="Ingresos" value={money(income)} />
         <Stat title="Saldo del día" value={money(income.minus(expenses))} />

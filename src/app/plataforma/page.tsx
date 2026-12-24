@@ -1,3 +1,4 @@
+import { Readiness } from "@/components/platform/Readiness";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { startOfMonth, addDays } from "date-fns";
@@ -206,6 +207,7 @@ export default async function Central({
                 <Signup plans={active} />
               </details>
             )}
+            {!tab && <Readiness />}
             <form id="locales" className="btFields">
               {tab && <input type="hidden" name="tab" value={tab} />}
               <label>

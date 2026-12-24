@@ -1,8 +1,15 @@
+import { requestError } from "@/server/guard";
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
+  if (pathname.startsWith("/api/") && req.method === "POST") {
+    const status = requestError(req);
+    if (status)
+      return NextResponse.json({ error: "Solicitud no admitida." }, { status });
+    return NextResponse.next();
+  }
   const isLoggedIn = !!req.auth;
   const role = req.auth?.user?.role;
 
@@ -26,5 +33,15 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/plataforma/:path*", "/admin/:path*", "/barbero/:path*"],
+  matcher: [
+    "/api/platform",
+    "/api/mail",
+    "/api/account",
+    "/api/checkout",
+    "/api/admin/:path*",
+    "/api/public/:path*",
+    "/plataforma/:path*",
+    "/admin/:path*",
+    "/barbero/:path*",
+  ],
 };

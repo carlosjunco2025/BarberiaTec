@@ -1,3 +1,5 @@
+import { gateway } from "@/server/payment";
+import { Checkout } from "@/components/platform/Checkout";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
@@ -7,6 +9,7 @@ import { Header, PlanSelect, Order, date } from "@/components/platform/UI";
 import { Action } from "@/components/platform/Action";
 
 export default async function Subscription() {
+  const pay = gateway();
   const a = await auth();
   if (!a?.user) redirect("/login");
   if (a.user.role === "SUPER_ADMIN" && !a.user.barbershopId)
@@ -116,7 +119,12 @@ export default async function Subscription() {
         </p>
         {!s.orders.length && <p>No hay órdenes todavía.</p>}
         {s.orders.map((o) => (
-          <Order key={o.id} bill={o} />
+          <section key={o.id}>
+            {pay && !s.suspended && o.state === "OPEN" && (
+              <Checkout id={o.id} live={pay.live} />
+            )}
+            <Order bill={o} />
+          </section>
         ))}
       </main>
     </div>

@@ -1,4 +1,4 @@
-import type { Prisma, Subscription } from "@prisma/client";
+import type { Prisma, Subscription, BillingOrder } from "@prisma/client";
 import { addMonths, addDays } from "date-fns";
 import { prisma } from "../lib/prisma";
 
@@ -131,7 +131,7 @@ export async function renewals() {
   for (const row of rows) {
     const barbershopId = row.barbershopId;
     try {
-      await prisma.$transaction(async (tx) => {
+      const issued = await prisma.$transaction(async (tx) => {
         await lockShop(tx, barbershopId);
         const s = await tx.subscription.findUniqueOrThrow({
           where: { barbershopId },
@@ -146,12 +146,68 @@ export async function renewals() {
         )
           return;
         await offer(tx, barbershopId, s.planId, "Sistema");
-        created++;
+        return true;
       });
+      if (issued) {
+        created++;
+        const { sendMail, mailOn } = await import("./mail");
+        if (mailOn() && process.env.BT_RENEWAL_MAIL === "on") {
+          const owner = await prisma.user.findFirst({
+            where: { barbershopId, role: "OWNER" },
+            select: { email: true },
+          });
+          if (owner)
+            await sendMail(
+              owner.email,
+              "Orden de renovación de BarberiaTec",
+              "Tienes una orden pendiente. Consulta el importe y la fecha de vencimiento entrando en Mi suscripción desde tu panel. No se ha efectuado ningún cargo.",
+            ).catch(() => console.error("Aviso de renovación no entregado."));
+        }
+      }
     } catch (e) {
       if (!(e instanceof Rule)) throw e;
       console.warn("Revisar renovación", barbershopId, e.message);
     }
   }
   return created;
+}
+
+export async function settle(
+  tx: Tx,
+  sub: Subscription,
+  bill: BillingOrder,
+  receipt: string,
+  actor: string,
+) {
+  const barbershopId = sub.barbershopId;
+  const where = { barbershopId };
+  await checkSeats(tx, barbershopId, bill.seats);
+  const paidAt = new Date(),
+    endsAt = nextPeriod(sub, bill.cents, paidAt);
+  await tx.billingOrder.update({
+    where: { id: bill.id },
+    data: { state: "PAID", paidAt, receipt },
+  });
+  await tx.subscription.update({
+    where,
+    data: {
+      planId: bill.planId,
+      cents: bill.cents,
+      seats: bill.seats,
+      trial: false,
+      cancelAtEnd: false,
+      endsAt,
+    },
+  });
+  await event(
+    tx,
+    actor,
+    "Pago verificado · " +
+      bill.planName +
+      " · " +
+      pen(bill.cents) +
+      " · " +
+      bill.id,
+    barbershopId,
+  );
 }

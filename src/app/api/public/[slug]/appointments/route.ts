@@ -1,3 +1,4 @@
+import { quota } from "@/server/guard";
 import { publicAccess } from "@/server/saas";
 import { assertBookable } from "@/server/booking";
 import { NextResponse } from "next/server";
@@ -8,8 +9,8 @@ const bodySchema = z.object({
   barberId: z.string().min(1),
   serviceId: z.string().min(1),
   startAt: z.string().datetime(),
-  customerName: z.string().min(2),
-  customerWhatsapp: z.string().min(6),
+  customerName: z.string().trim().min(2).max(100),
+  customerWhatsapp: z.string().regex(/^\+?[0-9]{6,15}$/),
 });
 
 export async function POST(
@@ -32,6 +33,17 @@ export async function POST(
 
   const { barberId, serviceId, startAt, customerName, customerWhatsapp } =
     parsed.data;
+  if (
+    !(await quota(
+      "booking:" + shop.id + ":" + customerWhatsapp.replace(/\D/g, ""),
+      20,
+      600,
+    ))
+  )
+    return NextResponse.json(
+      { error: "Espera antes de reintentar." },
+      { status: 429 },
+    );
   const service = await prisma.service.findFirst({
     where: { id: serviceId, barbershopId: shop.id, visible: true },
   });
@@ -67,11 +79,6 @@ export async function POST(
           },
         });
         await tx.loyaltyCard.create({ data: { customerId: customer.id } });
-      } else {
-        await tx.customer.update({
-          where: { id: customer.id },
-          data: { name: customerName },
-        });
       }
       const appt = await tx.appointment.create({
         data: {

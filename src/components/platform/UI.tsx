@@ -1,3 +1,5 @@
+import { Code } from "./Code";
+import { mailOn } from "@/server/mail";
 import Link from "next/link";
 import { Scissors } from "lucide-react";
 import { format } from "date-fns";
@@ -113,6 +115,23 @@ export function Signup({
         />
       </label>
       <PlanSelect plans={plans} initial={initial} />
+      {signup && mailOn() && <Code signup />}
+      {signup && (
+        <label style={{ display: "block", flexBasis: "100%" }}>
+          <input
+            type="checkbox"
+            name="terms"
+            value="v1"
+            required
+            style={{ width: "auto" }}
+          />{" "}
+          Acepto las{" "}
+          <Link href="/legal" target="_blank" className="underline">
+            condiciones del servicio
+          </Link>{" "}
+          y he leído el aviso de privacidad.
+        </label>
+      )}
     </Action>
   );
 }

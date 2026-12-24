@@ -5,6 +5,8 @@ import { setTimeout as wait } from "node:timers/promises";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 async function main() {
+  await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "RequestQuota" ("key" TEXT PRIMARY KEY,"bucket" BIGINT NOT NULL,"hits" INTEGER NOT NULL,"expires" TIMESTAMPTZ NOT NULL)`;
+  if (process.argv[2] === "guard") return;
   if (process.argv[2] === "renew") {
     do {
       console.log("Órdenes creadas", await renewals());

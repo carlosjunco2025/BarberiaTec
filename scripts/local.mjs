@@ -119,6 +119,9 @@ async function main() {
     BACKUP_DIR: join(dir, "backups"),
     BACKUP_KEY: keys.backup,
     SAAS_SIGNUP: "on",
+    BT_MAIL_MODE: "off",
+    MP_MODE: "off",
+    CENTRAL_TOTP_SECRET: "",
     NEXT_TELEMETRY_DISABLED: "1",
   });
   if (!existsSync(join(data, "PG_VERSION"))) {

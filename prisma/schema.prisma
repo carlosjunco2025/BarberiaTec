@@ -352,3 +352,11 @@ model PlatformEvent {
  createdAt DateTime @default(now())
  @@index([createdAt])
 }
+
+// Contadores temporales de protección. No contienen registros de negocio.
+model RequestQuota {
+ key String @id
+ bucket BigInt
+ hits Int
+ expires DateTime @db.Timestamptz(6)
+}

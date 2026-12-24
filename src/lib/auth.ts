@@ -1,4 +1,5 @@
-import { allow, version } from "@/server/access";
+import { centralFactor, quota } from "@/server/guard";
+import { version } from "@/server/access";
 import { Role } from "@prisma/client";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
@@ -8,19 +9,24 @@ import { z } from "zod";
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
-  password: z.string().min(6),
+  password: z.string().min(6).max(256),
+  otp: z.string().max(8).optional(),
 });
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
     Credentials({
       credentials: {
+        otp: { label: "Código de acceso", type: "text" },
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
         const parsed = loginSchema.safeParse(credentials);
-        if (!parsed.success || !allow("login:" + parsed.data.email))
+        if (
+          !parsed.success ||
+          !(await quota("login:" + parsed.data.email, 12, 300))
+        )
           return null;
         const user = await prisma.user.findUnique({
           where: { email: parsed.data.email },
@@ -33,6 +39,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           user.passwordHash,
         );
         if (!ok) return null;
+        if (
+          user.role === "SUPER_ADMIN" &&
+          !(await centralFactor(user.id, parsed.data.otp))
+        )
+          return null;
         return {
           id: user.id,
           credentialVersion: version(user.passwordHash),

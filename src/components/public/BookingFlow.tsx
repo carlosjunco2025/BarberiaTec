@@ -246,7 +246,7 @@ export function BookingFlow({
     if (!selectedService || !selectedSlot || !assignedBarberId) return;
     const normalizedWhatsapp = whatsapp.replace(/[^\d+]/g, "");
     if (name.trim().length < 2) return toast.error("Escribe tu nombre para continuar.");
-    if (normalizedWhatsapp.replace(/\D/g, "").length < 6) return toast.error("Ingresa un número de WhatsApp válido.");
+    if (!/^\+?[0-9]{6,15}$/.test(normalizedWhatsapp)) return toast.error("Ingresa un número de WhatsApp válido.");
     setSubmitting(true);
     try {
       const response = await fetch(`/api/public/${slug}/appointments`, {
@@ -418,6 +418,7 @@ export function BookingFlow({
                   <label className="public-booking-field mt-6"><span>Nombre completo</span><input autoComplete="name" required minLength={2} value={name} onChange={(event) => setName(event.target.value)} placeholder="Tu nombre" /></label>
                   <label className="public-booking-field mt-4"><span>WhatsApp</span><input autoComplete="tel" type="tel" required minLength={6} value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} placeholder="Ej. +51 999 111 222" /><small>Incluye el código de país si corresponde.</small></label>
                   <div className="public-booking-confirm-summary mt-6"><CheckCircle2 size={18} className="text-[var(--public-accent)]" /><span>Al confirmar, tu horario quedará reservado para ti.</span></div>
+                  <p className="mt-4 text-sm">La barbería usará tu nombre y WhatsApp para gestionar la cita. <a href="/legal#privacidad" target="_blank" rel="noreferrer" className="underline">Aviso de privacidad</a></p>
                   <div className="mt-7 flex flex-wrap justify-between gap-3"><button type="button" className="public-ghost-button px-4 py-3 text-sm" onClick={() => setStep(3)}><ArrowLeft size={15} /> Elegir otro horario</button><button type="submit" className="public-button px-5 py-3" disabled={submitting}>{submitting ? "Confirmando…" : "Confirmar cita"} <ArrowRight size={16} /></button></div>
                 </form>
               )}

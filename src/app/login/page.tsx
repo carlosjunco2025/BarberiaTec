@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
+  const [otp, setOtp] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -16,6 +17,7 @@ export default function LoginPage() {
     const res = await signIn("credentials", {
       email,
       password,
+      otp,
       redirect: false,
     });
     if (res?.error) setError("Credenciales inválidas");
@@ -58,6 +60,20 @@ export default function LoginPage() {
           className="input"
           required
         />
+        <details>
+          <summary className="cursor-pointer text-sm">
+            Código de administrador central
+          </summary>
+          <input
+            placeholder="Código de 6 cifras"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={otp}
+            onChange={(e) => setOtp(e.target.value)}
+            className="input"
+            maxLength={6}
+          />
+        </details>
         <button type="submit" className="btn-primary w-full">
           Entrar
         </button>
