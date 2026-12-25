@@ -51,6 +51,11 @@ const schema = z.discriminatedUnion("action", [
     action: z.literal("create"),
     proof: z.string().max(4096).optional(),
     terms: z.string().optional(),
+    referral: z
+      .string()
+      .max(48)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+      .optional(),
     name,
     slug: z
       .string()
@@ -227,6 +232,27 @@ export async function POST(req: Request) {
             },
           });
           shopId = store.id;
+          const inviter =
+            !central && d.referral
+              ? await tx.barbershop.findFirst({
+                  where: {
+                    slug: d.referral,
+                    id: { not: shopId },
+                    subscription: {
+                      suspended: false,
+                      endsAt: { gt: new Date() },
+                    },
+                  },
+                  select: { id: true },
+                })
+              : null;
+          await tx.activation.create({
+            data: {
+              barbershopId: shopId,
+              referredBy: inviter?.id,
+              channel: central ? "central" : inviter ? "referral" : "web",
+            },
+          });
         } else {
           shopId = d.shop;
           await lockShop(tx, shopId);

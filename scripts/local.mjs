@@ -178,7 +178,7 @@ async function main() {
       writeFileSync(marker, "1", { flag: "wx" });
     }
     // Las instalaciones previas aún no tienen las tablas de diseño y lecturas.
-    if (!readFileSync("node_modules/.prisma/client/schema.prisma","utf8").includes("model TestEvent ")) {
+    if (!readFileSync("node_modules/.prisma/client/schema.prisma","utf8").includes("model Activation ")) {
       run(node, ["node_modules/prisma/build/index.js","generate"]);
     }
     run(node, ["scripts/studio-upgrade.mjs"]);

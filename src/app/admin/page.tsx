@@ -78,6 +78,9 @@ export default async function Home() {
       {owner && (!services || !team || !shifts) && (
         <section className="box">
           <h2>Prepara tu primera reserva</h2>
+          <Link href="/admin/inicio" className="gold">
+            Continuar con el asistente →
+          </Link>
           <p className="sub">
             Completa los tres pasos antes de compartir /{shop.slug}.
           </p>

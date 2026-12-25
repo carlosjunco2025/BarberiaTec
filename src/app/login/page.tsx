@@ -28,7 +28,10 @@ export default function LoginPage() {
           ? "/plataforma"
           : user?.role === "BARBER"
             ? "/barbero"
-            : "/admin",
+            : user?.role === "OWNER" &&
+                new URLSearchParams(window.location.search).get("alta") === "1"
+              ? "/admin/inicio"
+              : "/admin",
       );
     }
   }

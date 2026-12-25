@@ -62,6 +62,8 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  activation Activation? @relation("Started")
+  invitations Activation[] @relation("Invited")
   testPolicy TestPolicy?
   testPayments TestPayment[]
   rewards RewardsPolicy?
@@ -528,4 +530,16 @@ model TestEvent {
  actor String
  createdAt DateTime @default(now())
  @@index([paymentId])
+}
+
+model Activation {
+ barbershopId String @id
+ shop Barbershop @relation("Started",fields:[barbershopId],references:[id],onDelete:Cascade)
+ referredBy String?
+ inviter Barbershop? @relation("Invited",fields:[referredBy],references:[id],onDelete:SetNull)
+ channel String
+ brandAt DateTime?
+ readyAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([referredBy])
 }

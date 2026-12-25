@@ -6,6 +6,7 @@ import { quote, price, type Checkout } from "@/lib/loyalty";
 import { Counter } from "./Notices";
 import { signOut } from "next-auth/react";
 import {
+  Rocket,
   Bell,
   Paintbrush,
   Gift,
@@ -62,6 +63,7 @@ const groups = [
   [
     "Ajustes",
     [
+      ["inicio", "Activación y QR", Rocket],
       ["suscripcion", "Suscripción", CreditCard],
       ["cuenta", "Mi cuenta", KeyRound],
       ["diseno", "Diseño web", Paintbrush],

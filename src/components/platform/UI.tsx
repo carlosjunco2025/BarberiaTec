@@ -1,3 +1,4 @@
+import PublicSignup from "./PublicSignup";
 import { loopback } from "@/server/guard";
 import { Code } from "./Code";
 import { mailOn } from "@/server/mail";
@@ -36,6 +37,7 @@ export function Header({ central = false }: { central?: boolean }) {
         {central ? (
           <>
             <Link href="/plataforma">Central</Link>
+            <Link href="/plataforma/crecimiento">Crecimiento</Link>
             <Link href="/plataforma?tab=planes">Planes</Link>
             <Link href="/plataforma?tab=cobros">Cobros</Link>
             {loopback() && <Link href="/plataforma/finanzas">Finanzas</Link>}
@@ -72,19 +74,26 @@ export function PlanSelect({
 }
 export function Signup({
   plans,
+  referral,
   signup = false,
   initial,
 }: {
   plans: CommercialPlan[];
+  referral?: string;
   signup?: boolean;
   initial?: string;
 }) {
+  if (signup)
+    return (
+      <PublicSignup
+        referral={referral}
+        verification={mailOn() ? <Code signup /> : null}
+      >
+        <PlanSelect plans={plans} initial={initial} />
+      </PublicSignup>
+    );
   return (
-    <Action
-      label={signup ? "Comenzar la prueba" : "Crear barbería"}
-      action="create"
-      signup={signup}
-    >
+    <Action label="Crear barbería" action="create">
       <label>
         Barbería
         <input
@@ -126,23 +135,6 @@ export function Signup({
         />
       </label>
       <PlanSelect plans={plans} initial={initial} />
-      {signup && mailOn() && <Code signup />}
-      {signup && (
-        <label style={{ display: "block", flexBasis: "100%" }}>
-          <input
-            type="checkbox"
-            name="terms"
-            value="v1"
-            required
-            style={{ width: "auto" }}
-          />{" "}
-          Acepto las{" "}
-          <Link href="/legal" target="_blank" className="underline">
-            condiciones del servicio
-          </Link>{" "}
-          y he leído el aviso de privacidad.
-        </label>
-      )}
     </Action>
   );
 }

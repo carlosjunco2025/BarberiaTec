@@ -1,3 +1,6 @@
+import { auth } from "@/lib/auth";
+import "./launch.css";
+import Pitch from "@/components/platform/Pitch";
 import { registration } from "@/server/mail";
 import Link from "next/link";
 import { Brand, Signup } from "@/components/platform/UI";
@@ -7,9 +10,19 @@ export const dynamic = "force-dynamic";
 export default async function Landing({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string }>;
+  searchParams: Promise<{ plan?: string; ref?: string }>;
 }) {
-  const plan = (await searchParams).plan;
+  const { plan, ref } = await searchParams;
+  const inviter =
+    typeof ref === "string" && ref.length <= 48
+      ? await prisma.barbershop.findFirst({
+          where: {
+            slug: ref,
+            subscription: { suspended: false, endsAt: { gt: new Date() } },
+          },
+          select: { name: true, slug: true },
+        })
+      : null;
   const plans = (await ready())
     ? await prisma.commercialPlan.findMany({
         where: { active: true },
@@ -18,12 +31,15 @@ export default async function Landing({
     : [];
   const signup = registration();
   const selected = plans.find((p) => p.id === plan);
+  const signed = selected && signup ? await auth() : null;
   return (
-    <div className="bt">
+    <div className="bt launch">
       <header>
         <Brand />
         <nav>
-          <Link href="/">Planes</Link>
+          <Link href={(inviter ? "/?ref=" + inviter.slug : "/") + "#planes"}>
+            Planes
+          </Link>
           <Link href="/legal">Condiciones y privacidad</Link>
           <Link className="btSoft" href="/login">
             Iniciar sesión →
@@ -31,32 +47,48 @@ export default async function Landing({
         </nav>
       </header>
       <main>
+        {inviter && (
+          <p className="invited">
+            Te invita {inviter.name} · Registraremos esta recomendación al crear
+            tu cuenta.{" "}
+            <Link href={selected ? "/?plan=" + selected.id : "/"}>
+              Continuar sin invitación
+            </Link>
+          </p>
+        )}
         {selected && signup ? (
           <>
             <span className="btOver">14 días sin tarjeta</span>
             <h1>Abre tu barbería</h1>
-            <section className="btCard">
-              <p>
-                Elige tu dirección pública. Por ejemplo, corte-norte creará la
-                página /corte-norte. Después del registro, inicia sesión y
-                configura tus servicios, barberos y horarios.
-              </p>
-              <Signup plans={plans} initial={selected.id} signup />
-            </section>
+            {signed?.user ? (
+              <section className="btCard">
+                <p>
+                  Ya tienes una sesión abierta. Para registrar otra barbería,
+                  cierra sesión o abre este enlace en una ventana privada.
+                </p>
+                <Link href="/admin" className="btSoft">
+                  Volver al panel
+                </Link>
+              </section>
+            ) : (
+              <section className="btCard">
+                <p>
+                  Elige tu dirección pública. Por ejemplo, corte-norte creará la
+                  página /corte-norte. Después del registro, inicia sesión y
+                  configura tus servicios, barberos y horarios.
+                </p>
+                <Signup
+                  referral={inviter?.slug}
+                  plans={plans}
+                  initial={selected.id}
+                  signup
+                />
+              </section>
+            )}
           </>
         ) : (
           <>
-            <section className="hero">
-              <span className="btOver">
-                BarberiaTec · Gestión para barberías
-              </span>
-              <h1>Tu agenda, tu equipo y tu caja en un solo lugar.</h1>
-              <p>
-                Recibe reservas desde tu propia página, organiza turnos y revisa
-                las ventas de cada día. Elige el plan según los barberos que
-                atienden en tu local.
-              </p>
-            </section>
+            <Pitch signup={signup} />
             {plans.length > 0 ? (
               <>
                 <div className="btGrid">
@@ -77,7 +109,14 @@ export default async function Landing({
                         <li>Informes y cuentas de equipo</li>
                       </ul>
                       {signup ? (
-                        <Link className="btButton" href={"/?plan=" + p.id}>
+                        <Link
+                          className="btButton"
+                          href={
+                            "/?plan=" +
+                            p.id +
+                            (inviter ? "&ref=" + inviter.slug : "")
+                          }
+                        >
                           Probar 14 días →
                         </Link>
                       ) : (
@@ -87,9 +126,9 @@ export default async function Landing({
                   ))}
                 </div>
                 <p>
-                  Precios en soles por barbería. Sin cobros automáticos. La
-                  prueba termina a los 14 días, salvo que confirmes una
-                  renovación.
+                  Precios en soles por barbería. Sin cargos bancarios
+                  automáticos. La prueba termina a los 14 días, salvo que
+                  confirmes una renovación.
                 </p>
               </>
             ) : (
