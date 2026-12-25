@@ -119,6 +119,54 @@ export function nextPeriod(
     throw new Rule("Revisa el crédito y los precios del cambio de plan.");
   return result;
 }
+export async function balance(tx: Tx, barbershopId: string) {
+  return (
+    (
+      await tx.subscriptionCredit.aggregate({
+        where: { barbershopId },
+        _sum: { cents: true },
+      })
+    )._sum.cents ?? 0
+  );
+}
+
+export function eligible(s: Subscription, b: BillingOrder, now: Date) {
+  return (
+    !s.cancelAtEnd &&
+    !s.suspended &&
+    b.state === "OPEN" &&
+    s.barbershopId === b.barbershopId &&
+    s.planId === b.planId &&
+    s.autoCents === b.cents &&
+    s.seats === b.seats &&
+    s.endsAt.getTime() <= now.getTime() + 86400000
+  );
+}
+
+// All callers hold the shop row lock until the credit and period are committed.
+export async function spend(
+  tx: Tx,
+  sub: Subscription,
+  bill: BillingOrder,
+  actor: string,
+) {
+  const barbershopId = sub.barbershopId;
+  if (
+    bill.state !== "OPEN" ||
+    bill.barbershopId !== barbershopId ||
+    sub.suspended ||
+    sub.cancelAtEnd
+  )
+    throw new Rule("Orden no disponible.");
+  if ((await balance(tx, barbershopId)) < bill.cents)
+    throw new Rule("Saldo insuficiente.");
+  const reference = "BT-" + bill.id.toUpperCase();
+  await settle(tx, sub, bill, reference, actor);
+  await tx.subscriptionCredit.create({
+    data: { barbershopId, cents: -bill.cents, reference },
+  });
+}
+
 export async function renewals() {
   const rows = await prisma.subscription.findMany({
     where: {
@@ -136,20 +184,30 @@ export async function renewals() {
         const s = await tx.subscription.findUniqueOrThrow({
           where: { barbershopId },
         });
-        if (
-          s.suspended ||
-          s.cancelAtEnd ||
-          s.endsAt > addDays(new Date(), 5) ||
-          (await tx.billingOrder.count({
-            where: { barbershopId, state: { in: ["OPEN", "REVIEW"] } },
-          }))
-        )
+        if (s.suspended || s.cancelAtEnd || s.endsAt > addDays(new Date(), 5))
           return;
-        await offer(tx, barbershopId, s.planId, "Sistema");
-        return true;
+        const pending = () =>
+          tx.billingOrder.findFirst({
+            where: { barbershopId, state: { in: ["OPEN", "REVIEW"] } },
+          });
+        let bill = await pending();
+        const issued = !bill;
+        if (!bill) {
+          await offer(tx, barbershopId, s.planId, "Sistema");
+          bill = await pending();
+        }
+        if (
+          bill &&
+          eligible(s, bill, new Date()) &&
+          (await balance(tx, barbershopId)) >= bill.cents
+        ) {
+          await spend(tx, s, bill, "Renovación automática");
+          return { issued, paid: true };
+        }
+        return { issued, paid: false };
       });
-      if (issued) {
-        created++;
+      if (issued?.issued) created++;
+      if (issued?.issued && !issued.paid) {
         const { sendMail, mailOn } = await import("./mail");
         if (mailOn() && process.env.BT_RENEWAL_MAIL === "on") {
           const owner = await prisma.user.findFirst({
@@ -181,6 +239,13 @@ export async function settle(
 ) {
   const barbershopId = sub.barbershopId;
   const where = { barbershopId };
+  if (
+    bill.barbershopId !== barbershopId ||
+    sub.suspended ||
+    sub.cancelAtEnd ||
+    !["OPEN", "REVIEW"].includes(bill.state)
+  )
+    throw new Rule("Orden no disponible.");
   await checkSeats(tx, barbershopId, bill.seats);
   const paidAt = new Date(),
     endsAt = nextPeriod(sub, bill.cents, paidAt);
@@ -194,6 +259,12 @@ export async function settle(
       planId: bill.planId,
       cents: bill.cents,
       seats: bill.seats,
+      autoCents:
+        sub.planId === bill.planId &&
+        sub.seats === bill.seats &&
+        sub.autoCents === bill.cents
+          ? sub.autoCents
+          : null,
       trial: false,
       cancelAtEnd: false,
       endsAt,

@@ -1,3 +1,4 @@
+import { Credit } from "@/components/platform/Credit";
 import { Navigation } from "../admin/controls";
 import "../admin/panel.css";
 import "../admin/studio.css";
@@ -7,7 +8,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { ready, pen, status, accessible } from "@/server/saas";
+import { nextPeriod, ready, pen, status, accessible } from "@/server/saas";
 import { Header, PlanSelect, Order, date } from "@/components/platform/UI";
 import { Action } from "@/components/platform/Action";
 
@@ -36,6 +37,7 @@ export default async function Subscription() {
         where: { barbershopId: id },
         include: {
           plan: true,
+          credits: { orderBy: { createdAt: "desc" } },
           barbershop: { select: { name: true, slug: true } },
           orders: { orderBy: { createdAt: "desc" } },
         },
@@ -58,6 +60,10 @@ export default async function Subscription() {
     where: { active: true },
     orderBy: { cents: "asc" },
   });
+  const total = s.credits.reduce((n, r) => n + r.cents, 0);
+  const open = s.orders.find((o) => o.state === "OPEN");
+  const price = open?.cents ?? s.plan.cents;
+  const now = new Date();
   const pending = s.orders.find((o) => o.state === "REVIEW");
   return (
     <div className={accessible(s) ? "desk" : ""}>
@@ -74,6 +80,81 @@ export default async function Subscription() {
               ← Volver al panel
             </Link>
           )}
+          <section className="btCard">
+            <Credit rows={s.credits} />
+            <h2>
+              {s.autoCents ? "Renovación automática" : "Renovación manual"}
+            </h2>
+            <p>
+              Recarga con administración y facilita la referencia del ingreso.
+              El saldo solo sirve para la suscripción de esta barbería.
+            </p>
+            {s.autoCents ? (
+              <>
+                <p>
+                  Autorizaste {pen(s.autoCents)} al mes. El primer intento se
+                  hace desde {date(new Date(s.endsAt.getTime() - 86400000))},
+                  hasta 24 horas antes del vencimiento. Si falta saldo,
+                  volveremos a intentarlo mientras siga activa la autorización,
+                  incluso tras vencer.
+                </p>
+                {price !== s.autoCents ||
+                (open?.seats ?? s.plan.seats) !== s.seats ||
+                (!open && !s.plan.active) ? (
+                  <b>
+                    Revisa las condiciones. Desactiva el pago automático para
+                    elegir otro plan o tarifa.
+                  </b>
+                ) : total < price ? (
+                  <b>Faltan {pen(price - total)} para renovar.</b>
+                ) : (
+                  <b>Saldo suficiente para la siguiente renovación.</b>
+                )}
+                <Action
+                  action="disable"
+                  shop={id}
+                  label="Desactivar pago automático"
+                  secondary
+                />
+              </>
+            ) : (
+              !s.suspended &&
+              !s.cancelAtEnd &&
+              !pending &&
+              s.plan.active &&
+              s.seats === s.plan.seats &&
+              (!open ||
+                (!pay &&
+                  open.planId === s.planId &&
+                  price === s.plan.cents &&
+                  open.seats === s.seats)) && (
+                <>
+                  <p>
+                    Opcional · Usaremos el saldo desde 24 horas antes de vencer.
+                    Si falta saldo, reintentaremos al recargar, incluso después
+                    del vencimiento. Puedes retirar el permiso en cualquier
+                    momento.
+                  </p>
+                  <Action
+                    action="authorize"
+                    shop={id}
+                    label={"Automatizar por " + pen(s.plan.cents) + "/mes"}
+                    ask={
+                      "¿Autorizar el uso mensual de " +
+                      pen(s.plan.cents) +
+                      " del saldo prepago para " +
+                      s.plan.name +
+                      "? No se cargará ninguna tarjeta ni billetera externa."
+                    }
+                  >
+                    <input type="hidden" name="plan" value={s.planId} />
+                    <input type="hidden" name="cents" value={s.plan.cents} />
+                    <input type="hidden" name="seats" value={s.plan.seats} />
+                  </Action>
+                </>
+              )
+            )}
+          </section>
           <section className="btCard current-plan">
             <div className="btRow">
               <h2>
@@ -107,15 +188,35 @@ export default async function Subscription() {
                     secondary
                   />
                 )}
-                {!s.cancelAtEnd && !pending && (
+                {!s.autoCents && !s.cancelAtEnd && !pending && (
                   <>
                     <h2>Renovar o cambiar de plan</h2>
                     <p>
                       La orden sustituye a la anterior sin pagar. El plan cambia
                       tras la verificación. Se añade un mes y se conserva la
                       prueba restante o el valor proporcional del tiempo pagado.
-                      No hay débitos automáticos.
                     </p>
+                    <details>
+                      <summary>Comparar vencimientos si pagas ahora</summary>
+                      {plans.map((p) => {
+                        let end;
+                        try {
+                          end = date(nextPeriod(s, p.cents, now));
+                        } catch {
+                          end = "Consultar con administración";
+                        }
+                        return (
+                          <div className="btLine" key={p.id}>
+                            <b>
+                              {p.name} · {pen(p.cents)}
+                            </b>
+                            <small>
+                              {p.seats} plazas · {end}
+                            </small>
+                          </div>
+                        );
+                      })}
+                    </details>
                     <Action action="request" shop={id} label="Solicitar orden">
                       <PlanSelect plans={plans} initial={s.planId} />
                     </Action>
@@ -126,16 +227,36 @@ export default async function Subscription() {
           </section>
           <h2>Órdenes de pago</h2>
           <p>
-            {process.env.SAAS_PAYMENT_INSTRUCTIONS ||
-              "Solicita los datos de pago al administrador. Tras pagar, comunica únicamente la referencia de la operación."}
+            {s.autoCents
+              ? "Desactiva el pago automático antes de pagar por otro medio."
+              : process.env.SAAS_PAYMENT_INSTRUCTIONS ||
+                "Solicita los datos de pago al administrador. Tras pagar, comunica únicamente la referencia de la operación."}
           </p>
           {!s.orders.length && <p>No hay órdenes todavía.</p>}
           {s.orders.map((o) => (
             <section key={o.id}>
-              {pay && !s.suspended && o.state === "OPEN" && (
+              {pay && !s.autoCents && !s.suspended && o.state === "OPEN" && (
                 <Checkout id={o.id} live={pay.live} />
               )}
-              <Order bill={o} />
+              <Order bill={o} automatic={!!s.autoCents} />
+              {o.state === "OPEN" &&
+                !s.suspended &&
+                (!pay || s.autoCents !== null) &&
+                total >= o.cents && (
+                  <Action
+                    shop={id}
+                    action="spend"
+                    order={o.id}
+                    ask={
+                      "¿Descontar " +
+                      pen(o.cents) +
+                      " del saldo ahora para " +
+                      o.planName +
+                      "?"
+                    }
+                    label={"Pagar ahora con saldo · " + pen(o.cents)}
+                  />
+                )}
             </section>
           ))}
         </main>

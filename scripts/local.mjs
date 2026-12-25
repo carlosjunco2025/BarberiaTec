@@ -178,7 +178,7 @@ async function main() {
       writeFileSync(marker, "1", { flag: "wx" });
     }
     // Las instalaciones previas aún no tienen las tablas de diseño y lecturas.
-    if (!readFileSync("node_modules/.prisma/client/schema.prisma","utf8").includes("model CampaignContact ")) {
+    if (!readFileSync("node_modules/.prisma/client/schema.prisma","utf8").includes("model SubscriptionCredit ")) {
       run(node, ["node_modules/prisma/build/index.js","generate"]);
     }
     run(node, ["scripts/studio-upgrade.mjs"]);
@@ -217,6 +217,12 @@ async function main() {
         server.kill();
       }
     }
+    const timer = setInterval(() => {
+      try { npm("run","saas:renew"); }
+      catch { console.error("No se pudo procesar la renovación. Se reintentará en 15 minutos."); }
+    }, 900000);
+    server.once("exit", () => clearInterval(timer));
+    timer.unref();
     const close = () => server.kill();
     process.once("SIGINT", close);
     await new Promise((ok, fail) => {

@@ -329,6 +329,8 @@ model Subscription {
  suspended Boolean @default(false)
  cancelAtEnd Boolean @default(false)
  endsAt DateTime
+ autoCents Int?
+ credits SubscriptionCredit[]
  orders BillingOrder[]
  createdAt DateTime @default(now())
  @@index([endsAt])
@@ -473,4 +475,14 @@ model CampaignContact {
  customer Customer @relation(fields:[customerId],references:[id])
  createdAt DateTime @default(now())
  @@id([promotionId,customerId])
+}
+
+model SubscriptionCredit {
+ id String @id @default(cuid())
+ barbershopId String
+ subscription Subscription @relation(fields:[barbershopId],references:[barbershopId])
+ cents Int
+ reference String @unique
+ createdAt DateTime @default(now())
+ @@index([barbershopId,createdAt])
 }

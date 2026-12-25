@@ -1,3 +1,4 @@
+import { Credit } from "@/components/platform/Credit";
 import { Readiness } from "@/components/platform/Readiness";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -90,6 +91,12 @@ export default async function Central({
     }),
     prisma.billingOrder.count({ where: { state: "REVIEW" } }),
   ]);
+  const credits =
+    tab === "cobros"
+      ? await prisma.subscriptionCredit.findMany({
+          orderBy: { createdAt: "desc" },
+        })
+      : [];
   const active = plans.filter((p) => p.active);
   const labels = new Map(shops.map((s) => [s.id, s.name]));
   const subscribers = shops.filter(
@@ -108,7 +115,11 @@ export default async function Central({
         ? "1 suscripción activa"
         : subscribers.length + " suscripciones activas",
     ],
-    ["Cobrado este mes", pen(paid._sum.cents ?? 0), "Pagos verificados"],
+    [
+      "Suscripciones pagadas",
+      pen(paid._sum.cents ?? 0),
+      "Este mes · incluye saldo aplicado",
+    ],
     ["Pagos por revisar", review, "Abrir cobros →"],
   ] as const;
   const matches = shops.filter(
@@ -243,6 +254,64 @@ export default async function Central({
                   Comprueba cada ingreso por separado antes de confirmarlo.
                   Registrar aquí no mueve dinero ni emite un comprobante fiscal.
                 </p>
+                <div className="btGrid metrics">
+                  {["OPEN", "REVIEW", "PAID"].map((key, i) => {
+                    const group = orders.filter((o) => o.state === key);
+                    return (
+                      <div className="btCard" key={key}>
+                        <small>
+                          {
+                            [
+                              "Por cobrar",
+                              "En revisión",
+                              "Pagadas · histórico",
+                            ][i]
+                          }
+                        </small>
+                        <strong className="btMetric">
+                          {pen(group.reduce((sum, o) => sum + o.cents, 0))}
+                        </strong>
+                        <p>{group.length} órdenes</p>
+                      </div>
+                    );
+                  })}
+                  <div className="btCard">
+                    <small>Renovación automática</small>
+                    <strong className="btMetric">
+                      {matches.filter((m) => m.subscription?.autoCents).length}
+                    </strong>
+                    <p>Con saldo autorizado</p>
+                  </div>
+                </div>
+                <h2>Recargas y vencimientos</h2>
+                <p>
+                  Registra solo anticipos verificados. Para un pago directo
+                  confirma la orden más abajo. Cada ingreso se registra una sola
+                  vez.
+                </p>
+                {matches.map((m) => {
+                  const s = m.subscription;
+                  if (!s) return null;
+                  const rows = credits.filter((c) => c.barbershopId === m.id);
+                  const balance = rows.reduce((n, c) => n + c.cents, 0);
+                  return (
+                    <details key={m.id}>
+                      <summary>
+                        {m.name} · {status(s)} · {date(s.endsAt)} ·{" "}
+                        {s.autoCents
+                          ? balance < s.autoCents
+                            ? "Saldo insuficiente"
+                            : "Automática"
+                          : "Manual"}
+                      </summary>
+                      <p>
+                        /{m.slug} · {s.plan.name} · {pen(s.cents)} al mes
+                      </p>
+                      <Credit rows={rows} shop={m.id} />
+                    </details>
+                  );
+                })}
+                <h2>Órdenes</h2>
                 {!orders.length && (
                   <p>Aún no hay órdenes para esta selección.</p>
                 )}
@@ -255,7 +324,14 @@ export default async function Central({
                   .map((o) => (
                     <section key={o.id} className="btCard">
                       <h2>{labels.get(o.barbershopId)}</h2>
-                      <Order bill={o} central />
+                      <Order
+                        bill={o}
+                        automatic={
+                          !!matches.find((m) => m.id === o.barbershopId)
+                            ?.subscription?.autoCents
+                        }
+                        central
+                      />
                     </section>
                   ))}
               </>

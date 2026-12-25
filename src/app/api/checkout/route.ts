@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       id: data.data.id,
       state: "OPEN",
       barbershopId: a.user.barbershopId,
-      subscription: { suspended: false, cancelAtEnd: false },
+      subscription: { autoCents: null, suspended: false, cancelAtEnd: false },
     },
   });
   if (!bill) return new Response(null, { status: 409 });

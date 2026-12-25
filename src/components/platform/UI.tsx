@@ -2,14 +2,23 @@ import { Code } from "./Code";
 import { mailOn } from "@/server/mail";
 import Link from "next/link";
 import { Scissors } from "lucide-react";
-import { format } from "date-fns";
+
 import type { BillingOrder, CommercialPlan } from "@prisma/client";
 import { pen } from "@/server/saas";
 import { Action } from "./Action";
 import { Exit } from "@/app/cuenta/password";
 import "./platform.css";
 
-export const date = (d: Date) => format(d, "dd/MM/yyyy HH:mm");
+const lima = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+export const date = (d: Date) => lima.format(d) + " (Lima)";
 export function Brand() {
   return (
     <Link href="/" className="btBrand">
@@ -137,9 +146,11 @@ export function Signup({
 }
 export function Order({
   bill,
+  automatic = false,
   central = false,
 }: {
   bill: BillingOrder;
+  automatic?: boolean;
   central?: boolean;
 }) {
   const state = {
@@ -159,6 +170,11 @@ export function Order({
         <p>
           {date(bill.createdAt)} · {bill.id}
         </p>
+        {bill.state === "PAID" && bill.receipt && (
+          <a className="btSoft" href={"/api/recibo?id=" + bill.id} download>
+            Descargar constancia
+          </a>
+        )}
         {(bill.receipt || bill.reference) && (
           <p>
             Referencia {bill.receipt ?? bill.reference}{" "}
@@ -166,7 +182,9 @@ export function Order({
           </p>
         )}
       </div>
-      {central && ["OPEN", "REVIEW"].includes(bill.state) ? (
+      {automatic && bill.state === "OPEN" ? (
+        <small>Pago con saldo autorizado</small>
+      ) : central && ["OPEN", "REVIEW"].includes(bill.state) ? (
         <div>
           <Action
             {...props}

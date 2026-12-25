@@ -9,9 +9,14 @@ async function main() {
   if (process.argv[2] === "guard") return;
   if (process.argv[2] === "renew") {
     do {
-      console.log("Órdenes creadas", await renewals());
+      try {
+        console.log("Órdenes creadas", await renewals());
+      } catch (e) {
+        if (!process.argv.includes("--daily")) throw e;
+        console.error("Error de renovación. Se reintentará en 15 minutos.");
+      }
       if (!process.argv.includes("--daily")) break;
-      await wait(86400000);
+      await wait(900000);
     } while (true);
     return;
   }

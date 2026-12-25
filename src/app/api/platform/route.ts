@@ -1,3 +1,4 @@
+import { gateway } from "@/server/payment";
 import { z } from "zod";
 import { addDays } from "date-fns";
 import bcrypt from "bcryptjs";
@@ -7,6 +8,7 @@ import { auth } from "@/lib/auth";
 import { quota } from "@/server/guard";
 import { mailOn, registration, verified } from "@/server/mail";
 import {
+  spend,
   checkSeats,
   event,
   lockShop,
@@ -76,6 +78,25 @@ const schema = z.discriminatedUnion("action", [
     seats: z.coerce.number().int().min(1).max(500),
     active: z.enum(["true", "false"]),
   }),
+  z.object({
+    action: z.literal("credit"),
+    ...shop,
+    amount: z
+      .string()
+      .regex(/^\d{1,5}(\.\d{1,2})?$/)
+      .transform((v) => Math.round(Number(v) * 100))
+      .refine((n) => n >= 100),
+    ref,
+  }),
+  z.object({
+    action: z.literal("authorize"),
+    ...shop,
+    plan: id,
+    cents: z.coerce.number().int().positive(),
+    seats: z.coerce.number().int().positive(),
+  }),
+  z.object({ action: z.literal("disable"), ...shop }),
+  z.object({ action: z.literal("spend"), ...order }),
   z.object({ action: z.literal("assign"), ...shop, plan: id }),
   z.object({ action: z.literal("suspend"), ...shop }),
   z.object({ action: z.literal("resume"), ...shop }),
@@ -127,7 +148,15 @@ export async function POST(req: Request) {
         return fail("Espera unos minutos antes de volver a intentarlo.", 429);
     } else if (
       !owner ||
-      !["request", "reference", "cancel", "continue"].includes(d.action)
+      ![
+        "authorize",
+        "disable",
+        "spend",
+        "request",
+        "reference",
+        "cancel",
+        "continue",
+      ].includes(d.action)
     )
       return fail("Sin permiso.", 403);
   }
@@ -221,9 +250,81 @@ export async function POST(req: Request) {
       await lockShop(tx, barbershopId);
       const where = { barbershopId };
       const sub = await tx.subscription.findUniqueOrThrow({ where });
+      if (d.action === "credit" || d.action === "settle") {
+        if (/^(BT|MP)-/.test(d.ref)) throw new Rule("Referencia reservada.");
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(724633)`;
+        if (
+          (await tx.subscriptionCredit.findUnique({
+            where: { reference: d.ref },
+          })) ||
+          (await tx.billingOrder.findUnique({ where: { receipt: d.ref } }))
+        )
+          throw new Rule("Ingreso ya registrado.");
+        if (d.action === "credit") {
+          await tx.subscriptionCredit.create({
+            data: { barbershopId, cents: d.amount, reference: d.ref },
+          });
+          await event(
+            tx,
+            actor,
+            "Recarga verificada · " + pen(d.amount) + " · " + d.ref,
+            barbershopId,
+          );
+          return;
+        }
+      }
+      if (d.action === "disable" || d.action === "authorize") {
+        if (!owner)
+          throw new Rule(
+            "Solo el propietario puede autorizar el uso del saldo.",
+          );
+        const autoCents = d.action === "authorize" ? d.cents : null;
+        if (d.action === "authorize") {
+          const plan = await tx.commercialPlan.findUniqueOrThrow({
+            where: { id: sub.planId },
+          });
+          if (
+            sub.suspended ||
+            sub.cancelAtEnd ||
+            !plan.active ||
+            plan.id !== d.plan ||
+            plan.cents !== d.cents ||
+            plan.seats !== d.seats ||
+            sub.seats !== plan.seats
+          )
+            throw new Rule("Revisa las condiciones actuales del plan.");
+          const open = await tx.billingOrder.findFirst({
+            where: { ...where, state: { in: ["OPEN", "REVIEW"] } },
+          });
+          if (
+            open &&
+            (open.state !== "OPEN" ||
+              open.planId !== d.plan ||
+              open.cents !== d.cents ||
+              open.seats !== d.seats ||
+              gateway())
+          )
+            throw new Rule(
+              "Resuelve la orden pendiente antes de autorizar el saldo.",
+            );
+        }
+        await tx.subscription.update({ where, data: { autoCents } });
+        await event(
+          tx,
+          actor,
+          autoCents
+            ? "Saldo autorizado al mes · " + pen(autoCents)
+            : "Autorización de saldo retirada",
+          barbershopId,
+        );
+        return;
+      }
       if (d.action === "suspend" || d.action === "resume") {
         const suspended = d.action === "suspend";
-        await tx.subscription.update({ where, data: { suspended } });
+        await tx.subscription.update({
+          where,
+          data: { suspended, autoCents: null },
+        });
         await event(
           tx,
           actor,
@@ -248,7 +349,10 @@ export async function POST(req: Request) {
             data: { state: "VOID" },
           });
         }
-        await tx.subscription.update({ where, data: { cancelAtEnd } });
+        await tx.subscription.update({
+          where,
+          data: { cancelAtEnd, ...(cancelAtEnd ? { autoCents: null } : {}) },
+        });
         await event(
           tx,
           actor,
@@ -259,6 +363,11 @@ export async function POST(req: Request) {
         );
         return;
       }
+      if (
+        sub.autoCents &&
+        ["request", "reference", "settle"].includes(d.action)
+      )
+        throw new Rule("Desactiva primero el pago automático con saldo.");
       if (d.action === "request") {
         if (sub.cancelAtEnd)
           throw new Rule("Reactiva primero las renovaciones.");
@@ -270,6 +379,15 @@ export async function POST(req: Request) {
       });
       if (!["OPEN", "REVIEW"].includes(bill.state))
         throw new Rule("Orden ya procesada.");
+      if (d.action === "spend") {
+        if (!owner) throw new Rule("Solo el propietario puede usar el saldo.");
+        if (!sub.autoCents && gateway())
+          throw new Rule(
+            "La orden está disponible en la pasarela. Evita pagar por dos vías.",
+          );
+        await spend(tx, sub, bill, actor);
+        return;
+      }
       if (d.action === "reference") {
         if (bill.state !== "OPEN")
           throw new Rule("El pago ya está en revisión.");
