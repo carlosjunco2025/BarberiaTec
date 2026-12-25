@@ -1,5 +1,8 @@
 "use client";
 import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { useRouter } from "next/navigation";
+import { providers, codes, type Provider } from "@/lib/test-payments";
 import Image from "next/image";
 import { QrCode, Smartphone, ShieldCheck } from "lucide-react";
 const labels = {
@@ -19,16 +22,22 @@ type Result = {
 };
 const price = (n: number) => "S/ " + (n / 100).toFixed(2);
 export default function Lab({
+  enabled,
+  rate,
   configured,
   plan,
   services,
 }: {
-  configured: { taypi: boolean; culqi: boolean };
+  enabled: string[];
+  rate: number;
+  configured: Record<Provider, boolean>;
   plan: Item | null;
   services: (Item & { id: string })[];
 }) {
-  const [provider, choose] = useState<"taypi" | "culqi">(
-    plan ? "taypi" : "culqi",
+  const router = useRouter();
+  const [provider, choose] = useState<Provider>(
+    codes.find((p) => enabled.includes(p) && (!providers[p].plan || plan)) ??
+      "demo",
   );
   const [remote, setRemote] = useState(false),
     [service, setService] = useState(services[0]?.id),
@@ -37,8 +46,10 @@ export default function Lab({
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [attempt, save] = useState("");
-  const taypi = provider === "taypi",
-    item = taypi ? plan : services.find((s) => s.id === service);
+  const taypi = providers[provider].qr,
+    item = providers[provider].plan
+      ? plan
+      : services.find((s) => s.id === service);
   const pending = result?.status === "pending";
   function clear() {
     show(null);
@@ -58,13 +69,14 @@ export default function Lab({
         body: JSON.stringify({
           provider,
           attempt: key,
-          service: taypi ? undefined : service,
+          service: providers[provider].plan ? undefined : service,
           mode: remote ? "sandbox" : "local",
           scenario: remote ? undefined : scenario,
           payment: pending ? result.id : undefined,
         }),
       });
       const data = await r.json();
+      router.refresh();
       if (!r.ok) {
         warn(data.error);
         return;
@@ -76,35 +88,39 @@ export default function Lab({
       wait(false);
     }
   }
+  if (!enabled.length)
+    return <h1>Pasarelas de prueba pausadas por la central</h1>;
   return (
     <section className="peruLab">
       <small>FINANZAS / ENTORNO DE PRUEBAS</small>
-      <h1>Pagos con Yape</h1>
+      <h1>Pagos de prueba</h1>
       <p>
         <ShieldCheck size={18} /> Sin dinero real. La caja, el saldo y el acceso
         al plan permanecen intactos.
       </p>
       <div className="peruChoices">
-        {(["taypi", "culqi"] as const).map((p) => (
-          <button
-            key={p}
-            disabled={busy}
-            aria-pressed={provider === p}
-            onClick={() => {
-              clear();
-              choose(p);
-              setRemote(false);
-            }}
-          >
-            {p === "taypi" ? <QrCode /> : <Smartphone />}
-            <span>
-              <strong>{p === "taypi" ? "TAYPI · QR" : "Culqi · Yape"}</strong>
-              {p === "taypi"
-                ? "Mensualidad de la barbería"
-                : "Pago de un servicio"}
-            </span>
-          </button>
-        ))}
+        {codes
+          .filter((p) => enabled.includes(p))
+          .map((p) => (
+            <button
+              key={p}
+              disabled={busy}
+              aria-pressed={provider === p}
+              onClick={() => {
+                clear();
+                choose(p);
+                setRemote(false);
+              }}
+            >
+              {providers[p].qr ? <QrCode /> : <Smartphone />}
+              <span>
+                <strong>{providers[p].name}</strong>
+                {p === "taypi"
+                  ? "Mensualidad de la barbería"
+                  : "Pago de un servicio"}
+              </span>
+            </button>
+          ))}
       </div>
       <div className="peruFlow">
         <div>
@@ -125,7 +141,7 @@ export default function Lab({
               </option>
             </select>
           </label>
-          {taypi ? (
+          {providers[provider].plan ? (
             <p>Plan mensual · {plan?.name ?? "Sin asignar"}</p>
           ) : (
             <label>
@@ -159,7 +175,7 @@ export default function Lab({
               >
                 <option value="completed">Aprobación</option>
                 <option value="declined">
-                  {taypi ? "Cancelación" : "Rechazo"}
+                  {provider === "taypi" ? "Cancelación" : "Rechazo"}
                 </option>
                 <option value="expired">Vencimiento</option>
               </select>
@@ -172,7 +188,10 @@ export default function Lab({
                 ? "Usa el simulador de TAYPI para leer el QR y luego consulta el estado."
                 : "Se usará el teléfono ficticio de Culqi y un código aleatorio. No introduzcas datos reales."}
           </p>
-          {!configured[provider] && (
+          {!providers[provider].plan && (
+            <p>Comisión de prueba · {rate / 100} %</p>
+          )}
+          {provider !== "demo" && !configured[provider] && (
             <details>
               <summary>Activar el sandbox</summary>
               <p>
@@ -199,6 +218,21 @@ export default function Lab({
                 ? "Pago único mediante QR"
                 : "Token de Yape y cargo único"}
           </p>
+          {pending && !remote && (
+            <figure>
+              <QRCodeSVG
+                value={
+                  "BARBERIATEC-DEMO|" +
+                  result.reference +
+                  "|PEN|" +
+                  result.cents
+                }
+                size={172}
+                marginSize={4}
+              />
+              <figcaption>Solo demostración · no admite pagos</figcaption>
+            </figure>
+          )}
           {pending && remote && (
             <>
               {result.image && (

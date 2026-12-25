@@ -1,3 +1,5 @@
+import { codes } from "@/lib/test-payments";
+import { loopback } from "@/server/guard";
 import { gateway } from "@/server/payment";
 import { z } from "zod";
 import { addDays } from "date-fns";
@@ -97,6 +99,16 @@ const schema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("disable"), ...shop }),
   z.object({ action: z.literal("spend"), ...order }),
+  z.object({
+    action: z.literal("labPolicy"),
+    ...shop,
+    rate: z
+      .string()
+      .regex(/^\d{1,3}(\.\d{1,2})?$/)
+      .transform((v) => Math.round(Number(v) * 100))
+      .refine((v) => v <= 10000),
+    ...Object.fromEntries(codes.map((k) => [k, z.literal("on").optional()])),
+  }),
   z.object({ action: z.literal("assign"), ...shop, plan: id }),
   z.object({ action: z.literal("suspend"), ...shop }),
   z.object({ action: z.literal("resume"), ...shop }),
@@ -249,6 +261,27 @@ export async function POST(req: Request) {
       const barbershopId = d.shop;
       await lockShop(tx, barbershopId);
       const where = { barbershopId };
+      if (d.action === "labPolicy") {
+        if (!central || !loopback()) throw new Rule("Solo central local.");
+        const enabled = codes.filter((k) => k in d);
+        const data = { enabled, bps: d.rate };
+        await tx.testPolicy.upsert({
+          where,
+          create: { ...where, ...data },
+          update: data,
+        });
+        await event(
+          tx,
+          actor,
+          "Pruebas · " +
+            (enabled.join(", ") || "Pausadas") +
+            " · " +
+            d.rate / 100 +
+            " %",
+          barbershopId,
+        );
+        return;
+      }
       const sub = await tx.subscription.findUniqueOrThrow({ where });
       if (d.action === "credit" || d.action === "settle") {
         if (/^(BT|MP)-/.test(d.ref)) throw new Rule("Referencia reservada.");

@@ -62,6 +62,8 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  testPolicy TestPolicy?
+  testPayments TestPayment[]
   rewards RewardsPolicy?
   promotions Promotion[]
   loyaltyEntries LoyaltyEntry[]
@@ -485,4 +487,45 @@ model SubscriptionCredit {
  reference String @unique
  createdAt DateTime @default(now())
  @@index([barbershopId,createdAt])
+}
+
+model TestPolicy {
+ barbershopId String @id
+ shop Barbershop @relation(fields:[barbershopId],references:[id])
+ bps Int @default(0)
+ enabled String[]
+}
+
+model TestPayment {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id])
+ attempt String
+ provider String
+ mode String
+ item String
+ serviceId String?
+ cents Int
+ bps Int
+ externalId String?
+ reference String?
+ status String
+ duplicates Int @default(0)
+ refunded Int @default(0)
+ reported Int?
+ revision Int @default(0)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ events TestEvent[]
+ @@unique([barbershopId,attempt])
+ @@index([barbershopId,createdAt])
+}
+model TestEvent {
+ id String @id @default(cuid())
+ paymentId String
+ payment TestPayment @relation(fields:[paymentId],references:[id])
+ detail String
+ actor String
+ createdAt DateTime @default(now())
+ @@index([paymentId])
 }

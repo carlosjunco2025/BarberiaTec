@@ -1,3 +1,4 @@
+import { loopback } from "@/server/guard";
 import { Code } from "./Code";
 import { mailOn } from "@/server/mail";
 import Link from "next/link";
@@ -37,6 +38,7 @@ export function Header({ central = false }: { central?: boolean }) {
             <Link href="/plataforma">Central</Link>
             <Link href="/plataforma?tab=planes">Planes</Link>
             <Link href="/plataforma?tab=cobros">Cobros</Link>
+            {loopback() && <Link href="/plataforma/finanzas">Finanzas</Link>}
             <Link href="/plataforma?tab=historial">Actividad</Link>
           </>
         ) : (

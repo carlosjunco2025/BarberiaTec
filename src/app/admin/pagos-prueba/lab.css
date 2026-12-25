@@ -95,3 +95,76 @@
     gap: 8px;
   }
 }
+
+.peruLab .peruChoices,
+.testForms,
+.testTotals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+}
+.peruLab input,
+.testEntry button:not(.gold) {
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--base);
+  max-width: 100%;
+  min-width: 0;
+}
+.peruLab input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.peruLab h2 {
+  font-size: 24px;
+  margin: 10px 0 18px;
+}
+.testTotals {
+  margin-top: 16px;
+}
+.testTotals > div {
+  border-top: 2px solid var(--accent);
+  padding: 14px;
+  background: var(--pool);
+}
+.testTotals strong {
+  display: block;
+  font-size: 22px;
+}
+.testEntry {
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+.testEntry[open] {
+  background: var(--pool);
+  padding: 14px;
+}
+.testEntry summary {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--cream);
+  cursor: pointer;
+}
+.testEntry summary b {
+  font-size: 13px;
+  color: var(--accent);
+}
+.testEntry button {
+  margin: 10px 8px 0 0;
+}
+.testEntry p {
+  margin: 8px 0;
+}
+.peruLab figure svg {
+  max-width: 100%;
+  height: auto;
+}
+.peruLab figcaption {
+  color: var(--low);
+  font-size: 13px;
+  margin: 8px 0;
+}

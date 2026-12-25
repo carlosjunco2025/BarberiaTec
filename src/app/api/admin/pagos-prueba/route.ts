@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/admin";
-import { prisma } from "@/lib/prisma";
+import { Rule } from "@/server/saas";
 import { loopback, quota } from "@/server/guard";
-import { input, runTest } from "@/server/peru-test";
+import { labInput as input, operate } from "@/server/payment-lab";
 export async function POST(req: Request) {
   const fail = (error: string, status: number) =>
     Response.json({ error }, { status });
@@ -17,40 +17,20 @@ export async function POST(req: Request) {
   if (!parsed.success) return fail("Solicitud incorrecta.", 400);
   const d = parsed.data,
     barbershopId = account.barbershopId;
-  const sub =
-    d.provider === "taypi"
-      ? await prisma.subscription.findUnique({
-          where: { barbershopId },
-          include: { plan: true },
-        })
-      : null;
-  const service =
-    d.provider === "culqi" && d.service
-      ? await prisma.service.findFirst({
-          where: { id: d.service, barbershopId, visible: true },
-        })
-      : null;
-  const cents = sub?.plan.cents ?? service?.price.mul(100).toNumber();
-  if (!cents) return fail("Selecciona una tarifa disponible.", 404);
-  if (!(await quota("peru-test:" + barbershopId, 40, 60)))
+
+  if (!(await quota("peru-test:" + barbershopId, 60, 60)))
     return fail("Espera un minuto.", 429);
-  if (
-    !d.payment &&
-    d.mode === "sandbox" &&
-    !(await quota("peru-attempt:" + barbershopId + d.attempt, 1, 86400))
-  )
-    return fail(
-      "Intento repetido. Consulta el panel de pruebas del proveedor.",
-      409,
-    );
   try {
-    return Response.json(await runTest(d, cents, barbershopId), {
-      headers: { "Cache-Control": "no-store" },
-    });
-  } catch {
-    return fail(
-      "Sin confirmación. Revisa las claves, el importe y el estado en el panel de pruebas antes de repetir.",
-      502,
+    return Response.json(
+      await operate(d, barbershopId, account.session.user!.id!),
+      { headers: { "Cache-Control": "no-store" } },
     );
+  } catch (e) {
+    if (e instanceof Rule)
+      return fail(
+        e.message,
+        e.message === "Selecciona una tarifa disponible." ? 404 : 409,
+      );
+    return fail("No se pudo completar la prueba.", 500);
   }
 }
