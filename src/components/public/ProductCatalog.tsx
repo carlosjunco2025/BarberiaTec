@@ -58,6 +58,7 @@ export function ProductCatalog({
   const cart = usePublicCart(slug);
   const [cartOpen, setCartOpen] = useState(initialCartOpen);
   const [quickProduct, setQuickProduct] = useState<Product | null>(null);
+  useEffect(()=>{const show=()=>setCartOpen(true);const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"){setCartOpen(false);setQuickProduct(null)}};window.addEventListener("open-shop-cart",show);window.addEventListener("keydown",escape);return()=>{window.removeEventListener("open-shop-cart",show);window.removeEventListener("keydown",escape)}},[]);
 
   useEffect(() => {
     const saved = getPublicCartSnapshot(slug);

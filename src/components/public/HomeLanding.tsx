@@ -4,7 +4,7 @@ import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { AnimatePresence, animate, motion, useInView } from "framer-motion";
 import {
-  ArrowDown,
+  CalendarDays,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -19,7 +19,7 @@ import {
   Sparkles,
   Star,
   UsersRound,
-  WalletCards,
+  Timer,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -32,7 +32,7 @@ type Service = {
   name: string;
   description: string | null;
   category: string;
-  durationMin: number;
+  imageUrl:string|null;durationMin: number;
   price: number;
 };
 type Barber = {
@@ -56,24 +56,9 @@ type Shop = {
 };
 
 const slides = [
-  {
-    eyebrow: "Una pausa para ti",
-    title: "El arte de un buen corte.",
-    description: "Técnica, calma y atención a cada detalle. Tu estilo empieza en la silla.",
-    image: publicImages.hero[0],
-  },
-  {
-    eyebrow: "Precisión que se nota",
-    title: "El fade que habla por ti.",
-    description: "Transiciones limpias, acabados definidos y un look hecho a tu medida.",
-    image: publicImages.hero[1],
-  },
-  {
-    eyebrow: "Tu momento, tu ritual",
-    title: "Una experiencia VIP, sin apuro.",
-    description: "Servicio personalizado, manos expertas y el espacio para salir renovado.",
-    image: publicImages.hero[2],
-  },
+ {title:"Perfilado de barba",image:publicImages.hero[0]},
+ {title:"Corte y textura",image:publicImages.hero[1]},
+ {title:"Acabado a medida",image:publicImages.hero[2]},
 ];
 
 const categories = [
@@ -171,9 +156,8 @@ export function HomeLanding({
     const onSelect = () => setActiveSlide(emblaApi.selectedScrollSnap());
     emblaApi.on("select", onSelect);
     onSelect();
-    const timer = window.setInterval(() => emblaApi.scrollNext(), 6200);
     return () => {
-      window.clearInterval(timer);
+
       emblaApi.off("select", onSelect);
     };
   }, [emblaApi]);
@@ -191,87 +175,41 @@ export function HomeLanding({
 
   return (
     <div>
-      <section className="relative min-h-[650px] overflow-hidden border-b border-[var(--public-border)] sm:min-h-[690px] lg:min-h-[calc(100svh-112px)]">
-        <div className="absolute inset-0 overflow-hidden" ref={emblaRef}>
+      <section className="studio-hero" aria-label="Reservas">
+        <div className="hero-gallery" ref={emblaRef}>
           <div className="flex h-full touch-pan-y">
-            {slides.map((slide, index) => (
-              <div key={slide.title} className="relative min-w-0 flex-[0_0_100%]">
-                <PublicImage
-                  src={slide.image}
-                  alt=""
-                  sizes="100vw"
-                  className="absolute inset-0 h-full w-full"
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0f]/95 via-[#0d0d0f]/70 to-[#0d0d0f]/25" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0e0e10]/60 via-transparent to-[#0e0e10]/10" />
-                <div className="public-container relative flex min-h-[650px] items-center py-16 sm:min-h-[690px] lg:min-h-[calc(100svh-112px)]">
-                  <motion.div
-                    key={activeSlide === index ? `slide-${index}` : undefined}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={activeSlide === index ? { opacity: 1, y: 0 } : { opacity: 0, y: 0 }}
-                    transition={{ duration: 0.65, delay: 0.1 }}
-                    className="max-w-3xl"
-                  >
-                    <p className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[.25em] text-[var(--public-accent)]">
-                      <span className="h-px w-9 bg-[var(--public-accent)]" />{slide.eyebrow}
-                    </p>
-                    <h1 className="font-display text-5xl leading-[1.05] tracking-tight sm:text-6xl md:text-7xl lg:text-[88px]">
-                      {slide.title}
-                    </h1>
-                    <p className="mt-6 max-w-xl text-base leading-7 text-white/75 sm:text-lg">{slide.description}</p>
-                    <div className="mt-8 flex flex-wrap gap-3">
-                      <Link href={`/${shop.slug}/reservar`} className="public-button px-6 py-3.5">
-                        Reservar cita <ArrowUpRight size={17} />
-                      </Link>
-                      <Link href={`/${shop.slug}/servicios`} className="public-ghost-button px-6 py-3.5">
-                        Ver servicios
-                      </Link>
-                    </div>
-                    <div className="mt-12 flex items-center gap-4 text-xs text-white/65">
-                      <div className="flex -space-x-2">
-                        {barbers.slice(0, 3).map((barber, index) => (
-                          <span key={barber.id} className="relative size-9 overflow-hidden rounded-full border-2 border-[#111]">
-                            <PublicImage src={barber.photoUrl ?? publicImages.barbers[index]} alt="" className="size-full" />
-                          </span>
-                        ))}
-                        {barbers.length === 0 && <span className="grid size-9 place-items-center rounded-full border-2 border-[#111] bg-[#29292d]"><Scissors size={15} /></span>}
-                      </div>
-                      <span>Un equipo que entiende tu estilo</span>
-                    </div>
-                  </motion.div>
-                </div>
-              </div>
-            ))}
+            {slides.map((slide,i)=><div key={slide.title} className="relative min-w-0 flex-[0_0_100%]">
+              <PublicImage src={slide.image} alt={slide.title} className="size-full" priority={i===0} sizes="(min-width: 960px) 65vw, 100vw"/>
+            </div>)}
           </div>
         </div>
-        <div className="absolute bottom-8 right-5 z-10 flex items-center gap-3 sm:right-10 lg:right-[max(calc((100vw-1280px)/2),40px)]">
-          <button type="button" className="public-slider-arrow" onClick={scrollPrev} aria-label="Slide anterior"><ArrowLeft size={18} /></button>
-          <div className="flex gap-2" aria-label="Seleccionar slide">
-            {slides.map((slide, index) => (
-              <button
-                type="button"
-                key={slide.title}
-                onClick={() => emblaApi?.scrollTo(index)}
-                className={`public-slider-dot ${activeSlide === index ? "public-slider-dot-active" : ""}`}
-                aria-label={`Mostrar slide ${index + 1}`}
-                aria-current={activeSlide === index}
-              />
-            ))}
+        <div className="public-container hero-copy">
+          <p className="studio-kicker"><span/>{shop.name}</p>
+          <h1>Tu estilo.<br/><em>Tu horario.</em></h1>
+          <p className="hero-intro">Elige tu servicio y quién te atiende. Consulta horarios disponibles y reserva sin crear una cuenta.</p>
+          <div className="hero-actions">
+            <Link className="public-button" href={"/"+shop.slug+"/reservar"}><CalendarDays size={18}/>Reservar cita</Link>
+            <Link className="public-ghost-button" href={"/"+shop.slug+"/servicios"}>Ver servicios <ArrowUpRight size={16}/></Link>
           </div>
-          <button type="button" className="public-slider-arrow" onClick={scrollNext} aria-label="Siguiente slide"><ArrowRight size={18} /></button>
+          <div className="hero-data">
+            {stats.rating!=null&&<span><Star size={15} fill="currentColor"/>{stats.rating.toFixed(1)} / 5</span>}
+            {!!services.length&&<span>Desde S/ {Math.min(...services.map(s=>s.price)).toFixed(2)}</span>}
+            <Link href={"/"+shop.slug+"/mi-cita"}>Consultar mi cita <ArrowRight size={14}/></Link>
+          </div>
         </div>
-        <a href="#beneficios" className="absolute bottom-9 left-6 z-10 hidden items-center gap-2 text-[10px] uppercase tracking-[.2em] text-white/60 lg:flex">
-          Descubre <ArrowDown size={14} />
-        </a>
+        <div className="hero-pager">
+         <button type="button" aria-label="Foto anterior" onClick={scrollPrev}><ArrowLeft size={17}/></button>
+         <span aria-live="polite">0{activeSlide+1} / 03</span>
+         <button type="button" aria-label="Foto siguiente" onClick={scrollNext}><ArrowRight size={17}/></button>
+        </div>
       </section>
-
       <section id="beneficios" className="border-b border-[var(--public-border)] bg-[#121214]">
         <div className="public-container grid grid-cols-2 divide-x divide-y divide-[var(--public-border)] sm:grid-cols-4 sm:divide-y-0">
           {[
             { icon: CalendarCheck2, title: "Reserva online", detail: "A cualquier hora" },
-            { icon: WalletCards, title: "Yape y Plin", detail: "Pagos a tu manera" },
-            { icon: Award, title: "Manos expertas", detail: "Atención profesional" },
-            { icon: ShieldCheck, title: "Hecho para ti", detail: "Cuidamos los detalles" },
+            { icon: Timer, title: "Tiempo y precio", detail: "Antes de reservar" },
+            { icon: Award, title: "Elige profesional", detail: "O el primero disponible" },
+            { icon: ShieldCheck, title: "Código privado", detail: "Consulta tu reserva" },
           ].map(({ icon: Icon, title, detail }) => (
             <div key={title} className="flex items-center gap-3 px-3 py-5 sm:justify-center sm:px-5 sm:py-7">
               <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[var(--public-accent)]/25 bg-[var(--public-accent)]/10 text-[var(--public-accent)]"><Icon size={18} /></span>
@@ -285,13 +223,13 @@ export function HomeLanding({
         <Reveal>
           <SectionHeading
             eyebrow="Encuentra tu look"
-            title="Cada estilo tiene su espacio."
+            title="Elige tu estilo"
             copy="Elige el servicio que mejor acompaña tu forma de ser."
             action={<Link href={`/${shop.slug}/servicios`} className="public-text-link">Explorar servicios <ArrowUpRight size={16} /></Link>}
           />
         </Reveal>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-          {categories.map((category, index) => (
+          {categories.filter(c=>services.some(s=>s.category===c.code)).map((category, index) => (
             <Reveal key={category.id}>
               <Link
                 href={`/${shop.slug}/servicios?category=${category.code}`}
@@ -315,14 +253,14 @@ export function HomeLanding({
           <Reveal>
             <SectionHeading
               eyebrow="La selección del barbero"
-              title="Servicios para salir distinto."
+              title="Servicios y precios"
               copy="Técnica actual, buen trato y resultados que se sienten tuyos."
               action={<Link href={`/${shop.slug}/servicios`} className="public-text-link">Ver carta completa <ArrowUpRight size={16} /></Link>}
             />
           </Reveal>
           <div className="mb-7 flex flex-wrap gap-2">
             {[
-              ["popular", "Populares"],
+              ["popular", "Selección"],
               ["new", "Novedades"],
               ["combos", "Combos"],
             ].map(([key, label]) => (
@@ -335,7 +273,7 @@ export function HomeLanding({
                 <Reveal key={service.id}>
                   <article className="public-service-card group">
                     <div className="relative">
-                      <PublicImage src={publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="h-52 w-full transition-transform duration-700 group-hover:scale-105" />
+                      <PublicImage src={service.imageUrl||publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="h-52 w-full transition-transform duration-700 group-hover:scale-105" />
                       <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-[10px] uppercase tracking-wider text-[var(--public-accent)] backdrop-blur">{service.category.toLowerCase()}</span>
                       <button type="button" onClick={() => setQuickService(service)} className="public-quick-view">Vista rápida</button>
                     </div>
@@ -386,18 +324,18 @@ export function HomeLanding({
           <Reveal>
             <SectionHeading
               eyebrow="El equipo"
-              title="Buenas manos. Mejor conversación."
+              title="Conoce al equipo"
               copy="Profesionales con criterio, experiencia y atención a tu medida."
               action={<Link href={`/${shop.slug}/barberos`} className="public-text-link">Conocer al equipo <ArrowUpRight size={16} /></Link>}
             />
           </Reveal>
           {barbers.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {barbers.slice(0, 4).map((barber, index) => (
+              {barbers.slice(0, 4).map((barber) => (
                 <Reveal key={barber.id}>
                   <article className="public-barber-card group">
                     <div className="relative">
-                      <PublicImage src={barber.photoUrl ?? publicImages.barbers[index % publicImages.barbers.length]} alt={`Retrato de ${barber.displayName}`} className="h-72 w-full grayscale transition duration-500 group-hover:grayscale-0 sm:h-80" />
+                      <PublicImage src={barber.photoUrl} initials={barber.displayName} alt={`Retrato de ${barber.displayName}`} className="h-72 w-full grayscale transition duration-500 group-hover:grayscale-0 sm:h-80" />
                       <span className="absolute inset-0 bg-gradient-to-t from-[#121214] via-transparent to-transparent" />
                       <div className="absolute bottom-4 left-4">
                         <p className="font-display text-2xl">{barber.displayName}</p>
@@ -419,7 +357,7 @@ export function HomeLanding({
 
       <section id="galeria" className="public-container py-16 md:py-24">
         <Reveal>
-          <SectionHeading eyebrow="El detalle importa" title="Un vistazo al oficio." copy="Texturas, líneas y acabados creados con paciencia." />
+          <SectionHeading eyebrow="El detalle importa" title="Un vistazo al oficio." copy="Imágenes de referencia para elegir tu próximo corte." />
         </Reveal>
         <div className="grid gap-4 lg:grid-cols-[1.1fr_.9fr]">
           <div className="relative min-h-[320px] overflow-hidden rounded-2xl border border-[var(--public-border)] sm:min-h-[450px]">
@@ -462,7 +400,7 @@ export function HomeLanding({
       <section className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal>
-            <SectionHeading eyebrow="En casa también" title="Buenos hábitos, buen estilo." copy="Pequeños esenciales para mantener el corte y cuidar tu rutina." action={<Link href={`/${shop.slug}/productos`} className="public-text-link">Ver productos <ArrowUpRight size={16} /></Link>} />
+            <SectionHeading eyebrow="En casa también" title="Productos para tu rutina" copy="Pequeños esenciales para mantener el corte y cuidar tu rutina." action={<Link href={`/${shop.slug}/productos`} className="public-text-link">Ver productos <ArrowUpRight size={16} /></Link>} />
           </Reveal>
           {products.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
@@ -488,7 +426,7 @@ export function HomeLanding({
       </section>
 
       <section className="public-container py-16 md:py-24">
-        <Reveal><SectionHeading eyebrow="Así de simple" title="Tres pasos. Un gran resultado." /></Reveal>
+        <Reveal><SectionHeading eyebrow="Así de simple" title="Cómo reservar" /></Reveal>
         <div className="grid gap-4 md:grid-cols-3">
           {[
             { n: "01", icon: Scissors, title: "Elige", text: "Encuentra el servicio y el profesional que van contigo." },
@@ -509,7 +447,7 @@ export function HomeLanding({
 
       <section className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
-          <Reveal><SectionHeading eyebrow="Lo que se siente" title="La experiencia se construye contigo." /></Reveal>
+          <Reveal><SectionHeading eyebrow="Lo que se siente" title="Opiniones de clientes" /></Reveal>
           {currentReview ? (
             <div className="public-review-card">
               <div className="flex items-center gap-1 text-[var(--public-accent)]" aria-label={`${currentReview.rating} de 5 estrellas`}>
@@ -580,7 +518,7 @@ export function HomeLanding({
               onClick={(event) => event.stopPropagation()}
             >
               <button type="button" className="public-icon-link absolute right-3 top-3 z-10 bg-black/50" onClick={() => setQuickService(null)} aria-label="Cerrar"><X size={18} /></button>
-              <PublicImage src={publicImages.services[0]} alt="" className="h-56 w-full sm:h-64" />
+              <PublicImage src={quickService.imageUrl||publicImages.services[0]} alt="" className="h-56 w-full sm:h-64" />
               <div className="p-6 sm:p-8">
                 <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">{quickService.category}</p>
                 <div className="mt-2 flex items-start justify-between gap-3"><h2 id="quick-service-title" className="font-display text-3xl">{quickService.name}</h2><span className="shrink-0 font-semibold text-[var(--public-accent)]">S/ {quickService.price.toFixed(2)}</span></div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -16,6 +17,7 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 
@@ -51,13 +53,9 @@ function socialHref(value: string | null, network: "instagram" | "facebook") {
     : `https://facebook.com/${value}`;
 }
 
-export function PublicChrome({
-  shop,
-  children,
-}: {
-  shop: PublicShop;
-  children: React.ReactNode;
-}) {
+export function PublicChrome({ shop, children }: { shop: PublicShop; children: React.ReactNode }) {
+  const path = usePathname();
+  const booking = path === "/" + shop.slug + "/reservar";
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [cartCount, setCartCount] = useState(0);
@@ -97,11 +95,20 @@ export function PublicChrome({
     };
   }, [shop.slug]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const nav = (mobile = false) => (
     <>
       {links.map((link) => (
         <Link
           key={link.label}
+          aria-current={path === "/" + shop.slug + link.href ? "page" : undefined}
           href={`/${shop.slug}${link.href}`}
           onClick={() => mobile && setMenuOpen(false)}
           className={mobile ? "public-drawer-link" : "public-nav-link"}
@@ -114,8 +121,9 @@ export function PublicChrome({
 
   return (
     <div
-      className="public-site"
-      style={{ "--public-accent": shop.primaryColor } as React.CSSProperties}
+      className="public-site atelier"
+      data-booking={booking}
+      style={{ "--shop-color": shop.primaryColor } as React.CSSProperties}
     >
       <div className="public-topline">
         <div className="public-container flex min-h-9 items-center justify-between gap-4 text-[11px] sm:text-xs">
@@ -153,7 +161,11 @@ export function PublicChrome({
 
       <header className={`public-header ${scrolled ? "public-header-scrolled" : ""}`}>
         <div className="public-container flex h-[76px] items-center justify-between gap-5">
-          <Link href={`/${shop.slug}`} className="flex min-w-0 items-center gap-3" aria-label={`${shop.name}, inicio`}>
+          <Link
+            href={`/${shop.slug}`}
+            className="flex min-w-0 items-center gap-3"
+            aria-label={`${shop.name}, inicio`}
+          >
             {shop.logoUrl && !logoFailed ? (
               <Image
                 src={shop.logoUrl}
@@ -192,15 +204,24 @@ export function PublicChrome({
               <CalendarDays size={19} />
             </Link>
             <Link
-              href={`/${shop.slug}/productos`}
+              href={`/${shop.slug}/productos?cart=1`}
               className="public-icon-link relative"
               aria-label={`Carrito de productos${cartCount ? `, ${cartCount} artículos` : ""}`}
+              onClick={(e) => {
+                if (path === "/" + shop.slug + "/productos" && !e.metaKey && !e.ctrlKey) {
+                  e.preventDefault();
+                  window.dispatchEvent(new Event("open-shop-cart"));
+                }
+              }}
               title="Carrito"
             >
               <ShoppingBag size={19} />
               {cartCount > 0 && <span className="public-cart-count">{cartCount > 9 ? "9+" : cartCount}</span>}
             </Link>
-            <Link href={`/${shop.slug}/reservar`} className="public-button hidden px-4 py-2.5 text-sm md:inline-flex">
+            <Link
+              href={`/${shop.slug}/reservar`}
+              className="public-button hidden px-4 py-2.5 text-sm md:inline-flex"
+            >
               Reservar cita <ArrowUpRight size={16} />
             </Link>
             <button
@@ -227,16 +248,21 @@ export function PublicChrome({
           >
             <motion.aside
               className="public-drawer"
+              role="dialog"
+              aria-label="Menú de la barbería"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ duration: 0.24, ease: "easeOut" }}
               onClick={(event) => event.stopPropagation()}
-              aria-label="Menú móvil"
             >
               <div className="flex items-center justify-between border-b border-[var(--public-border)] pb-5">
                 <span className="font-display text-xl">{shop.name}</span>
-                <button className="public-icon-link" onClick={() => setMenuOpen(false)} aria-label="Cerrar menú">
+                <button
+                  className="public-icon-link"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Cerrar menú"
+                >
                   <X size={20} />
                 </button>
               </div>
@@ -271,8 +297,28 @@ export function PublicChrome({
                 Un espacio para cuidar los detalles, encontrar tu estilo y salir sintiéndote mejor.
               </p>
               <div className="mt-5 flex gap-2">
-                {instagramUrl && <a className="public-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram"><Camera size={17} /></a>}
-                {facebookUrl && <a className="public-social" href={facebookUrl} target="_blank" rel="noreferrer" aria-label="Facebook"><Globe2 size={17} /></a>}
+                {instagramUrl && (
+                  <a
+                    className="public-social"
+                    href={instagramUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Instagram"
+                  >
+                    <Camera size={17} />
+                  </a>
+                )}
+                {facebookUrl && (
+                  <a
+                    className="public-social"
+                    href={facebookUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Facebook"
+                  >
+                    <Globe2 size={17} />
+                  </a>
+                )}
               </div>
             </div>
             <div>
@@ -286,16 +332,28 @@ export function PublicChrome({
             </div>
             <div>
               <h2 className="public-footer-heading">Visítanos</h2>
-              <p className="mt-4 text-sm leading-6 text-[var(--public-muted)]">{shop.address ?? "Consulta nuestra ubicación por WhatsApp."}</p>
+              <p className="mt-4 text-sm leading-6 text-[var(--public-muted)]">
+                {shop.address ?? "Consulta nuestra ubicación por WhatsApp."}
+              </p>
               <p className="mt-3 text-sm text-[var(--public-muted)]">{shop.todayHours}</p>
               <details className="public-hours-details mt-3">
                 <summary>Ver horario semanal</summary>
                 <div className="mt-2 space-y-1">
-                  {shop.weeklyHours.map(({ day, hours }) => <p key={day} className="flex justify-between gap-5 text-xs"><span>{day}</span><span>{hours}</span></p>)}
+                  {shop.weeklyHours.map(({ day, hours }) => (
+                    <p key={day} className="flex justify-between gap-5 text-xs">
+                      <span>{day}</span>
+                      <span>{hours}</span>
+                    </p>
+                  ))}
                 </div>
               </details>
               {shop.mapsUrl && (
-                <a className="mt-3 inline-flex items-center gap-1 text-sm text-[var(--public-accent)]" href={shop.mapsUrl} target="_blank" rel="noreferrer">
+                <a
+                  className="mt-3 inline-flex items-center gap-1 text-sm text-[var(--public-accent)]"
+                  href={shop.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   Cómo llegar <ArrowUpRight size={14} />
                 </a>
               )}
@@ -303,14 +361,26 @@ export function PublicChrome({
             <div>
               <h2 className="public-footer-heading">Novedades</h2>
               <p className="mt-4 text-sm leading-6 text-[var(--public-muted)]">
-                Escríbenos y entérate de nuevos servicios, horarios y lanzamientos.
+                {whatsappUrl
+                  ? "Escríbenos para conocer los últimos servicios y horarios."
+                  : "Consulta los servicios y horarios disponibles en la agenda."}
               </p>
               {whatsappUrl ? (
-                <a className="public-button mt-4 px-4 py-2.5 text-sm" href={whatsappUrl} target="_blank" rel="noreferrer">
+                <a
+                  className="public-button mt-4 px-4 py-2.5 text-sm"
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   Hablar por WhatsApp <ArrowUpRight size={15} />
                 </a>
               ) : shop.phone ? (
-                <a className="mt-4 inline-block text-sm text-[var(--public-accent)]" href={`tel:${shop.phone}`}>Llámanos</a>
+                <a
+                  className="mt-4 inline-block text-sm text-[var(--public-accent)]"
+                  href={`tel:${shop.phone}`}
+                >
+                  Llámanos
+                </a>
               ) : null}
             </div>
           </div>
@@ -325,8 +395,10 @@ export function PublicChrome({
             </div>
           )}
           <div className="mt-12 flex flex-col gap-3 border-t border-[var(--public-border)] pt-5 text-xs text-[var(--public-muted)] sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} {shop.name}. Hecho para quienes cuidan su estilo.</p>
-            <p>Yape · Plin · Tarjeta · Efectivo</p>
+            <p>
+              © {new Date().getFullYear()} {shop.name}. Hecho para quienes cuidan su estilo.
+            </p>
+            <Link href="/legal#privacidad">Privacidad y condiciones</Link>
           </div>
         </div>
       </footer>
@@ -339,16 +411,30 @@ export function PublicChrome({
           rel="noreferrer"
           aria-label="Contactar por WhatsApp"
         >
-          <span className="text-xl" aria-hidden="true">◉</span>
+          <span className="text-xl" aria-hidden="true">
+            ◉
+          </span>
           <span className="hidden sm:inline">WhatsApp</span>
         </a>
       )}
 
       <nav className="public-mobile-bar" aria-label="Accesos rápidos">
-        <Link href={`/${shop.slug}`}><Scissors size={18} /><span>Inicio</span></Link>
-        <Link href={`/${shop.slug}/servicios`}><Search size={18} /><span>Servicios</span></Link>
-        <Link href={`/${shop.slug}/reservar`} className="public-mobile-book"><CalendarDays size={20} /><span>Reservar</span></Link>
-        <Link href={`/${shop.slug}/productos`}><ShoppingBag size={18} /><span>Productos</span></Link>
+        <Link href={`/${shop.slug}`}>
+          <Scissors size={18} />
+          <span>Inicio</span>
+        </Link>
+        <Link href={`/${shop.slug}/servicios`}>
+          <Search size={18} />
+          <span>Servicios</span>
+        </Link>
+        <Link href={`/${shop.slug}/reservar`} className="public-mobile-book">
+          <CalendarDays size={20} />
+          <span>Reservar</span>
+        </Link>
+        <Link href={`/${shop.slug}/mi-cita`}>
+          <CheckCircle2 size={18} />
+          <span>Mi cita</span>
+        </Link>
       </nav>
       <Toaster position="top-center" richColors theme="dark" />
     </div>

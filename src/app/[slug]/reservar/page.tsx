@@ -19,7 +19,7 @@ export default async function ReservarPage({
   if (!shop) notFound();
   return (
     <BookingFlow
-      slug={slug}
+      key={JSON.stringify([slug,query.serviceId,query.barberId])} slug={slug}
       shopName={shop.name}
       shopWhatsapp={shop.whatsapp}
       initialServiceId={query.serviceId ?? ""}

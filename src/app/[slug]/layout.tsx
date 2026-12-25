@@ -1,3 +1,4 @@
+import "./atelier.css";
 import { publicAccess } from "@/server/saas";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";

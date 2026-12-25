@@ -1,3 +1,4 @@
+export const metadata={robots:{index:false,follow:false},referrer:"no-referrer" as const};
 import { publicAccess } from "@/server/saas";
 import {
   ArrowLeft,
@@ -41,7 +42,7 @@ export default async function MiCitaPage({
     tone: "pending",
   };
   const whatsappNumber = shop.whatsapp?.replace(/\D/g, "");
-  const appointmentDate = new Intl.DateTimeFormat("es-PE", {
+  const appointmentDate = new Intl.DateTimeFormat("es-PE", { timeZone:"America/Lima",
     weekday: "long",
     day: "numeric",
     month: "long",

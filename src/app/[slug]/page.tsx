@@ -51,7 +51,7 @@ export default async function BarbershopHome({
         mapsUrl: shop.mapsUrl,
       }}
       services={shop.services.map((service) => ({
-        id: service.id,
+        id: service.id,imageUrl:service.imageUrl,
         name: service.name,
         description: service.description,
         category: service.category,

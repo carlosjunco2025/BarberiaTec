@@ -23,7 +23,7 @@ export default async function ServiciosPage({
   });
 
   return (
-    <ServiceCatalog
+    <ServiceCatalog key={JSON.stringify([slug,query.q,query.category])}
       slug={slug}
       initialCategory={query.category ?? ""}
       initialSearch={query.q ?? ""}
