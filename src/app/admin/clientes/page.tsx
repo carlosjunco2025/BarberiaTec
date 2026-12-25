@@ -30,9 +30,15 @@ export default async function Customers({ searchParams }: Query) {
       ],
     },
     include: {
+      loyalty: true,
+      marketing: true,
       appointments: {
         orderBy: { startAt: "desc" },
-        include: { service: true, barber: true },
+        include: {
+          service: true,
+          barber: true,
+          loyaltyEntry: { include: { promotion: true } },
+        },
       },
     },
     orderBy: { name: "asc" },
@@ -70,12 +76,24 @@ export default async function Customers({ searchParams }: Query) {
                 {money(paid.reduce((n, a) => n + Number(a.priceFinal), 0))}
               </small>
             </summary>
+            <p className="sub">
+              {c.loyalty?.level ?? "BRONCE"} · {c.loyalty?.points ?? 0} puntos ·{" "}
+              {c.marketing?.whatsapp === c.whatsapp
+                ? "Promociones autorizadas"
+                : "Sin autorización comercial"}
+            </p>
             <CustomerForm item={c} />
             <h2>Historial de citas</h2>
             {c.appointments.map((a) => (
               <div className="line" key={a.id}>
                 {format(a.startAt, "dd/MM/yy HH:mm")} · {a.service.name} ·{" "}
                 {a.barber.displayName}
+                {a.loyaltyEntry && (
+                  <small>
+                    {a.loyaltyEntry.promotion?.code} +{a.loyaltyEntry.earned} /
+                    −{a.loyaltyEntry.spent} pts · Saldo {a.loyaltyEntry.balance}
+                  </small>
+                )}
                 <small>
                   <span className={"badge " + a.status}>
                     {

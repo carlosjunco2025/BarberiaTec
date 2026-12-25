@@ -1,3 +1,4 @@
+import { catalog, choices } from "@/server/loyalty";
 import { assertBookable } from "@/server/booking";
 import type { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -15,6 +16,9 @@ export async function GET(req: Request) {
   const date = url.searchParams.get("date"); // YYYY-MM-DD
   const where: Prisma.AppointmentWhereInput = {
     barbershopId: authz.barbershopId,
+    customer: { barbershopId: authz.barbershopId },
+    service: { barbershopId: authz.barbershopId },
+    barber: { barbershopId: authz.barbershopId },
   };
   if (date) {
     if (!z.iso.date().safeParse(date).success)
@@ -26,14 +30,51 @@ export async function GET(req: Request) {
   const appts = await prisma.appointment.findMany({
     where,
     include: {
-      customer: { select: { name: true, whatsapp: true } },
+      customer: {
+        select: {
+          name: true,
+          whatsapp: true,
+          loyalty: { select: { points: true } },
+        },
+      },
+      loyaltyEntry: {
+        select: {
+          discount: true,
+          earned: true,
+          spent: true,
+          promotion: { select: { code: true } },
+        },
+      },
       barber: { select: { displayName: true } },
       service: { select: { name: true } },
     },
     orderBy: { startAt: "asc" },
     take: 200,
   });
-  return NextResponse.json(appts);
+  const rules = await catalog(prisma, authz.barbershopId, new Date());
+  const used = await prisma.loyaltyEntry.findMany({
+    where: {
+      barbershopId: authz.barbershopId,
+      customerId: { in: appts.map((a) => a.customerId) },
+      promotionId: { in: rules.active.map((o) => o.id) },
+    },
+    select: { customerId: true, promotionId: true },
+  });
+  return NextResponse.json(
+    appts.map((a) => ({
+      ...a,
+      club: choices(
+        rules,
+        a.customer.loyalty?.points ?? 0,
+        a.priceFinal.times(100).toNumber(),
+        new Set(
+          used
+            .filter((u) => u.customerId === a.customerId)
+            .map((u) => u.promotionId),
+        ),
+      ),
+    })),
+  );
 }
 
 const createSchema = z.object({

@@ -1,3 +1,6 @@
+import { limaDay } from "@/lib/notices";
+import { catalog, choices } from "@/server/loyalty";
+import { quote, rank } from "@/lib/loyalty";
 import { enabled, ready } from "@/server/saas";
 import { z } from "zod";
 import { Prisma, ServiceCategory, PaymentMethod } from "@prisma/client";
@@ -20,6 +23,41 @@ const picture = z
   .optional();
 const units = z.coerce.number().int().min(0).max(1000000);
 const schema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("rewardRate"),
+    rate: z.coerce.number().int().min(0).max(10),
+  }),
+  z.object({
+    action: z.literal("permission"),
+    id,
+    allow: z.enum(["yes", "no"]),
+    number: z.string().max(30),
+  }),
+  z.object({ action: z.literal("contact"), id, promotionId: id }),
+  z.object({
+    action: z.literal("toggleOffer"),
+    id,
+    active: z.enum(["true", "false"]),
+  }),
+  z.object({
+    action: z.literal("offer"),
+    name,
+    code: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9_-]{3,24}$/),
+    starts: z.iso.date(),
+    ends: z.iso.date(),
+    percent: z.coerce.number().int().min(1).max(99),
+    points: z.coerce.number().int().min(0).max(1000000),
+    minimum: z
+      .string()
+      .regex(/^\d{1,7}(\.\d{1,2})?$/)
+      .transform((v) => Math.round(Number(v) * 100)),
+    limit: z.coerce.number().int().min(0).max(1000000),
+    message: z.string().trim().max(350),
+  }),
   z.object({
     action: z.literal("automation"),
     mode: z.enum(["manual", "auto"]),
@@ -83,6 +121,10 @@ const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("appointment"),
     id,
+    promotionId: z.string().max(80).optional(),
+    expected: z.coerce.number().int().nonnegative().optional(),
+    expectedBalance: z.coerce.number().int().nonnegative().optional(),
+    expectedRate: z.coerce.number().int().nonnegative().optional(),
     status: z.enum(["CONFIRMED", "CANCELLED", "NO_SHOW", "COMPLETED"]),
     method: method.optional(),
   }),
@@ -170,6 +212,80 @@ export async function POST(req: Request) {
           throw new Conflict("La caja de hoy ya está cerrada.");
       }
       switch (d.action) {
+        case "rewardRate":
+          await tx.rewardsPolicy.upsert({
+            where: { barbershopId },
+            create: { ...scope, rate: d.rate },
+            update: { rate: d.rate },
+          });
+          break;
+        case "offer": {
+          if (d.starts > d.ends || d.ends < limaDay(now))
+            throw new Conflict("Revisa la vigencia de la promoción.");
+          const {
+            name,
+            code,
+            starts,
+            ends,
+            percent,
+            points,
+            minimum,
+            limit,
+            message,
+          } = d;
+          await tx.promotion.create({
+            data: {
+              ...scope,
+              name,
+              code,
+              starts,
+              ends,
+              percent,
+              points,
+              minimum,
+              limit,
+              message,
+            },
+          });
+          break;
+        }
+        case "toggleOffer":
+          await tx.promotion.update({
+            where: { ...scope, id: d.id },
+            data: { active: d.active === "true" },
+          });
+          break;
+        case "permission": {
+          const c = await tx.customer.findFirstOrThrow({
+            where: { ...scope, id: d.id, whatsapp: d.number },
+          });
+          if (d.allow === "no")
+            await tx.marketingPermission.deleteMany({
+              where: { customerId: c.id },
+            });
+          else
+            await tx.marketingPermission.upsert({
+              where: { customerId: c.id },
+              create: { customerId: c.id, whatsapp: c.whatsapp },
+              update: { whatsapp: c.whatsapp, grantedAt: now },
+            });
+          break;
+        }
+        case "contact": {
+          const c = await tx.customer.findFirstOrThrow({
+            where: { ...scope, id: d.id },
+            include: { marketing: true },
+          });
+          if (c.marketing?.whatsapp !== c.whatsapp)
+            throw new Conflict("El cliente no tiene permiso vigente.");
+          const rules = await catalog(tx, barbershopId, now);
+          if (!rules.active.some((p) => p.id === d.promotionId))
+            throw new Conflict("La campaña no está vigente.");
+          await tx.campaignContact.create({
+            data: { customerId: c.id, promotionId: d.promotionId },
+          });
+          break;
+        }
         case "product": {
           const data = {
             name: d.name,
@@ -306,9 +422,12 @@ export async function POST(req: Request) {
             notes: d.notes,
             preferences: d.preferences,
           };
-          if (d.id)
+          if (d.id) {
             await tx.customer.update({ where: { ...scope, id: d.id }, data });
-          else
+            await tx.marketingPermission.deleteMany({
+              where: { customerId: d.id, whatsapp: { not: d.whatsapp } },
+            });
+          } else
             await tx.customer.create({
               data: { ...scope, ...data, loyalty: { create: {} } },
             });
@@ -316,7 +435,13 @@ export async function POST(req: Request) {
         }
         case "appointment": {
           const ap = await tx.appointment.findFirstOrThrow({
-            where: { ...scope, id: d.id },
+            where: {
+              ...scope,
+              id: d.id,
+              customer: scope,
+              service: scope,
+              barber: scope,
+            },
             include: { barber: true, service: true },
           });
           if (
@@ -329,13 +454,53 @@ export async function POST(req: Request) {
           if (d.status === "COMPLETED") {
             if (!d.method || ap.status !== "CONFIRMED")
               throw new Conflict("Confirma la cita y elige el método de pago.");
-            const commissionAmt = ap.priceFinal
+            const card = await tx.loyaltyCard.findUnique({
+              where: { customerId: ap.customerId },
+            });
+            const balance = card?.points ?? 0;
+            const gross = ap.priceFinal.times(100).toNumber();
+            const rules = await catalog(tx, barbershopId, now);
+            const used = d.promotionId
+              ? await tx.loyaltyEntry.findFirst({
+                  where: {
+                    ...scope,
+                    customerId: ap.customerId,
+                    promotionId: d.promotionId,
+                  },
+                })
+              : null;
+            const offer = choices(
+              rules,
+              balance,
+              gross,
+              new Set(used ? [used.promotionId] : []),
+            ).options.find((o) => o.id === d.promotionId);
+            if (d.promotionId && !offer)
+              throw new Conflict(
+                "Beneficio agotado, vencido o no disponible. Actualiza la agenda.",
+              );
+            const { net, spent, earned, discount } = quote(
+              gross,
+              rules.rate,
+              offer,
+            );
+            if (
+              ((offer || d.expected !== undefined) && d.expected !== net) ||
+              (d.expectedBalance !== undefined &&
+                d.expectedBalance !== balance) ||
+              (d.expectedRate !== undefined && d.expectedRate !== rules.rate)
+            )
+              throw new Conflict(
+                "El importe, el saldo o la regla de puntos cambió. Actualiza la agenda.",
+              );
+            const charged = new Prisma.Decimal(net).div(100);
+            const commissionAmt = charged
               .times(ap.barber.commissionPercent)
               .div(100)
               .toDecimalPlaces(2);
             await tx.appointment.update({
               where: { id: d.id, ...scope },
-              data: { status: d.status, commissionAmt },
+              data: { status: d.status, commissionAmt, priceFinal: charged },
             });
             await tx.cashEntry.create({
               data: {
@@ -343,14 +508,33 @@ export async function POST(req: Request) {
                 date: now,
                 type: "INGRESO",
                 method: d.method,
-                amount: ap.priceFinal,
+                amount: charged,
                 concept: ap.service.name + " · " + ap.id,
               },
             });
+            const visits = (card?.visits ?? 0) + 1;
+            const next = {
+              visits,
+              points: balance - spent + earned,
+              level: rank(visits),
+            };
             await tx.loyaltyCard.upsert({
               where: { customerId: ap.customerId },
-              create: { customerId: ap.customerId, visits: 1 },
-              update: { visits: { increment: 1 } },
+              create: { customerId: ap.customerId, ...next },
+              update: next,
+            });
+            await tx.loyaltyEntry.create({
+              data: {
+                ...scope,
+                appointmentId: ap.id,
+                customerId: ap.customerId,
+                promotionId: offer?.id,
+                gross: ap.priceFinal,
+                discount: new Prisma.Decimal(discount).div(100),
+                earned,
+                spent,
+                balance: next.points,
+              },
             });
           } else
             await tx.appointment.update({

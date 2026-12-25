@@ -1,5 +1,8 @@
-import {CalendarLink} from "@/components/public/CalendarLink";
-export const metadata={robots:{index:false,follow:false},referrer:"no-referrer" as const};
+import { CalendarLink } from "@/components/public/CalendarLink";
+export const metadata = {
+  robots: { index: false, follow: false },
+  referrer: "no-referrer" as const,
+};
 import { publicAccess } from "@/server/saas";
 import {
   ArrowLeft,
@@ -35,16 +38,23 @@ export default async function MiCitaPage({
   if (!shop) notFound();
   const appointment = await prisma.appointment.findUnique({
     where: { publicToken: token },
-    include: { service: true, barber: true },
+    include: {
+      service: true,
+      barber: true,
+      loyaltyEntry: { select: { discount: true, earned: true, spent: true } },
+    },
   });
   if (!appointment || appointment.barbershopId !== shop.id) notFound();
-  const active=["PENDING","CONFIRMED"].includes(appointment.status)&&appointment.startAt>new Date();
+  const active =
+    ["PENDING", "CONFIRMED"].includes(appointment.status) &&
+    appointment.startAt > new Date();
   const status = appointmentStatus[appointment.status] ?? {
     label: appointment.status,
     tone: "pending",
   };
   const whatsappNumber = shop.whatsapp?.replace(/\D/g, "");
-  const appointmentDate = new Intl.DateTimeFormat("es-PE", { timeZone:"America/Lima",
+  const appointmentDate = new Intl.DateTimeFormat("es-PE", {
+    timeZone: "America/Lima",
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -131,41 +141,64 @@ export default async function MiCitaPage({
               {appointment.publicToken}
             </p>
           </div>
-        </article>
-        {active&&<><CalendarLink appointment={{id:appointment.id,startAt:appointment.startAt.toISOString(),endAt:appointment.endAt.toISOString(),status:appointment.status}} shop={shop.name} service={appointment.service.name}/>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {whatsappNumber ? (
-            <>
-              <a
-                className="public-button px-4 py-3 text-sm"
-                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(rescheduleMessage)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Reprogramar por WhatsApp <ArrowUpRight size={15} />
-              </a>
-              <a
-                className="public-ghost-button px-4 py-3 text-sm"
-                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(cancelMessage)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Solicitar cancelación
-              </a>
-            </>
-          ) : shop.phone ? (
-            <a
-              className="public-button px-4 py-3 text-sm sm:col-span-2"
-              href={`tel:${shop.phone}`}
-            >
-              Llamar para reprogramar o cancelar
-            </a>
-          ) : (
-            <p className="text-center text-xs text-[var(--public-muted)] sm:col-span-2">
-              Comunícate con la barbería para gestionar cambios en tu cita.
-            </p>
+          {appointment.loyaltyEntry && (
+            <div className="border-t border-[var(--public-border)] p-5">
+              <b>Beneficios de esta visita</b>
+              <p className="mt-2 text-sm">
+                Ahorraste S/ {appointment.loyaltyEntry.discount.toFixed(2)} ·
+                Ganaste {appointment.loyaltyEntry.earned} pts · Usaste{" "}
+                {appointment.loyaltyEntry.spent} pts
+              </p>
+            </div>
           )}
-        </div></>}
+        </article>
+        {active && (
+          <>
+            <CalendarLink
+              appointment={{
+                id: appointment.id,
+                startAt: appointment.startAt.toISOString(),
+                endAt: appointment.endAt.toISOString(),
+                status: appointment.status,
+              }}
+              shop={shop.name}
+              service={appointment.service.name}
+            />
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {whatsappNumber ? (
+                <>
+                  <a
+                    className="public-button px-4 py-3 text-sm"
+                    href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(rescheduleMessage)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Reprogramar por WhatsApp <ArrowUpRight size={15} />
+                  </a>
+                  <a
+                    className="public-ghost-button px-4 py-3 text-sm"
+                    href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(cancelMessage)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Solicitar cancelación
+                  </a>
+                </>
+              ) : shop.phone ? (
+                <a
+                  className="public-button px-4 py-3 text-sm sm:col-span-2"
+                  href={`tel:${shop.phone}`}
+                >
+                  Llamar para reprogramar o cancelar
+                </a>
+              ) : (
+                <p className="text-center text-xs text-[var(--public-muted)] sm:col-span-2">
+                  Comunícate con la barbería para gestionar cambios en tu cita.
+                </p>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

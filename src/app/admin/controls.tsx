@@ -2,11 +2,13 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { quote, price, type Checkout } from "@/lib/loyalty";
 import { Counter } from "./Notices";
 import { signOut } from "next-auth/react";
 import {
   Bell,
   Paintbrush,
+  Gift,
   Menu,
   X,
   CreditCard,
@@ -37,6 +39,7 @@ const groups = [
       ["avisos", "Notificaciones", Bell],
       ["agenda", "Agenda", CalendarDays],
       ["clientes", "Clientes", Contact],
+      ["fidelizacion", "Fidelización", Gift],
     ],
   ],
   [
@@ -267,7 +270,8 @@ export function Edit({
           });
           const data = await r.json();
           if (!r.ok) return setMessage(data.error || "No se pudo guardar");
-          if (!id && action !== "shop" && action !== "automation") form.reset();
+          if (!id && !["shop", "automation", "rewardRate"].includes(action))
+            form.reset();
           setMessage("Guardado");
           after?.();
           router.refresh();
@@ -305,13 +309,15 @@ export function Method() {
 export function AppointmentActions({
   id,
   startAt,
-  amount,
+  gross,
+  club,
   status,
   after,
 }: {
   id: string;
   startAt: string;
-  amount: string;
+  gross: number;
+  club: import("@/lib/loyalty").Checkout;
   status: string;
   after: () => void;
 }) {
@@ -348,16 +354,75 @@ export function AppointmentActions({
           del {new Date(startAt).toLocaleDateString("es-PE")}.
         </small>
       ) : (
-        change(
-          "COMPLETED",
-          "Cobrar y finalizar",
-          "¿Cobrar " +
-            amount +
-            " y registrar la comisión? Esta acción finalizará la cita.",
-        )
+        <Payment id={id} gross={gross} club={club} after={after} />
       )}
       {!future && change("NO_SHOW", "No asistió", "¿Marcar inasistencia?")}
       {change("CANCELLED", "Cancelar", "¿Cancelar la cita y liberar la hora?")}
     </div>
+  );
+}
+
+export function Payment({
+  id,
+  gross,
+  club,
+  after,
+}: {
+  id: string;
+  gross: number;
+  club: Checkout;
+  after: () => void;
+}) {
+  const [selected, choose] = useState("");
+  const offer = club.options.find((o) => o.id === selected);
+  const { net, discount, earned, spent } = quote(gross, club.rate, offer);
+  return (
+    <Edit
+      action="appointment"
+      id={id}
+      label="Cobrar y finalizar"
+      after={after}
+      ask={
+        "¿Cobrar " +
+        price(net) +
+        (offer
+          ? " con " +
+            offer.code +
+            (spent ? " y descontar " + spent + " puntos" : "")
+          : "") +
+        "? Se registrará la comisión y finalizará la cita." +
+        (spent ? " Confirma que el titular autorizó el canje." : "")
+      }
+    >
+      <input type="hidden" name="status" value="COMPLETED" />
+      <input type="hidden" name="expectedBalance" value={club.balance} />
+      <Method />
+      <label>
+        Beneficio · {club.balance} pts
+        <select
+          name="promotionId"
+          value={offer?.id ?? ""}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">Sin descuento</option>
+          {club.options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.code} · {o.name} · −{o.percent}%
+              {o.points ? " · " + o.points + " pts" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <input type="hidden" name="expected" value={net} />
+      <input type="hidden" name="expectedRate" value={club.rate} />
+      <div className="club-price">
+        <strong>Total {price(net)}</strong>
+        <small>
+          {discount ? "Ahorro " + price(discount) + " · " : ""}+{earned} pts
+          {spent ? " · −" + spent + " pts" : ""} · Saldo{" "}
+          {club.balance + earned - spent} pts
+        </small>
+      </div>
+    </Edit>
   );
 }

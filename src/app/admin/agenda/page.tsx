@@ -13,6 +13,13 @@ const labels: Record<string, string> = {
 };
 
 type Appt = {
+  club: import("@/lib/loyalty").Checkout;
+  loyaltyEntry: {
+    discount: string;
+    earned: number;
+    spent: number;
+    promotion: { code: string } | null;
+  } | null;
   id: string;
   startAt: string;
   status: string;
@@ -271,12 +278,20 @@ function Agenda({ requested }: { requested: string | null }) {
                       Preparar recordatorio en WhatsApp ↗
                     </a>
                   )}
+                {a.loyaltyEntry && (
+                  <p className="sub">
+                    {a.loyaltyEntry.promotion?.code} · Descuento S/{" "}
+                    {Number(a.loyaltyEntry.discount).toFixed(2)} · +
+                    {a.loyaltyEntry.earned} pts · −{a.loyaltyEntry.spent} pts
+                  </p>
+                )}
                 <AppointmentActions
                   key={a.status}
                   id={a.id}
                   status={a.status}
                   startAt={a.startAt}
-                  amount={"S/ " + Number(a.priceFinal).toFixed(2)}
+                  gross={Math.round(Number(a.priceFinal) * 100)}
+                  club={a.club}
                   after={load}
                 />
               </article>

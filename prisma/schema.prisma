@@ -62,6 +62,9 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  rewards RewardsPolicy?
+  promotions Promotion[]
+  loyaltyEntries LoyaltyEntry[]
   bookingPolicy BookingPolicy?
   site SiteEdition?
   images SiteAsset[]
@@ -192,6 +195,9 @@ model TimeBlock {
 }
 
 model Customer {
+  marketing MarketingPermission?
+  contacts CampaignContact[]
+  loyaltyEntries LoyaltyEntry[]
   id           String     @id @default(cuid())
   barbershopId String
   barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
@@ -211,6 +217,7 @@ model Customer {
 }
 
 model Appointment {
+  loyaltyEntry LoyaltyEntry?
   id            String            @id @default(cuid())
   barbershopId  String
   barbershop    Barbershop        @relation(fields: [barbershopId], references: [id])
@@ -409,4 +416,61 @@ model BarberGoal {
   commissionCents Int
   updatedAt DateTime @updatedAt
   @@id([barberId,month])
+}
+
+model RewardsPolicy {
+ barbershopId String @id
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ rate Int @default(1)
+}
+model Promotion {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ name String
+ code String
+ starts String
+ ends String
+ percent Int
+ points Int
+ minimum Int
+ limit Int
+ active Boolean @default(true)
+ message String
+ createdAt DateTime @default(now())
+ entries LoyaltyEntry[]
+ contacts CampaignContact[]
+ @@unique([barbershopId,code])
+}
+model LoyaltyEntry {
+ appointmentId String @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id])
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id])
+ customerId String
+ customer Customer @relation(fields:[customerId],references:[id])
+ promotionId String?
+ promotion Promotion? @relation(fields:[promotionId],references:[id])
+ gross Decimal @db.Decimal(10,2)
+ discount Decimal @db.Decimal(10,2)
+ earned Int
+ spent Int
+ balance Int
+ createdAt DateTime @default(now())
+ @@unique([promotionId,customerId])
+ @@index([barbershopId,createdAt])
+}
+model MarketingPermission {
+ customerId String @id
+ customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+ whatsapp String
+ grantedAt DateTime @default(now())
+}
+model CampaignContact {
+ promotionId String
+ customerId String
+ promotion Promotion @relation(fields:[promotionId],references:[id])
+ customer Customer @relation(fields:[customerId],references:[id])
+ createdAt DateTime @default(now())
+ @@id([promotionId,customerId])
 }
