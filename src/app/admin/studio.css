@@ -95,7 +95,7 @@
   padding: 10px 12px;
   background: linear-gradient(115deg, #183138, #121f30);
   border: 1px solid #28434c;
-  border-radius: 4px;
+  border-radius: 7px;
   overflow-wrap: anywhere;
 }
 .workspace svg {
@@ -117,7 +117,7 @@
   width: 100%;
   background: #0a111b;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 7px;
   margin: 12px 0;
   color: var(--low);
   font-size: 13px;
@@ -144,7 +144,7 @@
 .desk .rail nav :is(a, button) {
   padding: 8px 11px;
   border: 1px solid transparent;
-  border-radius: 0;
+  border-radius: 7px;
   line-height: 1.3;
   color: #bccae0;
   font-size: 13px;
@@ -189,7 +189,7 @@
   margin: auto;
   padding: 12px;
   border: 1px solid #39516a;
-  border-radius: 6px;
+  border-radius: 10px;
   box-shadow: 0 30px 90px #0009;
 }
 .finder::backdrop {
@@ -208,7 +208,7 @@
 }
 .finder a,
 .finder p {
-  border-radius: 4px;
+  border-radius: 7px;
   padding: 10px;
   font-size: 14px;
 }
@@ -268,7 +268,7 @@
 .desk .stats .stat:first-child {
   border: 1px solid var(--line);
   background: linear-gradient(115deg, #131f30, #101927);
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--cream);
   box-shadow: inset 0 1px #ffffff04;
 }
@@ -302,7 +302,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 4px;
+  border-radius: 7px;
   flex: none;
   background: #163e40;
   color: #6bf2d9;
@@ -357,13 +357,13 @@
   display: flex;
   gap: 3px;
   background: #0a121f;
-  border-radius: 4px;
+  border-radius: 7px;
   padding: 4px;
   width: fit-content;
 }
 .switcher button {
   padding: 6px 14px;
-  border-radius: 3px;
+  border-radius: 5px;
   font-size: 12px;
   color: var(--low);
 }
@@ -394,7 +394,7 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  border-radius: 3px;
+  border-radius: 5px;
 }
 .graph button[aria-pressed="true"] {
   background: #ffffff09;
@@ -419,7 +419,7 @@
 .desk .count-chip,
 .desk .tag {
   vertical-align: middle;
-  border-radius: 3px;
+  border-radius: 5px;
   background: #1a3540;
   color: #81e6d7;
   font-size: 12px;
@@ -482,7 +482,7 @@
   width: 25px;
   height: 25px;
   background: #1a3342;
-  border-radius: 3px;
+  border-radius: 5px;
   color: var(--accent);
   font-size: 17px;
 }
@@ -502,7 +502,7 @@
 }
 .desk .stock-warning {
   margin-bottom: 12px;
-  border-radius: 4px;
+  border-radius: 7px;
   background: #362d23;
   color: #ffcf8f;
   padding: 14px;
@@ -527,7 +527,7 @@
 .tenders i {
   height: 5px;
   background: #57e7ce;
-  border-radius: 4px;
+  border-radius: 7px;
 }
 .tenders span:nth-child(2) i {
   background: #b99aff;
@@ -675,7 +675,7 @@
   .desk .stat-icon {
     width: 24px;
     height: 24px;
-    border-radius: 3px;
+    border-radius: 5px;
   }
   .desk .summary-grid .box {
     padding: 15px;
@@ -773,7 +773,7 @@
   max-width: 1100px;
 }
 .desk .subscription-studio .btCard {
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .subscription-studio .btOver,
 .subscription-studio .btBadge {
@@ -805,8 +805,8 @@
 
 .desk :is(.rounded-xl, .rounded-lg, .input, .btn-primary),
 .desk .subscription-studio :is(.btButton, .btSoft, input, select) {
-  border-radius: 4px;
+  border-radius: 7px;
 }
 .desk .subscription-studio .btBadge {
-  border-radius: 2px;
+  border-radius: 5px;
 }
