@@ -40,7 +40,9 @@ export function requestError(req: Request) {
     (origin && origin !== new URL(process.env.NEXTAUTH_URL || req.url).origin)
   )
     return 403;
-  if (Number(req.headers.get("content-length")) > 32768) return 413;
+  const maxBytes =
+    new URL(req.url).pathname === "/api/admin/diseno" ? 8 * 1024 * 1024 : 32768;
+  if (Number(req.headers.get("content-length")) > maxBytes) return 413;
   if (
     !/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") || "")
   )

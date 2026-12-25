@@ -759,3 +759,21 @@
     background: linear-gradient(90deg, #07090d99, transparent);
   }
 }
+
+.atelier .hero-copy h1,.atelier .font-display { overflow-wrap:anywhere }
+.atelier .public-compare-label {max-width:40%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.atelier[data-theme="editorial"] { --public-bg:#161412; --public-surface:#211e19; --public-border:#493f34 }
+.atelier[data-theme="editorial"] :is(.font-display,.hero-copy h1) {font-family:Georgia,serif; font-weight:400;letter-spacing:-.045em}
+.atelier[data-theme="editorial"] .hero-copy h1 em { font-style:italic }
+.atelier[data-theme="editorial"] .studio-hero:before {background:linear-gradient(90deg,#15120fff 12%,#15120fd9 42%,#15120f22),linear-gradient(0deg,#15120f,transparent)}
+.atelier[data-theme="cinema"] .hero-gallery {inset:0}
+.atelier[data-theme="cinema"] .studio-hero:before { background:linear-gradient(0deg,#070b10ef,#070b1055),#080c1055 }
+.atelier[data-theme="cinema"] .hero-copy {text-align:center;display:flex;align-items:center;flex-direction:column}
+.atelier[data-theme="cinema"] .hero-copy h1 {text-transform:uppercase;max-width:100%;font-size:clamp(36px,6vw,92px)}
+.atelier[data-theme="cinema"] .hero-actions {width:100%;justify-content:center}
+.atelier[data-theme="cinema"] .hero-data {justify-content:center}
+@media(min-width:960px){
+.atelier[data-theme="cinema"] .hero-pager {right:50%;transform:translateX(50%);bottom:6px}
+.atelier[data-theme="editorial"] .hero-gallery {inset:5% 4% 5% 46%}
+.atelier[data-theme="editorial"] .hero-pager {right:7%;bottom:6%}
+}

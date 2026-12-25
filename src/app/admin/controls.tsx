@@ -2,8 +2,11 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Counter } from "./Notices";
 import { signOut } from "next-auth/react";
 import {
+  Bell,
+  Paintbrush,
   Menu,
   X,
   CreditCard,
@@ -31,6 +34,7 @@ const groups = [
     "Operación",
     [
       ["", "Resumen", ChartColumn],
+      ["avisos", "Notificaciones", Bell],
       ["agenda", "Agenda", CalendarDays],
       ["clientes", "Clientes", Contact],
     ],
@@ -57,6 +61,7 @@ const groups = [
     [
       ["suscripcion", "Suscripción", CreditCard],
       ["cuenta", "Mi cuenta", KeyRound],
+      ["diseno", "Diseño web", Paintbrush],
       ["configuracion", "Configuración", Settings],
     ],
   ],
@@ -84,7 +89,7 @@ export function Navigation({
     [term, setTerm] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const allowed = (p: string) =>
-    owner || ["", "agenda", "clientes", "caja", "cuenta"].includes(p);
+    owner || ["avisos", "", "agenda", "clientes", "caja", "cuenta"].includes(p);
   const options = groups
     .flatMap(
       ([, items]) => [...items] as Array<(typeof groups)[number][1][number]>,
@@ -158,6 +163,7 @@ export function Navigation({
                 >
                   <Icon size={17} />
                   {title}
+                  {p === "avisos" && <Counter />}
                   {path === href(p) && <ChevronRight size={14} />}
                 </Link>
               ))}

@@ -1,3 +1,4 @@
+import { Notices } from "./Notices";
 import { addDays } from "date-fns";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -25,28 +26,30 @@ export default async function AdminLayout({
         })
       : null;
   return (
-    <div className="desk">
-      <Navigation
-        shop={shop.name}
-        slug={shop.slug}
-        owner={auth.role !== "RECEPTION"}
-      />
-      <main id="panel-main">
-        {sub &&
-          (sub.trial ||
-            sub.cancelAtEnd ||
-            sub.endsAt <= addDays(new Date(), 5)) && (
-            <Link className="plan-note studio-plan" href="/suscripcion">
-              {sub.cancelAtEnd
-                ? "Baja programada"
-                : sub.trial
-                  ? "Prueba gratuita"
-                  : "Próxima renovación"}{" "}
-              · {sub.endsAt.toLocaleDateString("es-PE")} · Ver plan ↗
-            </Link>
-          )}
-        {children}
-      </main>
-    </div>
+    <Notices>
+      <div className="desk">
+        <Navigation
+          shop={shop.name}
+          slug={shop.slug}
+          owner={auth.role !== "RECEPTION"}
+        />
+        <main id="panel-main">
+          {sub &&
+            (sub.trial ||
+              sub.cancelAtEnd ||
+              sub.endsAt <= addDays(new Date(), 5)) && (
+              <Link className="plan-note studio-plan" href="/suscripcion">
+                {sub.cancelAtEnd
+                  ? "Baja programada"
+                  : sub.trial
+                    ? "Prueba gratuita"
+                    : "Próxima renovación"}{" "}
+                · {sub.endsAt.toLocaleDateString("es-PE")} · Ver plan ↗
+              </Link>
+            )}
+          {children}
+        </main>
+      </div>
+    </Notices>
   );
 }

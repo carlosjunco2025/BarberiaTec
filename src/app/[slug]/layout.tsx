@@ -1,3 +1,4 @@
+import { getSite } from "@/lib/site";
 import "./atelier.css";
 import { publicAccess } from "@/server/saas";
 import type { Metadata } from "next";
@@ -17,6 +18,7 @@ async function getShop(slug: string) {
     where: { slug },
     select: {
       id: true,
+      site: { select: { published: true } },
       name: true,
       slug: true,
       logoUrl: true,
@@ -37,6 +39,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!shop) return { title: "Barbería no encontrada" };
 
   return {
+    ...(process.env.NEXT_PUBLIC_APP_URL
+      ? { metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL) }
+      : {}),
     title: {
       default: `${shop.name} | Barbería`,
       template: `%s | ${shop.name}`,
@@ -56,12 +61,17 @@ export default async function PublicLayout({ children, params }: Props) {
   const { slug } = await params;
   const shop = await getShop(slug);
   if (!shop) notFound();
+  const { site: edition, ...data } = shop;
+  const site = getSite(shop, edition?.published);
   const hours = await getPublicHours(shop.id);
 
   return (
     <PublicChrome
       shop={{
-        ...shop,
+        ...data,
+        theme: site.theme,
+        showGallery:
+          !site.hidden.includes("gallery") || !site.hidden.includes("compare"),
         primaryColor: /^#[\da-f]{6}$/i.test(shop.primaryColor)
           ? shop.primaryColor
           : "#D4A853",

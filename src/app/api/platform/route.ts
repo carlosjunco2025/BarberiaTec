@@ -21,6 +21,7 @@ const id = z.string().min(1).max(100);
 const name = z.string().trim().min(2).max(80);
 const ref = z.string().trim().min(4).max(80).toUpperCase();
 const reserved = [
+  "vista-previa",
   "legal",
   "privacidad",
   "terminos",

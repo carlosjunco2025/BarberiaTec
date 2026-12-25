@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { context, Field } from "../common";
 import { Edit } from "../controls";
@@ -22,20 +23,9 @@ export default async function Settings() {
         <h2>Datos de la barbería</h2>
         <Edit action="shop" label="Guardar configuración">
           <Field title="Nombre" k="name" v={s.name} />
-          <Field
-            title="Color de la web"
-            k="primaryColor"
-            type="color"
-            v={s.primaryColor}
-          />
-          <Field
-            title="Logo público (HTTPS)"
-            k="logoUrl"
-            type="url"
-            optional
-            v={s.logoUrl}
-          />
-          <Field title="Dirección" k="address" optional v={s.address} />
+          <Link href="/admin/diseno" className="store-link">
+            Editar logo, colores, ubicación y redes en Diseño web ↗
+          </Link>
           <Field title="Teléfono" k="phone" optional v={s.phone} />
           <label>
             WhatsApp de pedidos y consultas
@@ -50,7 +40,8 @@ export default async function Settings() {
             />
             <small id="whatsapp-help">
               Incluye el código de país. Este número será público en Contacto,
-              el carrito y el botón flotante. Déjalo vacío para quitar el enlace directo.
+              el carrito y el botón flotante. Déjalo vacío para quitar el enlace
+              directo.
             </small>
           </label>
           <label>

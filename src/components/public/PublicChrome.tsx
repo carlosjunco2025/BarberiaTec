@@ -26,7 +26,7 @@ type PublicShop = {
   name: string;
   slug: string;
   logoUrl: string | null;
-  primaryColor: string;
+  primaryColor: string;theme?:string;showGallery?:boolean;
   address: string | null;
   phone: string | null;
   whatsapp: string | null;
@@ -106,7 +106,7 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
   }, [menuOpen]);
   const nav = (mobile = false) => (
     <>
-      {links.map((link) => (
+      {links.filter(link=>shop.showGallery!==false||link.href!=="#galeria").map((link) => (
         <Link
           key={link.label}
           aria-current={path === "/" + shop.slug + link.href ? "page" : undefined}
@@ -123,7 +123,7 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
   return (
     <div
       className="public-site atelier"
-      data-booking={booking}
+      data-theme={shop.theme} data-booking={booking}
       style={{ "--shop-color": shop.primaryColor } as React.CSSProperties}
     >
       <div className="public-topline">

@@ -1,0 +1,216 @@
+.ed fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.desk .ed :is(button, a, .ed-upload),
+.desk .nc button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 38px;
+  padding: 8px 13px;
+  border-radius: 7px;
+  color: var(--cream);
+  background: var(--pool);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.desk .ed :is(button, a, .ed-upload):hover,
+.ed-upload:focus-within,
+.desk .ed button[aria-pressed="true"],
+.desk .nc button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--base));
+}
+.desk .ed button.ed-publish {
+  background: var(--accent);
+  color: var(--base);
+}
+.desk :is(.ed, .nc) button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.ed-row,
+.ed-toolbar,
+.ed-tabs,
+.ed-line,
+.ed-photo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ed > .ed-row,
+.ed-toolbar,
+.ed-line {
+  justify-content: space-between;
+}
+.ed-toolbar {
+  margin: 18px 0;
+  padding: 18px;
+  background: var(--pool);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.desk .ed p,
+.nc p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--low);
+  margin: 5px 0;
+}
+.ed-tabs {
+  margin: 20px 0;
+  gap: 6px;
+}
+.ed-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ed-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+  padding: clamp(14px, 2vw, 26px);
+  background: var(--pool);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.ed-field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.ed-field :is(input, textarea) {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--cream);
+}
+.ed input[type="color"] {
+  width: 64px;
+  height: 36px;
+  cursor: pointer;
+}
+.ed-upload {
+  position: relative;
+  overflow: hidden;
+}
+.ed-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ed-photo {
+  flex: 1;
+  min-width: min(100%, 260px);
+}
+.ed-thumb {
+  width: 100px;
+  height: 106px;
+  border-radius: 6px;
+}
+.ed-logo {
+  width: 60px;
+  height: 60px;
+}
+.ed-photo > div:last-child {
+  flex: 1;
+  min-width: 140px;
+}
+.ed-photo .ed-upload {
+  margin-top: 6px;
+}
+.ed-line {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.ed-right {
+  position: sticky;
+  top: 22px;
+  min-width: 0;
+}
+.ed-sample {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 9px;
+  color: white;
+}
+.ed-sample > div:last-child {
+  position: relative;
+  padding: 10% 7%;
+  background: linear-gradient(90deg, #070b11f5, #070b1155);
+}
+.ed-sample strong {
+  display: block;
+  font-size: clamp(26px, 3vw, 52px);
+  line-height: 1.04;
+  margin: 16px 0;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.ed-sample[data-look="editorial"] strong {
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+.ed-sample[data-look="cinema"] {
+  text-align: center;
+}
+.ed-sample[data-look="cinema"] strong {
+  text-transform: uppercase;
+}
+.desk .ed-sample p {
+  color: #e5e5e5;
+  overflow-wrap: anywhere;
+}
+.ed-switches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 14px;
+}
+.ed-switches label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+}
+.ed-switches input {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+}
+.ed summary {
+  cursor: pointer;
+}
+.ed details .ed-field {
+  margin-top: 12px;
+}
+@media (max-width: 1050px) {
+  .ed-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ed-right {
+    position: static;
+    grid-row: 1;
+  }
+  .ed-sample > div:last-child {
+    padding: 20px;
+  }
+  .ed-sample strong {
+    margin: 8px 0;
+  }
+}

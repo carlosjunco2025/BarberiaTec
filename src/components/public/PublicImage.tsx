@@ -21,7 +21,11 @@ export function PublicImage({
 }) {
   const [failed, setFailed] = useState(false);
   const validSource =
-    src?.startsWith("https://") || (src?.startsWith("/") && !src.startsWith("//")) ? src : null;
+    src?.startsWith("data:image/webp;base64,") ||
+    src?.startsWith("https://") ||
+    (src?.startsWith("/") && !src.startsWith("//"))
+      ? src
+      : null;
 
   return (
     <div

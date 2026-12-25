@@ -81,7 +81,7 @@ export default async function Inventory() {
         por WhatsApp se registran aquí al cobrarlos.
       </p>
       {[...low, ...rows.filter((p) => p.stock > p.lowStockAlert)].map((p) => (
-        <details key={p.id + p.updatedAt.toISOString()}>
+        <details id={"producto-" + p.id} key={p.id + p.updatedAt.toISOString()}>
           <summary>
             <b>{p.name}</b>
             <small>

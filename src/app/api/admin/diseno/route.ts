@@ -1,0 +1,151 @@
+import { requireAdmin } from "@/lib/admin";
+import { prisma } from "@/lib/prisma";
+import { assetIds, getSite, photos, siteSchema, type Site } from "@/lib/site";
+import { z } from "zod";
+import sharp from "sharp";
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+
+const request = z.object({
+  action: z.enum(["draft", "publish", "discard"]),
+  version: z.number().int().nonnegative(),
+  site: siteSchema.optional(),
+});
+const error = (error: string, status = 400) =>
+  Response.json({ error }, { status });
+class Conflict extends Error {}
+export async function POST(req: Request) {
+  const auth = await requireAdmin();
+  if (!auth || auth.role === "RECEPTION")
+    return error("Acceso restringido", 403);
+  const id = auth.barbershopId;
+  if (!req.headers.get("content-type")?.startsWith("application/json"))
+    return error("Usa JSON", 415);
+  const limit = 8 * 1024 * 1024;
+  if (Number(req.headers.get("content-length")) > limit)
+    return error("Guarda menos fotos a la vez", 413);
+  const reader = req.body?.getReader();
+  if (!reader) return error("Faltan datos");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      await reader.cancel();
+      return error("Guarda menos fotos a la vez", 413);
+    }
+    chunks.push(value);
+  }
+  const input = request.safeParse(
+    await new Response(Buffer.concat(chunks)).json().catch(() => null),
+  );
+  if (!input.success)
+    return error(
+      "Revisa el campo " +
+        input.error.issues[0].path.slice(1).join(" · ") +
+        ". Comprueba los textos, imágenes y enlaces HTTPS.",
+    );
+  const { site, action, version } = input.data;
+  if (!site && action !== "discard") return error("Falta el diseño");
+  const uploads: { id: string; webp: string; barbershopId: string }[] = [];
+  async function convert(uri: string) {
+    if (!uri.startsWith("data:")) return uri;
+    const image = sharp(Buffer.from(uri.split(",")[1], "base64"), {
+      limitInputPixels: 6000000,
+    });
+    const meta = await image.metadata();
+    if (meta.format !== "webp" || (meta.pages ?? 1) > 1) throw Error();
+    const webp = await image
+      .rotate()
+      .resize({
+        width: 1920,
+        height: 1920,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 85 })
+      .toBuffer();
+    const key = randomUUID().replaceAll("-", "");
+    uploads.push({ id: key, barbershopId: id, webp: webp.toString("base64") });
+    return "/api/fotos/" + key;
+  }
+  try {
+    if (site && action !== "discard") {
+      site.logoUrl = await convert(site.logoUrl);
+      for (const photo of photos(site))
+        photo.image = await convert(photo.image);
+    }
+  } catch {
+    return error("Una imagen no es válida. Elige otra foto.");
+  }
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const shop = await tx.barbershop.findUniqueOrThrow({
+        where: { id },
+        include: { site: true },
+      });
+      const current = getSite(shop, shop.site?.published);
+      const next: Site = action === "discard" ? current : site!;
+      const published = action === "publish" ? next : current;
+      const barbershopId = id;
+      await tx.siteEdition.upsert({
+        where: { barbershopId },
+        update: {},
+        create: { barbershopId },
+      });
+      const saved = await tx.siteEdition.updateMany({
+        where: { barbershopId, version },
+        data: {
+          version: { increment: 1 },
+          draft: action === "draft" ? JSON.stringify(next) : null,
+          published: action === "publish" ? JSON.stringify(next) : undefined,
+        },
+      });
+      if (!saved.count)
+        throw new Conflict(
+          "El diseño cambió en otra ventana. Recarga antes de guardar.",
+        );
+      if (uploads.length) await tx.siteAsset.createMany({ data: uploads });
+      const live = assetIds(published),
+        keep = [...new Set([...live, ...assetIds(next)])];
+      if (
+        (await tx.siteAsset.count({
+          where: { barbershopId, id: { in: keep } },
+        })) !== keep.length
+      )
+        throw new Conflict(
+          "Una foto ya no está disponible. Recarga el editor.",
+        );
+      await tx.siteAsset.deleteMany({
+        where: { barbershopId, id: { notIn: keep } },
+      });
+      await tx.siteAsset.updateMany({
+        where: { barbershopId, id: { in: live } },
+        data: { published: true },
+      });
+      if (action === "publish") {
+        const { logoUrl, primaryColor, address, mapsUrl, instagram, facebook } =
+          next;
+        await tx.barbershop.update({
+          where: { id },
+          data: {
+            primaryColor,
+            logoUrl: logoUrl || null,
+            address: address || null,
+            mapsUrl: mapsUrl || null,
+            instagram: instagram || null,
+            facebook: facebook || null,
+          },
+        });
+      }
+      return { slug: shop.slug, site: next, version: version + 1 };
+    });
+    revalidatePath("/" + result.slug, "layout");
+    return Response.json(result);
+  } catch (e) {
+    if (e instanceof Conflict) return error(e.message, 409);
+    return error("No se pudo guardar. Vuelve a intentarlo.", 500);
+  }
+}

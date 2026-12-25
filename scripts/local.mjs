@@ -177,6 +177,11 @@ async function main() {
       npm("run", "saas:init");
       writeFileSync(marker, "1", { flag: "wx" });
     }
+    // Las instalaciones previas aún no tienen las tablas de diseño y lecturas.
+    if (!readFileSync("node_modules/.prisma/client/schema.prisma","utf8").includes("model SiteEdition ")) {
+      run(node, ["node_modules/prisma/build/index.js","generate"]);
+    }
+    run(node, ["scripts/studio-upgrade.mjs"]);
     delete env.PLATFORM_PASSWORD;
     npm("run", "saas:renew");
     npm("run", "backup");

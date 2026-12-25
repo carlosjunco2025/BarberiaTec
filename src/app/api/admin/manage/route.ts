@@ -97,12 +97,15 @@ const schema = z.discriminatedUnion("action", [
       .optional(),
     logoUrl: picture,
     name,
-    address: text,
+    address: text.optional(),
     phone: text,
-    whatsapp: z.string().trim().max(32)
-      .transform(value => value.replace(/[\s().-]/g, ""))
-      .transform(value => /^9\d{8}$/.test(value) ? "+51" + value : value)
-      .refine(value => !value || /^\+?[1-9]\d{7,14}$/.test(value))
+    whatsapp: z
+      .string()
+      .trim()
+      .max(32)
+      .transform((value) => value.replace(/[\s().-]/g, ""))
+      .transform((value) => (/^9\d{8}$/.test(value) ? "+51" + value : value))
+      .refine((value) => !value || /^\+?[1-9]\d{7,14}$/.test(value))
       .optional(),
     openingPolicies: text,
     cancelPolicies: text,
@@ -121,8 +124,15 @@ export async function POST(req: Request) {
     return error("Usa JSON", 415);
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    if (parsed.error.issues.some(issue => issue.path[0] === "whatsapp" && issue.code === "custom"))
-      return error("Revisa el WhatsApp. Incluye el código de país y el número, sin letras.", 400);
+    if (
+      parsed.error.issues.some(
+        (issue) => issue.path[0] === "whatsapp" && issue.code === "custom",
+      )
+    )
+      return error(
+        "Revisa el WhatsApp. Incluye el código de país y el número, sin letras.",
+        400,
+      );
     return error("Revisa los campos, el formato y los importes.", 400);
   }
   const d = parsed.data;

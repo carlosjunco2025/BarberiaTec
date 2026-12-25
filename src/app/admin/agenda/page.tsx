@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState, useRef } from "react";
 import { AppointmentActions } from "../controls";
 import { ChevronLeft, ChevronRight, CalendarPlus, Search } from "lucide-react";
 import { addDays, format } from "date-fns";
@@ -24,7 +25,24 @@ type Barber = { active: boolean; id: string; displayName: string };
 type Service = { id: string; name: string };
 
 export default function AgendaPage() {
-  const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  return (
+    <Suspense fallback={<p>Cargando agenda…</p>}>
+      <Daily />
+    </Suspense>
+  );
+}
+function Daily() {
+  const requested = useSearchParams().get("date");
+  return <Agenda key={requested} requested={requested} />;
+}
+function Agenda({ requested }: { requested: string | null }) {
+  const [date, setDate] = useState(
+    requested &&
+      /^\d{4}-\d{2}-\d{2}$/.test(requested) &&
+      !isNaN(Date.parse(requested))
+      ? requested
+      : format(new Date(), "yyyy-MM-dd"),
+  );
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState("");

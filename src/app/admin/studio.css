@@ -810,3 +810,68 @@
 .desk .subscription-studio .btBadge {
   border-radius: 5px;
 }
+
+.desk .notice-count {
+  margin-left: auto;
+  color: var(--base);
+  background: var(--accent);
+  font-size: 11px;
+  line-height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+}
+.notice-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  overflow-wrap: anywhere;
+}
+.notice-row[data-read="false"] {
+  background: var(--pool);
+  border-left-color: var(--accent);
+}
+.notice-row > div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.notice-row > svg,
+.notice-row a {
+  color: var(--accent);
+}
+.notice-row[data-kind="stock"] > svg {
+  color: #f7c573;
+}
+.notice-row[data-kind="cancel"] > svg {
+  color: #f69090;
+}
+.notice-row a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+.notice-row h3 {
+  margin: 5px 0 0;
+  font-size: 16px;
+}
+.notice-row small {
+  color: var(--low);
+}
+.desk details:target {
+  outline: 1px solid var(--accent);
+  scroll-margin-top: 100px;
+}
+@media (max-width: 840px) {
+  .notice-row {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 15px 10px;
+  }
+  .notice-row .ed-row {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
