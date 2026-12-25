@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   Check,
+  MessageCircle,
   Minus,
   Plus,
   Search,
@@ -118,7 +119,7 @@ export function ProductCatalog({
   const cartQuantity = cart.reduce((total, item) => total + item.quantity, 0);
   const whatsappNumber = shopWhatsapp?.replace(/\D/g, "");
   const orderMessage = `Hola, quiero consultar este pedido en ${shopName}:\n${cart.map((item) => `• ${item.name} x${item.quantity} — S/ ${(item.price * item.quantity).toFixed(2)}`).join("\n")}\nTotal estimado: S/ ${cartTotal.toFixed(2)}\n¿Podemos coordinar el recojo en tienda?`;
-  const orderUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(orderMessage)}` : null;
+  const orderUrl = `https://wa.me/${whatsappNumber || ""}?text=${encodeURIComponent(orderMessage)}`;
 
   return (
     <div className="public-container min-h-[65vh] py-8 pb-16">
@@ -170,7 +171,27 @@ export function ProductCatalog({
                 const image = product?.imageUrl ?? item.imageUrl ?? publicImages.products[0];
                 return <div key={item.id} className="flex gap-3 border-b border-[var(--public-border)] py-4"><PublicImage src={image} alt="" className="size-[72px] shrink-0 rounded-lg" sizes="72px" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{item.name}</p><p className="mt-1 text-xs text-[var(--public-accent)]">S/ {item.price.toFixed(2)}</p><div className="mt-3 flex items-center gap-2"><button type="button" className="public-quantity-button" onClick={() => setQuantity(item.id, item.quantity - 1)} aria-label={`Quitar una unidad de ${item.name}`}><Minus size={12} /></button><span className="min-w-5 text-center text-xs">{item.quantity}</span><button type="button" className="public-quantity-button" onClick={() => setQuantity(item.id, item.quantity + 1)} aria-label={`Añadir una unidad de ${item.name}`}><Plus size={12} /></button><button type="button" className="ml-auto text-[var(--public-muted)] hover:text-red-300" onClick={() => setQuantity(item.id, 0)} aria-label={`Eliminar ${item.name}`}><Trash2 size={15} /></button></div></div></div>;
               })}</div>
-              <div className="border-t border-[var(--public-border)] pt-4"><div className="flex justify-between"><span className="text-sm text-[var(--public-muted)]">Total estimado</span><strong className="text-[var(--public-accent)]">S/ {cartTotal.toFixed(2)}</strong></div><p className="mt-2 text-[10px] leading-4 text-[var(--public-muted)]">El pedido se coordina directamente con la barbería. Stock y precio se confirman al preparar el recojo.</p>{orderUrl ? <a href={orderUrl} target="_blank" rel="noreferrer" className="public-button mt-4 w-full py-3">Pedir por WhatsApp <ArrowUpRight size={15} /></a> : shopPhone ? <a href={`tel:${shopPhone}`} className="public-button mt-4 w-full py-3">Llamar y coordinar retiro</a> : <p className="mt-4 text-center text-xs text-[var(--public-muted)]">Comunícate con la barbería para coordinar el retiro en tienda.</p>}</div>
+              <div className="border-t border-[var(--public-border)] pt-4">
+                <div className="flex justify-between">
+                  <span className="text-sm text-[var(--public-muted)]">Total estimado</span>
+                  <strong className="text-[var(--public-accent)]">S/ {cartTotal.toFixed(2)}</strong>
+                </div>
+                <p className="mt-2 text-xs leading-5 text-[var(--public-muted)]">
+                  {whatsappNumber
+                    ? "Envía tu lista a " + shopName + " para confirmar precio, stock y recojo."
+                    : "Elige el contacto de " + shopName + " en WhatsApp para confirmar precio, stock y recojo."}
+                </p>
+                <a href={orderUrl} target="_blank" rel="noopener noreferrer" className="public-button mt-4 w-full py-3">
+                  <MessageCircle size={18} aria-hidden />
+                  {whatsappNumber ? "Pedir por WhatsApp" : "Compartir por WhatsApp"}
+                  <ArrowUpRight size={15} aria-hidden />
+                </a>
+                {!whatsappNumber && shopPhone && (
+                  <a href={`tel:${shopPhone}`} className="public-text-link mt-3 w-full justify-center py-2">
+                    Llamar a la barbería
+                  </a>
+                )}
+              </div>
             </> : <div className="flex flex-1 flex-col items-center justify-center text-center"><ShoppingBag size={34} className="text-[var(--public-accent)]" /><h3 className="mt-4 font-display text-2xl">Tu carrito está esperando.</h3><p className="mt-2 text-xs text-[var(--public-muted)]">Añade tus productos favoritos y los encontrarás aquí.</p><button type="button" className="public-ghost-button mt-5 px-4 py-2.5 text-xs" onClick={() => setCartOpen(false)}>Seguir explorando</button></div>}
           </motion.aside>
         </motion.div>}

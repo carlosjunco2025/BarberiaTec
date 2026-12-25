@@ -147,7 +147,7 @@ export default async function ContactoPage({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  WhatsApp <ArrowUpRight size={14} />
+                  WhatsApp · {shop.whatsapp} <ArrowUpRight size={14} />
                 </a>
               )}
               {instagram && (

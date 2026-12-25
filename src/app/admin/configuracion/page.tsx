@@ -37,7 +37,22 @@ export default async function Settings() {
           />
           <Field title="Dirección" k="address" optional v={s.address} />
           <Field title="Teléfono" k="phone" optional v={s.phone} />
-          <Field title="WhatsApp" k="whatsapp" optional v={s.whatsapp} />
+          <label>
+            WhatsApp de pedidos y consultas
+            <input
+              name="whatsapp"
+              type="tel"
+              autoComplete="tel"
+              maxLength={32}
+              defaultValue={s.whatsapp ?? ""}
+              placeholder="+51 9XX XXX XXX"
+              aria-describedby="whatsapp-help"
+            />
+            <small id="whatsapp-help">
+              Incluye el código de país. Este número será público en Contacto,
+              el carrito y el botón flotante. Déjalo vacío para quitar el enlace directo.
+            </small>
+          </label>
           <label>
             Política de atención
             <textarea

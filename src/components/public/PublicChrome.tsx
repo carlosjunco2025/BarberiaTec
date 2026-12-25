@@ -12,6 +12,7 @@ import {
   Globe2,
   MapPin,
   Menu,
+  MessageCircle,
   Scissors,
   Search,
   ShoppingBag,
@@ -410,11 +411,9 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
           target="_blank"
           rel="noreferrer"
           aria-label="Contactar por WhatsApp"
+          title={"WhatsApp · " + shop.name}
         >
-          <span className="text-xl" aria-hidden="true">
-            ◉
-          </span>
-          <span className="hidden sm:inline">WhatsApp</span>
+          <MessageCircle size={25} aria-hidden />
         </a>
       )}
 

@@ -22,7 +22,7 @@ import {
   Timer,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { publicImages } from "@/lib/images";
 import { PublicImage } from "@/components/public/PublicImage";
 import { MapEmbed } from "@/components/public/MapEmbed";
@@ -148,17 +148,18 @@ export function HomeLanding({
   const [compare, setCompare] = useState(50);
   const [reviewIndex, setReviewIndex] = useState(0);
 
-  const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
-  const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
+  const [paused, setPaused] = useState(false);
+  const [holding, setHolding] = useState(false);
 
   useEffect(() => {
     if (!emblaApi) return;
     const onSelect = () => setActiveSlide(emblaApi.selectedScrollSnap());
-    emblaApi.on("select", onSelect);
+    const hold = () => setHolding(true);
+    const release = () => setHolding(false);
+    emblaApi.on("select", onSelect).on("pointerDown", hold).on("pointerUp", release);
     onSelect();
     return () => {
-
-      emblaApi.off("select", onSelect);
+      emblaApi.off("select", onSelect).off("pointerDown", hold).off("pointerUp", release);
     };
   }, [emblaApi]);
 
@@ -197,10 +198,31 @@ export function HomeLanding({
             <Link href={"/"+shop.slug+"/mi-cita"}>Consultar mi cita <ArrowRight size={14}/></Link>
           </div>
         </div>
-        <div className="hero-pager">
-         <button type="button" aria-label="Foto anterior" onClick={scrollPrev}><ArrowLeft size={17}/></button>
-         <span aria-live="polite">0{activeSlide+1} / 03</span>
-         <button type="button" aria-label="Foto siguiente" onClick={scrollNext}><ArrowRight size={17}/></button>
+        <div className="hero-pager" role="group" aria-label="Fotos de portada">
+          {slides.map((slide, index) => {
+            const current = index === activeSlide;
+            const action = current ? (paused ? "Reanudar" : "Pausar") : "Mostrar";
+            return (
+              <button
+                key={slide.title}
+                type="button"
+                aria-current={current || undefined}
+                aria-label={action + " · " + slide.title}
+                title={action + " · " + slide.title}
+                onClick={() => {
+                  if (current) setPaused(value => !value);
+                  else emblaApi?.scrollTo(index, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+                }}
+              >
+                {current && emblaApi && (
+                  <span
+                    style={{ animationPlayState: paused || holding ? "paused" : "running" }}
+                    onAnimationEnd={() => emblaApi.scrollNext()}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       </section>
       <section id="beneficios" className="border-b border-[var(--public-border)] bg-[#121214]">
