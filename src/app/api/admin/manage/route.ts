@@ -21,6 +21,11 @@ const picture = z
 const units = z.coerce.number().int().min(0).max(1000000);
 const schema = z.discriminatedUnion("action", [
   z.object({
+    action: z.literal("automation"),
+    mode: z.enum(["manual", "auto"]),
+    reminders: z.enum(["both", "day", "soon", "off"]),
+  }),
+  z.object({
     action: z.literal("product"),
     id: id.optional(),
     name,
@@ -386,6 +391,18 @@ export async function POST(req: Request) {
               countedCash: d.countedCash,
               difference: d.countedCash.minus(methods.EFECTIVO),
             },
+          });
+          break;
+        }
+        case "automation": {
+          const options = {
+            autoConfirm: d.mode === "auto",
+            reminders: d.reminders,
+          };
+          await tx.bookingPolicy.upsert({
+            where: { barbershopId },
+            create: { barbershopId, ...options },
+            update: options,
           });
           break;
         }

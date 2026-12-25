@@ -14,13 +14,13 @@ export default async function ReservarPage({
   if (!(await publicAccess(slug))) notFound();
   const shop = await prisma.barbershop.findUnique({
     where: { slug },
-    select: { name: true, whatsapp: true },
+    select: { name: true, whatsapp: true,bookingPolicy:true },
   });
   if (!shop) notFound();
   return (
     <BookingFlow
       key={JSON.stringify([slug,query.serviceId,query.barberId])} slug={slug}
-      shopName={shop.name}
+      shopName={shop.name} autoConfirm={shop.bookingPolicy?.autoConfirm??false}
       shopWhatsapp={shop.whatsapp}
       initialServiceId={query.serviceId ?? ""}
       initialBarberId={query.barberId ?? ""}

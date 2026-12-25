@@ -41,6 +41,11 @@ try {
     throw Error(
       "La instalación de Diseño web está incompleta. Revisa prisma/studio.sql antes de continuar.",
     );
+  const [policy]=await db.$queryRaw`SELECT to_regclass('"BookingPolicy"') IS NOT NULL AS ok`;
+  if(!policy.ok){
+    execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
+    execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/automation.sql"],{stdio:"inherit",windowsHide:true});
+  }
 } finally {
   await db.$disconnect();
 }

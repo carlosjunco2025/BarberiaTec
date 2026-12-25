@@ -267,7 +267,7 @@ export function Edit({
           });
           const data = await r.json();
           if (!r.ok) return setMessage(data.error || "No se pudo guardar");
-          if (!id && action !== "shop") form.reset();
+          if (!id && action !== "shop" && action !== "automation") form.reset();
           setMessage("Guardado");
           after?.();
           router.refresh();

@@ -80,6 +80,7 @@ export async function POST(
         });
         await tx.loyaltyCard.create({ data: { customerId: customer.id } });
       }
+      const policy=await tx.bookingPolicy.findUnique({where:{barbershopId:shop.id}});
       const appt = await tx.appointment.create({
         data: {
           barbershopId: shop.id,
@@ -88,7 +89,7 @@ export async function POST(
           serviceId,
           startAt: start,
           endAt: end,
-          status: "PENDING",
+          status: policy?.autoConfirm ? "CONFIRMED":"PENDING",
           origin: "ONLINE",
           priceFinal: service.price,
           commissionAmt: 0,

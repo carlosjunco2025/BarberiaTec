@@ -26,7 +26,7 @@ export default async function AdminLayout({
         })
       : null;
   return (
-    <Notices>
+    <Notices scope={shop.id + "." + auth.session.user!.id}>
       <div className="desk">
         <Navigation
           shop={shop.name}

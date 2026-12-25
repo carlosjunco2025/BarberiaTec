@@ -62,6 +62,7 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  bookingPolicy BookingPolicy?
   site SiteEdition?
   images SiteAsset[]
   reads NoticeRead[]
@@ -389,4 +390,11 @@ model NoticeRead {
   shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@id([barbershopId, userId, event])
+}
+
+model BookingPolicy {
+  barbershopId String @id
+  shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  autoConfirm Boolean @default(false)
+  reminders String @default("both")
 }

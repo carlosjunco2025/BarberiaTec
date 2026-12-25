@@ -64,43 +64,16 @@ function formatAppointmentDate(dateString: string) {
   }).format(new Date(dateString));
 }
 
-function addToCalendar(appointment: AppointmentResult, service: Service, shopName: string) {
-  const escapeIcs = (value: string) =>
-    value.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\n/g, "\\n");
-  const toIcsDate = (value: string) =>
-    new Date(value)
-      .toISOString()
-      .replace(/[-:]/g, "")
-      .replace(/\.\d{3}/, "");
-  const content = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Barberia//Reserva//ES",
-    "BEGIN:VEVENT",
-    `UID:${appointment.id}@barberia`,
-    `DTSTAMP:${toIcsDate(new Date().toISOString())}`,
-    `DTSTART:${toIcsDate(appointment.startAt)}`,
-    `DTEND:${toIcsDate(appointment.endAt)}`,
-    `SUMMARY:${escapeIcs(`${service.name} · ${shopName}`)}`,
-    `DESCRIPTION:${escapeIcs(`Reserva en ${shopName}`)}`,
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-  const url = URL.createObjectURL(new Blob([content], { type: "text/calendar;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `cita-${appointment.id}.ics`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
+import {downloadCalendar} from "./CalendarLink";
 export function BookingFlow({
+  autoConfirm,
   slug,
   shopName,
   shopWhatsapp,
   initialServiceId,
   initialBarberId,
 }: {
+  autoConfirm:boolean;
   slug: string;
   shopName: string;
   shopWhatsapp: string | null;
@@ -345,7 +318,7 @@ export function BookingFlow({
         setMobileSummaryOpen(false);
         setResult(data as AppointmentResult);
         setStep(5);
-        toast.success("Solicitud recibida. Guarda el código de tu cita.");
+        toast.success(data.status==="CONFIRMED"?"Cita confirmada. Guarda el código de tu cita.":"Solicitud recibida. Guarda el código de tu cita.");
       } catch (error) {
         const message = error instanceof Error ? error.message : "No pudimos confirmar la reserva.";
         toast.error(message);
@@ -792,7 +765,7 @@ export function BookingFlow({
                       {selectedSlot && formatAppointmentDate(selectedSlot.start)} · S/{" "}
                       {selectedService?.price.toFixed(2)}
                       <br />
-                      Pendiente hasta que la barbería confirme.
+                      {autoConfirm?"Confirmación inmediata si el horario sigue disponible.":"Pendiente hasta que la barbería confirme."}
                     </span>
                   </div>
                   <p className="mt-4 text-sm">
@@ -811,7 +784,7 @@ export function BookingFlow({
                       <ArrowLeft size={15} /> Elegir otro horario
                     </button>
                     <button type="submit" className="public-button px-5 py-3" disabled={submitting}>
-                      {submitting ? "Enviando…" : "Solicitar cita"} <ArrowRight size={16} />
+                      {submitting ? "Enviando…" : autoConfirm?"Reservar cita":"Solicitar cita"} <ArrowRight size={16} />
                     </button>
                   </div>
                 </form>
@@ -830,9 +803,9 @@ export function BookingFlow({
                   <p className="mt-6 text-[10px] font-bold uppercase tracking-[.22em] text-[var(--public-accent)]">
                     Todo listo
                   </p>
-                  <h2 className="mt-2 font-display text-3xl sm:text-4xl">Solicitud recibida</h2>
+                  <h2 className="mt-2 font-display text-3xl sm:text-4xl">{result.status==="CONFIRMED"?"Cita confirmada":"Solicitud recibida"}</h2>
                   <p className="mt-2 text-sm text-[var(--public-muted)]">
-                    La barbería debe confirmar tu solicitud. Guarda el código para consultar su estado.
+                    {result.status==="CONFIRMED"?"Tu horario está confirmado. Guarda el código y añade la cita a tu calendario.":"La barbería debe confirmar tu solicitud. Guarda el código para consultar su estado."}
                   </p>
                   <div className="public-ticket mx-auto mt-7 max-w-lg text-left">
                     <div className="booking-code">
@@ -894,7 +867,7 @@ export function BookingFlow({
                         <p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">
                           Estado
                         </p>
-                        <p className="mt-1 text-sm">Pendiente de confirmación</p>
+                        <p className="mt-1 text-sm">{result.status==="CONFIRMED"?"Confirmada":"Pendiente de confirmación"}</p>
                       </div>
                     </div>
                   </div>
@@ -902,7 +875,7 @@ export function BookingFlow({
                     <button
                       type="button"
                       className="public-ghost-button px-4 py-2.5 text-xs"
-                      onClick={() => addToCalendar(result, selectedService, shopName)}
+                      onClick={() => downloadCalendar(result, selectedService.name, shopName)}
                     >
                       Agregar al calendario <CalendarDays size={14} />
                     </button>
@@ -1026,7 +999,7 @@ export function BookingFlow({
               )}
               <div className="mt-4 flex items-center gap-2 rounded-lg bg-[#0f0f11] p-3 text-[10px] leading-4 text-[var(--public-muted)]">
                 <ShieldCheck size={17} className="shrink-0 text-[var(--public-accent)]" />
-                La barbería confirmará tu solicitud.
+                {result?.status==="CONFIRMED"?"Cita confirmada.":result||!autoConfirm?"La barbería confirmará tu solicitud.":"Confirmación al reservar."}
               </div>
               {step > 1 && step < 5 && (
                 <button type="button" className="public-text-link mt-4 text-xs" onClick={() => setStep(1)}>

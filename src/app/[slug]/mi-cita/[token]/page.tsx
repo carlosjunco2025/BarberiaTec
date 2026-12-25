@@ -1,3 +1,4 @@
+import {CalendarLink} from "@/components/public/CalendarLink";
 export const metadata={robots:{index:false,follow:false},referrer:"no-referrer" as const};
 import { publicAccess } from "@/server/saas";
 import {
@@ -37,6 +38,7 @@ export default async function MiCitaPage({
     include: { service: true, barber: true },
   });
   if (!appointment || appointment.barbershopId !== shop.id) notFound();
+  const active=["PENDING","CONFIRMED"].includes(appointment.status)&&appointment.startAt>new Date();
   const status = appointmentStatus[appointment.status] ?? {
     label: appointment.status,
     tone: "pending",
@@ -130,6 +132,7 @@ export default async function MiCitaPage({
             </p>
           </div>
         </article>
+        {active&&<><CalendarLink appointment={{id:appointment.id,startAt:appointment.startAt.toISOString(),endAt:appointment.endAt.toISOString(),status:appointment.status}} shop={shop.name} service={appointment.service.name}/>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {whatsappNumber ? (
             <>
@@ -162,7 +165,7 @@ export default async function MiCitaPage({
               Comunícate con la barbería para gestionar cambios en tu cita.
             </p>
           )}
-        </div>
+        </div></>}
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { taskFor, hour } from "@/lib/appointment-alerts";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { limaDay, noticeKey, type Notice } from "@/lib/notices";
@@ -6,13 +7,18 @@ type Admin = NonNullable<Awaited<ReturnType<typeof requireAdmin>>>;
 async function feed(auth: Admin) {
   const { barbershopId } = auth;
   const since = new Date(Date.now() - 30 * 86400000);
-  const [appointments, products] = await Promise.all([
+  const now = new Date();
+  const [appointments, products, active, shop] = await Promise.all([
     prisma.appointment.findMany({
       where: {
         barbershopId,
+        status: { in: ["PENDING", "CONFIRMED", "CANCELLED"] },
         OR: [
           { createdAt: { gte: since } },
-          { status: "CANCELLED", updatedAt: { gte: since } },
+          {
+            status: { in: ["CONFIRMED", "CANCELLED"] },
+            updatedAt: { gte: since },
+          },
         ],
       },
       select: {
@@ -42,11 +48,48 @@ async function feed(auth: Admin) {
             lowStockAlert: true,
           },
         }),
+    prisma.appointment.findMany({
+      where: {
+        barbershopId,
+        status: { in: ["PENDING", "CONFIRMED"] },
+        startAt: { lte: new Date(now.getTime() + 24 * hour) },
+        endAt: { gt: new Date(now.getTime() - 24 * hour) },
+      },
+      select: {
+        id: true,
+        startAt: true,
+        endAt: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        customer: { select: { name: true, whatsapp: true } },
+        barber: { select: { displayName: true } },
+        service: { select: { name: true } },
+      },
+    }),
+    prisma.barbershop.findUniqueOrThrow({
+      where: { id: barbershopId },
+      select: { name: true, bookingPolicy: true },
+    }),
   ]);
   const entries: Notice[] = [];
+  for (const a of active) {
+    const task = taskFor(
+      a,
+      now,
+      shop.bookingPolicy?.reminders ?? "both",
+      shop.name,
+    );
+    if (task) entries.push(task);
+  }
   for (const a of appointments) {
-    const kind = a.status === "CANCELLED" ? "cancel" : "booking";
-    const event = kind === "cancel" ? a.updatedAt : a.createdAt;
+    const kind =
+      a.status === "CANCELLED"
+        ? "cancel"
+        : a.status === "CONFIRMED"
+          ? "confirmed"
+          : "booking";
+    const event = kind === "booking" ? a.createdAt : a.updatedAt;
     const slot = a.startAt.toLocaleString("es-PE", {
       timeZone: "America/Lima",
       day: "numeric",
@@ -58,7 +101,11 @@ async function feed(auth: Admin) {
       key: noticeKey(kind, a.id, event),
       kind,
       title:
-        (kind === "cancel" ? "Cita cancelada" : "Reserva registrada") +
+        (kind === "cancel"
+          ? "Cita cancelada"
+          : kind === "confirmed"
+            ? "Cita confirmada"
+            : "Reserva registrada") +
         " · " +
         a.customer.name,
       detail: a.service.name + " · " + slot,
