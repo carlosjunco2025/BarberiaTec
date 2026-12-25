@@ -110,6 +110,7 @@ model User {
 }
 
 model Barber {
+  goals BarberGoal[]
   id               String   @id @default(cuid())
   userId           String   @unique
   user             User     @relation(fields: [userId], references: [id])
@@ -397,4 +398,15 @@ model BookingPolicy {
   shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
   autoConfirm Boolean @default(false)
   reminders String @default("both")
+}
+
+model BarberGoal {
+  barberId String
+  barber Barber @relation(fields:[barberId],references:[id],onDelete:Cascade)
+  month String
+  services Int
+  salesCents Int
+  commissionCents Int
+  updatedAt DateTime @updatedAt
+  @@id([barberId,month])
 }

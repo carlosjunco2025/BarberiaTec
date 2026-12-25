@@ -46,6 +46,11 @@ try {
     execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
     execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/automation.sql"],{stdio:"inherit",windowsHide:true});
   }
+  const [goals]=await db.$queryRaw`SELECT to_regclass('"BarberGoal"') IS NOT NULL AS ok`;
+  if (!goals.ok) {
+    execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
+    execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/barber-goals.sql"],{stdio:"inherit",windowsHide:true});
+  }
 } finally {
   await db.$disconnect();
 }

@@ -39,6 +39,7 @@ export const config = {
     "/api/account",
     "/api/checkout",
     "/api/admin/:path*",
+    "/api/barbero/:path*",
     "/api/public/:path*",
     "/plataforma/:path*",
     "/admin/:path*",

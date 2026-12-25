@@ -28,6 +28,7 @@ const tables = [
   "siteAsset",
   "noticeRead",
   "bookingPolicy",
+  "barberGoal",
 ];
 const header = Buffer.from("BT01");
 const key = Buffer.from(process.env.BACKUP_KEY || "", "base64");
@@ -52,7 +53,8 @@ async function backup() {
       await db.$queryRaw`SELECT to_regclass('"Subscription"') IS NOT NULL AS ok`;
     const [studio] = await db.$queryRaw`SELECT to_regclass('"SiteEdition"') IS NOT NULL AS ok`;
     const [policy] = await db.$queryRaw`SELECT to_regclass('"BookingPolicy"') IS NOT NULL AS ok`;
-    const included = tables.slice(0, !info.ok ? 14 : !studio.ok ? 18 : !policy.ok ? 21 : tables.length);
+    const [goals] = await db.$queryRaw`SELECT to_regclass('"BarberGoal"') IS NOT NULL AS ok`;
+    const included = tables.slice(0, !info.ok ? 14 : !studio.ok ? 18 : !policy.ok ? 21 : !goals.ok ? 22 : tables.length);
     const rows = await db.$transaction(
       included.map((t) => db[t].findMany()),
       { isolationLevel: "RepeatableRead" },
@@ -91,7 +93,7 @@ async function restore() {
     throw Error("destination");
   const data = open(await readFile(process.argv[3]));
   if (
-    [14, 18, 21].includes(data.tables.length) &&
+    [14, 18, 21, 22].includes(data.tables.length) &&
     JSON.stringify(data.tables) === JSON.stringify(tables.slice(0, data.tables.length))
   ) {
     data.tables = tables;
