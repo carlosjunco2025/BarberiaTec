@@ -33,7 +33,7 @@
 .desk nav button {
   padding: 12px 14px;
   color: var(--low);
-  border-radius: 10px;
+  border-radius: 4px;
   font-size: 14px;
   white-space: nowrap;
 }
@@ -74,7 +74,7 @@
 .desk .box,
 .desk details,
 .desk .stat {
-  border-radius: 16px;
+  border-radius: 6px;
   border: 1px solid var(--line);
   background: #171719;
   padding: 20px;
@@ -156,7 +156,7 @@
   color: var(--cream);
   background: #0e0e10;
   border: 1px solid #38383d;
-  border-radius: 8px;
+  border-radius: 3px;
   padding: 10px;
   width: 100%;
   min-width: 0;
@@ -167,7 +167,7 @@
 .desk .outline,
 .desk .tag {
   padding: 11px 16px;
-  border-radius: 9px;
+  border-radius: 4px;
   background: #e2b766;
   color: #15120c;
   font-size: 14px;
@@ -208,7 +208,7 @@
 }
 .desk .bars i {
   background: linear-gradient(#ecc781, #9c753b);
-  border-radius: 5px;
+  border-radius: 2px;
 }
 @media (max-width: 850px) {
   .desk {
@@ -398,7 +398,7 @@
 .desk .booking {
   background: #191b21;
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: 6px;
 }
 .desk .stats .stat:first-child {
   background: linear-gradient(120deg, #3e3323, #221f1b);
@@ -412,7 +412,7 @@
 }
 .desk .shortcuts a {
   background: #20232b;
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 15px;
   font-size: 14px;
   font-weight: 600;
@@ -454,7 +454,7 @@
 .desk .agenda-tools > * {
   background: #1a1c22;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 4px;
   min-height: 44px;
   padding: 0 12px;
   color-scheme: dark;
@@ -471,7 +471,7 @@
 .desk .day-switch button {
   padding: 0 11px;
   min-height: 42px;
-  border-radius: 9px;
+  border-radius: 4px;
   color: #edc883;
 }
 .desk .find {
@@ -508,7 +508,7 @@
   padding: 5px 10px;
   background: #373a42;
   color: #e1e3e6;
-  border-radius: 30px;
+  border-radius: 2px;
   font-size: 12px;
   font-weight: 600;
   justify-self: start;
