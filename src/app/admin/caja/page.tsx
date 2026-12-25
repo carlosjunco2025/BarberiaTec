@@ -26,7 +26,12 @@ export default async function Cash({ searchParams }: Query) {
   const { income, expenses, methods } = totals(entries);
   return (
     <>
-      <h1>Caja</h1>
+      <h1>
+        Caja{" "}
+        <span className="count-chip">
+          {closed ? "Cerrada" : date === day() ? "Abierta" : "Sin cierre"}
+        </span>
+      </h1>
       <form className="fields">
         <Field title="Fecha" k="date" type="date" v={date} />
         <button className="gold">Consultar</button>
@@ -39,10 +44,25 @@ export default async function Cash({ searchParams }: Query) {
       </div>
       <div className="box">
         <h2>Saldo por medio de pago</h2>
-        <div className="actions">
+        <div className="tenders">
           {Object.entries(methods).map(([m, v]) => (
-            <span className="tag" key={m}>
-              {m} · {money(v)}
+            <span key={m}>
+              {" "}
+              <small>{m}</small>
+              <strong>{money(v)}</strong>
+              <i
+                style={{
+                  width:
+                    (Math.abs(Number(v)) * 100) /
+                      Math.max(
+                        1,
+                        ...Object.values(methods).map((n) =>
+                          Math.abs(Number(n)),
+                        ),
+                      ) +
+                    "%",
+                }}
+              />
             </span>
           ))}
         </div>
@@ -107,11 +127,13 @@ export default async function Cash({ searchParams }: Query) {
         {!entries.length && <small>Sin movimientos.</small>}
         {entries.map((e) => (
           <div className="line" key={e.id}>
-            <span>{e.concept}</span>
+            <span title={e.concept}>
+              {e.concept.replace(/ · c[a-z0-9]{24}$/, "")}
+            </span>
             <small>
               {format(e.date, "HH:mm")} · {e.method}
             </small>
-            <b>
+            <b className={e.type === "INGRESO" ? "income" : "expense"}>
               {e.type === "INGRESO" ? "+" : "−"} {money(e.amount)}
             </b>
           </div>

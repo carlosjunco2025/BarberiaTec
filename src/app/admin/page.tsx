@@ -1,3 +1,11 @@
+import { Trend } from "./trend";
+import {
+  CalendarPlus,
+  Wallet,
+  ArrowUpRight,
+  CalendarDays,
+  ChartNoAxesCombined,
+} from "lucide-react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { context, money, Stat } from "./common";
@@ -17,7 +25,7 @@ export default async function Home() {
         orderBy: { startAt: "asc" },
       }),
       prisma.cashEntry.findMany({
-        where: { barbershopId, date: { gte: today, lt: end } },
+        where: { barbershopId, date: { gte: week, lt: end } },
       }),
       prisma.customer.count({ where: { barbershopId } }),
       prisma.barber.count({ where: { barbershopId, active: true } }),
@@ -37,7 +45,7 @@ export default async function Home() {
   const open = current.filter((a) =>
     ["PENDING", "CONFIRMED"].includes(a.status),
   );
-  const { income, expenses } = totals(cash);
+  const { income, expenses } = totals(cash.filter((c) => c.date >= today));
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const counts = days.map(
     (d) =>
@@ -50,10 +58,23 @@ export default async function Home() {
   );
   return (
     <>
-      <small>
-        {format(today, "dd / MM / yyyy")} · {team} barberos activos
-      </small>
-      <h1>Resumen del día</h1>
+      <header className="page-heading">
+        <div>
+          <small>
+            {today.toLocaleDateString("es-PE", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}{" "}
+            · {team} barberos activos
+          </small>
+          <h1>Resumen del día</h1>
+        </div>
+        <Link className="gold" href="/admin/agenda#nueva">
+          <CalendarPlus size={17} /> Nueva cita
+        </Link>
+      </header>
       {owner && (!services || !team || !shifts) && (
         <section className="box">
           <h2>Prepara tu primera reserva</h2>
@@ -81,36 +102,55 @@ export default async function Home() {
       <div className="stats">
         <Stat title="Ingresos" value={money(income)} />
         <Stat title="Saldo del día" value={money(income.minus(expenses))} />
-        <Stat title="Citas sin cancelar" value={current.length} />
+        <Stat title="Por atender hoy" value={open.length} />
         <Stat title="Clientes registrados" value={clients} />
       </div>
-      <div className="split">
+      <div className="shortcuts">
+        {(
+          [
+            ["/admin/agenda", "Ver agenda", CalendarDays],
+            ["/admin/caja", "Revisar caja", Wallet],
+            ...(owner
+              ? [
+                  [
+                    "/admin/informes",
+                    "Informe mensual",
+                    ChartNoAxesCombined,
+                  ] as const,
+                ]
+              : []),
+          ] as const
+        ).map(([href, label, Icon]) => (
+          <Link key={String(href)} href={String(href)}>
+            <Icon size={18} />
+            {String(label)}
+            <ArrowUpRight size={15} />
+          </Link>
+        ))}
+      </div>
+      <div className="split summary-grid">
+        <Trend
+          days={days.map((d) => format(d, "dd/MM"))}
+          counts={counts}
+          revenue={days.map((d) =>
+            Number(
+              totals(cash.filter((c) => c.date >= d && c.date < addDays(d, 1)))
+                .income,
+            ),
+          )}
+        />
         <section className="box">
-          <h2>Servicios completados</h2>
-          <small>Últimos siete días</small>
-          <div className="bars">
-            {days.map((d, i) => (
-              <div key={i}>
-                {counts[i]}
-                <i
-                  style={{
-                    height: Math.max(
-                      3,
-                      (115 * counts[i]) / Math.max(1, ...counts),
-                    ),
-                  }}
-                />
-                <small>{format(d, "dd/MM")}</small>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="box">
-          <h2>Por atender hoy</h2>
+          <h2>
+            Agenda de hoy <span className="count-chip">{current.length}</span>
+          </h2>
+          <small>
+            {open.filter((a) => a.status === "PENDING").length} por confirmar ·{" "}
+            {open.filter((a) => a.status === "CONFIRMED").length} confirmadas
+          </small>
           {open.slice(0, 6).map((a) => (
             <div className="line" key={a.id}>
               <b>
-                {format(a.startAt, "HH:mm")} · {a.customer.name}
+                <time>{format(a.startAt, "HH:mm")}</time> {a.customer.name}
               </b>
               <small>
                 {a.service.name} · {a.barber.displayName}
@@ -118,7 +158,21 @@ export default async function Home() {
             </div>
           ))}
           {!open.length && <p className="sub">No quedan citas por atender.</p>}
-          <Link className="inline-block mt-4 gold" href="/admin/agenda">
+          {current
+            .filter((a) => a.status === "COMPLETED")
+            .slice(-5)
+            .reverse()
+            .map((a) => (
+              <div className="line" key={a.id}>
+                <span>
+                  <time>{format(a.startAt, "HH:mm")}</time> {a.customer.name}
+                </span>
+                <span className="badge COMPLETED">
+                  Cobrado · {money(a.priceFinal)}
+                </span>
+              </div>
+            ))}
+          <Link className="inline-block mt-4 outline" href="/admin/agenda">
             Abrir agenda →
           </Link>
         </section>

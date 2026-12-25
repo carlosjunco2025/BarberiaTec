@@ -1,14 +1,18 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
+  Menu,
+  X,
   CreditCard,
   Package,
   FileChartColumn,
   KeyRound,
-  Scissors,
+  Search,
+  ChevronRight,
+  Layers,
   ChartColumn,
   CalendarDays,
   Users,
@@ -22,22 +26,49 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
-const links = [
-  ["", "Resumen", ChartColumn],
-  ["agenda", "Agenda", CalendarDays],
-  ["clientes", "Clientes", Contact],
-  ["catalogo", "Catálogo", BookOpen],
-  ["inventario", "Inventario", Package],
-  ["barberos", "Barberos", Users],
-  ["horarios", "Horarios", Clock],
-  ["caja", "Caja", Wallet],
-  ["comisiones", "Comisiones", Percent],
-  ["informes", "Informes", FileChartColumn],
-  ["suscripcion", "Suscripción", CreditCard],
-  ["cuenta", "Mi cuenta", KeyRound],
-  ["configuracion", "Configuración", Settings],
+const groups = [
+  [
+    "Operación",
+    [
+      ["", "Resumen", ChartColumn],
+      ["agenda", "Agenda", CalendarDays],
+      ["clientes", "Clientes", Contact],
+    ],
+  ],
+  [
+    "Negocio",
+    [
+      ["catalogo", "Catálogo", BookOpen],
+      ["inventario", "Inventario", Package],
+      ["barberos", "Barberos", Users],
+      ["horarios", "Horarios", Clock],
+    ],
+  ],
+  [
+    "Finanzas",
+    [
+      ["caja", "Caja", Wallet],
+      ["comisiones", "Comisiones", Percent],
+      ["informes", "Informes", FileChartColumn],
+    ],
+  ],
+  [
+    "Ajustes",
+    [
+      ["suscripcion", "Suscripción", CreditCard],
+      ["cuenta", "Mi cuenta", KeyRound],
+      ["configuracion", "Configuración", Settings],
+    ],
+  ],
 ] as const;
-
+const href = (p: string) =>
+  p === "suscripcion" ? "/suscripcion" : p ? "/admin/" + p : "/admin";
+const fold = (v: string) =>
+  v
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 export function Navigation({
   shop,
   slug,
@@ -47,49 +78,153 @@ export function Navigation({
   slug: string;
   owner: boolean;
 }) {
-  const path = usePathname();
+  const [exitError, setExitError] = useState(false);
+  const path = usePathname(),
+    [expanded, setExpanded] = useState(false),
+    [term, setTerm] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const allowed = (p: string) =>
+    owner || ["", "agenda", "clientes", "caja", "cuenta"].includes(p);
+  const options = groups
+    .flatMap(
+      ([, items]) => [...items] as Array<(typeof groups)[number][1][number]>,
+    )
+    .filter(([p, title]) => allowed(p) && fold(title).includes(fold(term)));
+  function open() {
+    setTerm("");
+    dialog.current?.showModal();
+    dialog.current?.querySelector("input")?.focus();
+  }
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        open();
+      }
+      if (e.key === "Escape") setExpanded(false);
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, []);
   return (
-    <aside>
-      <div className="brand">
-        <Scissors size={24} /> {shop}
-      </div>
-      <nav>
-        {links
-          .filter(
-            ([p]) =>
-              owner || ["", "agenda", "clientes", "caja", "cuenta"].includes(p),
-          )
-          .map(([p, title, Icon]) => {
-            const href =
-              p === "suscripcion"
-                ? "/suscripcion"
-                : p
-                  ? "/admin/" + p
-                  : "/admin";
-            return (
-              <Link
-                key={p}
-                aria-current={path === href ? "page" : undefined}
-                href={href}
-              >
-                <Icon size={17} />
-                {title}
-              </Link>
-            );
-          })}
-        <Link href={"/" + slug}>
-          <ArrowUpRight size={17} />
-          Ver web
-        </Link>
-        <button onClick={() => signOut({ redirectTo: "/login" })}>
-          <LogOut size={17} />
-          Salir
+    <aside className="rail">
+      <div className="identity">
+        <span className="logo-mark" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span>
+          Barberia<b>Tec</b>
+        </span>
+        <button
+          className="nav-toggle"
+          aria-controls="admin-nav"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <X /> : <Menu />} Menú
         </button>
+      </div>
+      <div className="workspace">
+        <Layers size={17} />
+        <div>
+          <small>{owner ? "Administración" : "Recepción"}</small>
+          <strong>{shop}</strong>
+        </div>
+      </div>
+      <button className="find-section" onClick={open}>
+        <Search size={16} />
+        Buscar sección<kbd>Ctrl K</kbd>
+      </button>
+      <nav
+        id="admin-nav"
+        aria-label="Administración"
+        className={expanded ? "expanded" : ""}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("a")) setExpanded(false);
+        }}
+      >
+        {groups.map(([group, items]) => (
+          <div key={group} className="nav-set">
+            <small>{group}</small>
+            {items
+              .filter(([p]) => allowed(p))
+              .map(([p, title, Icon]) => (
+                <Link
+                  key={p}
+                  href={href(p)}
+                  aria-current={path === href(p) ? "page" : undefined}
+                >
+                  <Icon size={17} />
+                  {title}
+                  {path === href(p) && <ChevronRight size={14} />}
+                </Link>
+              ))}
+          </div>
+        ))}
+        <div className="rail-foot">
+          <Link href={"/" + slug} target="_blank" rel="noopener noreferrer">
+            <ArrowUpRight size={17} />
+            Ver web
+          </Link>
+          <button
+            onClick={async () => {
+              try {
+                await signOut({ redirect: false });
+                window.location.replace("/login");
+              } catch {
+                setExitError(true);
+              }
+            }}
+          >
+            <LogOut size={16} />
+            Salir
+          </button>
+        </div>
+        {exitError && (
+          <small role="alert">
+            No se pudo cerrar la sesión. Inténtalo de nuevo.
+          </small>
+        )}
       </nav>
+      <dialog ref={dialog} className="finder" aria-label="Ir a una sección">
+        <div>
+          <Search size={18} />
+          <input
+            type="search"
+            aria-label="Buscar sección"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder="¿A dónde quieres ir?"
+            onKeyDown={(e) => {
+              if (e.key === "Enter")
+                dialog.current?.querySelector("a")?.click();
+            }}
+          />
+          <button aria-label="Cerrar" onClick={() => dialog.current?.close()}>
+            <X size={19} />
+          </button>
+        </div>
+        {options.map(([p, title, Icon]) => (
+          <Link
+            key={p}
+            onClick={() => {
+              dialog.current?.close();
+              setExpanded(false);
+            }}
+            href={href(p)}
+          >
+            <Icon size={17} />
+            {title}
+            <ChevronRight size={15} />
+          </Link>
+        ))}
+        {!options.length && <p>Sin coincidencias. Prueba otra sección.</p>}
+      </dialog>
     </aside>
   );
 }
-
 export function Edit({
   action,
   id,
@@ -138,7 +273,10 @@ export function Edit({
       }}
     >
       {children}
-      <button className={ask ? "outline" : "gold"} disabled={busy}>
+      <button
+        className={ask && label !== "Cobrar y finalizar" ? "outline" : "gold"}
+        disabled={busy}
+      >
         {busy ? "Guardando…" : label}
       </button>
       {message && <small role="status">{message}</small>}
@@ -160,13 +298,29 @@ export function Method() {
 }
 export function AppointmentActions({
   id,
+  startAt,
+  amount,
   status,
   after,
 }: {
   id: string;
+  startAt: string;
+  amount: string;
   status: string;
   after: () => void;
 }) {
+  const [now, setNow] = useState(() => Date.now());
+  const start = Date.parse(startAt);
+  useEffect(() => {
+    if (start > now) {
+      const t = setTimeout(
+        () => setNow(Date.now()),
+        Math.min(start - now + 100, 86400000),
+      );
+      return () => clearTimeout(t);
+    }
+  }, [start, now]);
+  const future = start > now;
   if (!["PENDING", "CONFIRMED"].includes(status)) return null;
   const change = (value: string, label: string, ask?: string) => (
     <Edit action="appointment" id={id} label={label} after={after} ask={ask}>
@@ -175,15 +329,28 @@ export function AppointmentActions({
     </Edit>
   );
   return (
-    <div className="actions">
-      {status === "PENDING"
-        ? change("CONFIRMED", "Confirmar")
-        : change(
-            "COMPLETED",
-            "Cobrar y finalizar",
-            "¿Registrar el cobro y la comisión?",
-          )}
-      {change("NO_SHOW", "No asistió", "¿Marcar inasistencia?")}
+    <div className="actions booking-actions">
+      {status === "PENDING" ? (
+        change("CONFIRMED", "Confirmar")
+      ) : future ? (
+        <small>
+          Podrás cobrar desde las{" "}
+          {new Date(startAt).toLocaleTimeString("es-PE", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}{" "}
+          del {new Date(startAt).toLocaleDateString("es-PE")}.
+        </small>
+      ) : (
+        change(
+          "COMPLETED",
+          "Cobrar y finalizar",
+          "¿Cobrar " +
+            amount +
+            " y registrar la comisión? Esta acción finalizará la cita.",
+        )
+      )}
+      {!future && change("NO_SHOW", "No asistió", "¿Marcar inasistencia?")}
       {change("CANCELLED", "Cancelar", "¿Cancelar la cita y liberar la hora?")}
     </div>
   );

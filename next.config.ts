@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  ...(process.env.AUTH_URL === "http://127.0.0.1:3311"
+    ? { devIndicators: false as const }
+    : {}),
   serverExternalPackages: ["nodemailer", "mercadopago"],
   async headers() {
     return [

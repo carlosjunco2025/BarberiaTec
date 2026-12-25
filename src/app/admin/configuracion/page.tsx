@@ -9,6 +9,15 @@ export default async function Settings() {
   return (
     <>
       <h1>Configuración</h1>
+      <a
+        className="store-link"
+        href={"/" + s.slug}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span style={{ backgroundColor: s.primaryColor }} />
+        <b>{s.name}</b> Ver página pública ↗
+      </a>
       <section className="box">
         <h2>Datos de la barbería</h2>
         <Edit action="shop" label="Guardar configuración">

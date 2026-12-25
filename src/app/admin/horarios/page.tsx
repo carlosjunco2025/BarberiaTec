@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Edit } from "../controls";
-import Link from "next/link";
 
 type Barber = { id: string; displayName: string };
 type Schedule = {
@@ -32,7 +31,10 @@ export default function HorariosPage() {
     fetch("/api/admin/barbers")
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d)) setBarbers(d);
+        if (Array.isArray(d)) {
+          setBarbers(d);
+          setBarberId(d[0]?.id || "");
+        }
       });
   }, []);
   useEffect(() => {
@@ -77,15 +79,10 @@ export default function HorariosPage() {
 
   return (
     <div className="min-h-screen p-6 max-w-3xl">
-      <Link
-        href="/admin"
-        className="text-[var(--accent)] text-sm hover:underline"
-      >
-        ← Admin
-      </Link>
       <h1 className="text-2xl font-display mt-4 mb-4">Horarios por barbero</h1>
       <label className="block text-sm text-[var(--muted)] mb-1">Barbero</label>
       <select
+        aria-label="Barbero"
         value={barberId}
         onChange={(e) => {
           setMessage("");
@@ -105,11 +102,11 @@ export default function HorariosPage() {
         <>
           <div className="space-y-2 mb-6">
             {schedules.map((s) => (
-              <div
-                key={s.id}
-                className="bg-[var(--surface)] border border-[var(--border)] rounded p-3 text-sm"
-              >
-                {dayNames[s.dayOfWeek]}: {s.startTime}–{s.endTime}{" "}
+              <div key={s.id} className="shift">
+                <b>{dayNames[s.dayOfWeek]}</b>
+                <strong>
+                  {s.startTime} – {s.endTime}
+                </strong>
                 {s.breakStart
                   ? `(descanso ${s.breakStart}-${s.breakEnd})`
                   : "(sin descanso)"}

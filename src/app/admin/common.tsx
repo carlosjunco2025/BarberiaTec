@@ -1,3 +1,17 @@
+import {
+  Wallet,
+  Layers,
+  Activity,
+  Users,
+  Package,
+  AlertTriangle,
+  CalendarDays,
+  Percent,
+  Banknote,
+  ShoppingBag,
+  ArrowDownLeft,
+  ArrowUpRight,
+} from "lucide-react";
 import { requireAdmin } from "@/lib/admin";
 import { redirect } from "next/navigation";
 import { format, isMatch } from "date-fns";
@@ -16,6 +30,21 @@ export type Query = {
 export function selected(value?: string) {
   return value && isMatch(value, "yyyy-MM-dd") ? value : day();
 }
+const icons: Record<string, typeof Wallet> = {
+  Ingresos: ArrowDownLeft,
+  Egresos: ArrowUpRight,
+  "Saldo del día": Wallet,
+  Saldo: Wallet,
+  "Efectivo esperado": Banknote,
+  "Por atender hoy": CalendarDays,
+  "Clientes registrados": Users,
+  Productos: ShoppingBag,
+  Unidades: Layers,
+  "Por reponer": AlertTriangle,
+  "Valor de venta": Package,
+  "Comisiones generadas": Percent,
+  "Ventas de servicios": Banknote,
+};
 export function Stat({
   title,
   value,
@@ -23,9 +52,15 @@ export function Stat({
   title: string;
   value: React.ReactNode;
 }) {
+  const Icon = icons[title] ?? Activity;
   return (
     <div className="stat">
-      <small>{title}</small>
+      <small>
+        <span className="stat-icon">
+          <Icon size={17} aria-hidden="true" />
+        </span>
+        {title}
+      </small>
       <strong>{value}</strong>
     </div>
   );

@@ -48,7 +48,12 @@ export default async function Team() {
   });
   return (
     <>
-      <h1>Barberos</h1>
+      <h1>
+        Barberos{" "}
+        <span className="count-chip">
+          {team.filter((b) => b.active).length} activos
+        </span>
+      </h1>
       <details>
         <summary>Nuevo barbero</summary>
         <Person />
@@ -60,11 +65,21 @@ export default async function Team() {
       {team.map((b) => (
         <details key={b.id}>
           <summary>
+            <span aria-hidden="true" className="initial">
+              {b.displayName
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((n) => n[0])
+                .join("")}
+            </span>
             <b>{b.displayName}</b>
             <small>
-              {b.specialty} · {b.commissionPercent}%
+              {b.specialty} · Comisión del {b.commissionPercent}%
             </small>
-            <span className="tag">{b.active ? "Disponible" : "Inactivo"}</span>
+            <span className={b.active ? "badge COMPLETED" : "badge"}>
+              {b.active ? "Disponible" : "Inactivo"}
+            </span>
           </summary>
           <Person item={b} />
         </details>

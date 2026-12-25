@@ -39,7 +39,9 @@ export default async function Customers({ searchParams }: Query) {
   });
   return (
     <>
-      <h1>Clientes</h1>
+      <h1>
+        Clientes <span className="count-chip">{customers.length}</span>
+      </h1>
       <form className="fields">
         <Field k="q" title="Buscar por nombre o WhatsApp" v={q} optional />
         <button className="gold">Buscar</button>
@@ -54,6 +56,14 @@ export default async function Customers({ searchParams }: Query) {
         return (
           <details key={c.id}>
             <summary>
+              <span aria-hidden="true" className="initial">
+                {c.name
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((n) => n[0])
+                  .join("")}
+              </span>
               <b>{c.name}</b>
               <small>
                 {c.whatsapp} · {paid.length} visitas ·{" "}
@@ -67,7 +77,18 @@ export default async function Customers({ searchParams }: Query) {
                 {format(a.startAt, "dd/MM/yy HH:mm")} · {a.service.name} ·{" "}
                 {a.barber.displayName}
                 <small>
-                  {a.status} · {money(a.priceFinal)}
+                  <span className={"badge " + a.status}>
+                    {
+                      {
+                        PENDING: "Pendiente",
+                        CONFIRMED: "Confirmada",
+                        COMPLETED: "Cobrada",
+                        CANCELLED: "Cancelada",
+                        NO_SHOW: "No asistió",
+                      }[a.status]
+                    }
+                  </span>{" "}
+                  · {money(a.priceFinal)}
                 </small>
               </div>
             ))}

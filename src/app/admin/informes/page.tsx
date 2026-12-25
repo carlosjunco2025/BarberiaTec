@@ -26,17 +26,26 @@ export default async function Reports({ searchParams }: Query) {
         existencias corresponden al momento de la consulta.
       </p>
       {data.sheets.map((s) => (
-        <section className="box" key={s.title}>
+        <section
+          className="box"
+          key={s.title}
+          tabIndex={0}
+          aria-label={s.title}
+        >
           <h2>{s.title}</h2>
-          <table>
+          <table aria-label={s.title}>
             <tbody>
               {s.rows.map((row, i) => (
                 <tr key={i}>
                   {row.map((v, j) => (
                     <td key={j}>
-                      {typeof v === "number" && !Number.isInteger(v)
-                        ? v.toFixed(2)
-                        : v}
+                      {typeof v === "number" &&
+                      s.title === "Resumen" &&
+                      row[0] !== "Servicios completados"
+                        ? "S/ " + v.toFixed(2)
+                        : typeof v === "number" && !Number.isInteger(v)
+                          ? v.toFixed(2)
+                          : v}
                     </td>
                   ))}
                 </tr>

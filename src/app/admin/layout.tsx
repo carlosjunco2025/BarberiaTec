@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { Navigation } from "./controls";
 import "./panel.css";
+import "./studio.css";
 
 export default async function AdminLayout({
   children,
@@ -30,22 +31,18 @@ export default async function AdminLayout({
         slug={shop.slug}
         owner={auth.role !== "RECEPTION"}
       />
-      <main>
+      <main id="panel-main">
         {sub &&
           (sub.trial ||
             sub.cancelAtEnd ||
             sub.endsAt <= addDays(new Date(), 5)) && (
-            <Link
-              className="block mb-5 rounded-lg border border-[var(--border)] px-4 py-3 text-sm text-[var(--accent)]"
-              href="/suscripcion"
-            >
+            <Link className="plan-note studio-plan" href="/suscripcion">
               {sub.cancelAtEnd
                 ? "Baja programada"
                 : sub.trial
                   ? "Prueba gratuita"
                   : "Próxima renovación"}{" "}
-              · {sub.endsAt.toLocaleDateString("es-PE")} · Gestionar suscripción
-              →
+              · {sub.endsAt.toLocaleDateString("es-PE")} · Ver plan ↗
             </Link>
           )}
         {children}

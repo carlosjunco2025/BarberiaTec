@@ -68,8 +68,8 @@ export default async function Inventory() {
         />
       </div>
       {low.length > 0 && (
-        <p className="sub mb-4">
-          Reponer · {low.map((p) => p.name).join(", ")}
+        <p className="stock-warning">
+          <strong>Stock bajo</strong> {low.map((p) => p.name).join(", ")}
         </p>
       )}
       <details>
@@ -80,14 +80,18 @@ export default async function Inventory() {
         Cada venta descuenta unidades y registra el ingreso en caja. Los pedidos
         por WhatsApp se registran aquí al cobrarlos.
       </p>
-      {rows.map((p) => (
+      {[...low, ...rows.filter((p) => p.stock > p.lowStockAlert)].map((p) => (
         <details key={p.id + p.updatedAt.toISOString()}>
           <summary>
             <b>{p.name}</b>
             <small>
               {money(p.price)} · {p.visible ? "Publicado" : "Oculto"}
             </small>
-            <span className="tag">
+            <span
+              className={
+                p.stock <= p.lowStockAlert ? "badge PENDING" : "badge COMPLETED"
+              }
+            >
               {p.stock} uds. {p.stock <= p.lowStockAlert ? "· Reponer" : ""}
             </span>
           </summary>

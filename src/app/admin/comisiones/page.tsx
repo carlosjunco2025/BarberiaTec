@@ -17,7 +17,7 @@ export default async function Commissions({ searchParams }: Query) {
           startAt: { gte: start, lt: addMonths(start, 1) },
         },
         orderBy: { startAt: "desc" },
-        include: { service: true },
+        include: { service: true, customer: { select: { name: true } } },
       },
     },
   });
@@ -46,21 +46,33 @@ export default async function Commissions({ searchParams }: Query) {
         Se conserva la comisión calculada al cobrar. El informe no realiza
         pagos.
       </p>
+      <p className="sub mb-4">
+        Abre cada perfil para ver los servicios y la comisión de cada cita.
+      </p>
       {rows.map((b) => (
         <details key={b.id}>
           <summary>
+            <span aria-hidden="true" className="initial">
+              {b.displayName
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((n) => n[0])
+                .join("")}
+            </span>
             <b>{b.displayName}</b>
             <small>
               {b.appointments.length} servicios · Ventas{" "}
               {money(sum(b.appointments, "priceFinal"))}
             </small>
-            <span className="tag">
+            <span className="badge COMPLETED">
               {money(sum(b.appointments, "commissionAmt"))}
             </span>
           </summary>
           {b.appointments.map((a) => (
             <div className="line" key={a.id}>
-              {format(a.startAt, "dd/MM HH:mm")} · {a.service.name}
+              {format(a.startAt, "dd/MM HH:mm")} · {a.customer.name} ·{" "}
+              {a.service.name}
               <small>
                 {money(a.priceFinal)} · Comisión {money(a.commissionAmt)}
               </small>

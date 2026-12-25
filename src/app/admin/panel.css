@@ -318,3 +318,339 @@
 .desk .btFields input {
   max-width: 100%;
 }
+.desk {
+  --line: #ffffff1c;
+  --low: #b9bbc1;
+  background: #101115;
+  color: #f5f4ee;
+  font-variant-numeric: tabular-nums;
+}
+.desk aside {
+  background: #15161b;
+  padding-top: 22px;
+}
+.desk .brand {
+  font: 600 17px/1.3 system-ui;
+  padding-bottom: 20px;
+}
+.desk .brand svg {
+  flex: none;
+}
+.desk .nav-toggle {
+  display: none;
+}
+.desk
+  nav
+  a:is(
+    [data-section="caja"],
+    [data-section="suscripcion"],
+    [data-section="catalogo"]
+  ) {
+  margin-top: 10px;
+  box-shadow: 0 -8px 0 -7px var(--line);
+}
+.desk nav [aria-current] {
+  box-shadow: inset 3px 0 #efc678 !important;
+  background: #e6b8641c;
+  color: #ffda94;
+  font-weight: 600;
+}
+.desk main {
+  padding: clamp(16px, 3vw, 44px);
+}
+.desk .plan-note {
+  display: block;
+  color: #d7c7a6;
+  font-size: 13px;
+  text-align: right;
+  margin-bottom: 18px;
+}
+.desk .page-heading,
+.desk .shortcuts a,
+.desk .page-heading .gold,
+.desk .agenda-tools,
+.desk .day-switch,
+.desk .find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.desk .page-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 23px;
+}
+.desk .page-heading small {
+  display: block;
+}
+.desk .page-heading small::first-letter {
+  text-transform: uppercase;
+}
+.desk .page-heading h1 {
+  margin: 4px 0 0;
+  font-size: clamp(30px, 3.3vw, 44px);
+  letter-spacing: -0.04em;
+  font-weight: 650;
+}
+.desk .stat,
+.desk .box,
+.desk details,
+.desk .booking {
+  background: #191b21;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.desk .stats .stat:first-child {
+  background: linear-gradient(120deg, #3e3323, #221f1b);
+  border-color: #e8bd7045;
+}
+.desk .shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 12px;
+  margin: 5px 0 22px;
+}
+.desk .shortcuts a {
+  background: #20232b;
+  border-radius: 12px;
+  padding: 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.desk .shortcuts svg {
+  color: #edc883;
+}
+.desk .shortcuts svg:last-child {
+  margin-left: auto;
+}
+.desk .shortcuts a:hover,
+.desk .day-switch button:hover {
+  background: #31343d;
+}
+.desk .gold:hover {
+  background: #f6ce86;
+}
+.desk .bars {
+  gap: clamp(3px, 1vw, 16px);
+  margin-top: 30px;
+}
+.desk .bars i {
+  background: linear-gradient(#8ad7c6, #407a75);
+  max-width: 46px;
+  width: 90%;
+  justify-self: center;
+}
+.desk .bars div {
+  min-width: 0;
+}
+.desk .bars small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.desk .agenda-tools {
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.desk .agenda-tools > * {
+  background: #1a1c22;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  color-scheme: dark;
+  font-size: 14px;
+  min-width: 0;
+}
+.desk .day-switch {
+  padding: 0;
+  gap: 2px;
+}
+.desk .day-switch input {
+  min-width: 0;
+}
+.desk .day-switch button {
+  padding: 0 11px;
+  min-height: 42px;
+  border-radius: 9px;
+  color: #edc883;
+}
+.desk .find {
+  flex: 1 1 210px;
+}
+.desk .find input {
+  width: 100%;
+  min-width: 0;
+}
+.desk .booking {
+  padding: 18px 20px;
+  margin-bottom: 10px;
+}
+.desk .booking-info {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 70px minmax(0, 1fr) auto 98px;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.desk .booking-info time {
+  font-size: 19px;
+  font-weight: 650;
+  color: #f2ce89;
+}
+.desk .booking-info small {
+  display: block;
+  margin-top: 3px;
+}
+.desk .booking-info b {
+  text-align: right;
+}
+.desk .badge {
+  padding: 5px 10px;
+  background: #373a42;
+  color: #e1e3e6;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  justify-self: start;
+}
+.desk .badge.COMPLETED {
+  background: #183b34;
+  color: #92e6c8;
+}
+.desk .badge.PENDING {
+  background: #47361d;
+  color: #ffda92;
+}
+.desk .badge.CONFIRMED {
+  background: #223956;
+  color: #a8d4ff;
+}
+.desk .booking-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.desk .booking-actions .fields {
+  flex: 0 1 auto;
+  align-items: end;
+}
+.desk .booking-actions label {
+  flex-basis: 105px;
+}
+.desk .booking-actions .fields:has([name="method"]) {
+  margin-right: auto;
+}
+.desk .booking-actions .outline {
+  border-color: transparent;
+  color: #c4c5cb;
+}
+.desk .booking-actions .outline:hover {
+  border-color: #faad98;
+  color: #faad98;
+}
+.desk #nueva {
+  scroll-margin-top: 14px;
+  color-scheme: dark;
+}
+.desk #nueva select,
+.desk #nueva input {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+.desk :focus-visible {
+  outline: 2px solid #f1c36c;
+  outline-offset: 3px;
+}
+@media (max-width: 850px) {
+  .desk .nav-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font: 500 14px system-ui;
+    color: #fff;
+    padding: 9px;
+  }
+  .desk .brand {
+    padding: 0;
+  }
+  .desk aside {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .desk nav {
+    display: none;
+  }
+  .desk nav.expanded {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 10px;
+    gap: 3px;
+  }
+  .desk nav a[data-section] {
+    margin-top: 0 !important;
+    white-space: normal;
+    gap: 6px;
+    padding: 9px 5px;
+    font-size: 13px;
+  }
+  .desk .plan-note {
+    text-align: left;
+    font-size: 12px;
+  }
+  .desk .stat strong {
+    font-size: 20px;
+  }
+  .desk .shortcuts {
+    gap: 7px;
+  }
+  .desk .shortcuts a {
+    padding: 11px;
+  }
+}
+@media (max-width: 620px) {
+  .desk .page-heading {
+    gap: 14px;
+  }
+  .desk .page-heading .gold {
+    padding: 10px 12px;
+  }
+  .desk .booking {
+    padding: 14px;
+  }
+  .desk .booking-info {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 9px;
+  }
+  .desk .booking-info b {
+    text-align: left;
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 13px;
+  }
+  .desk .booking-info .badge {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .desk .agenda-tools > * {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .desk .day-switch {
+    justify-content: space-between;
+  }
+  .desk .booking-actions .fields:has([name="method"]) {
+    width: 100%;
+  }
+  .desk .booking-actions .gold {
+    padding: 12px;
+  }
+  .desk .bars small {
+    font-size: 10px;
+  }
+}
+@media print {
+  .desk .plan-note {
+    display: none;
+  }
+}

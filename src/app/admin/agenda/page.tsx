@@ -1,8 +1,15 @@
 "use client";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { AppointmentActions } from "../controls";
-import { format } from "date-fns";
-import Link from "next/link";
+import { ChevronLeft, ChevronRight, CalendarPlus, Search } from "lucide-react";
+import { addDays, format } from "date-fns";
+const labels: Record<string, string> = {
+  PENDING: "Pendiente",
+  CONFIRMED: "Confirmada",
+  COMPLETED: "Cobrada",
+  CANCELLED: "Cancelada",
+  NO_SHOW: "No asistió",
+};
 
 type Appt = {
   id: string;
@@ -18,6 +25,10 @@ type Service = { id: string; name: string };
 
 export default function AgendaPage() {
   const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [filter, setFilter] = useState("");
+  const [query, setQuery] = useState("");
+  const [loaded, setLoaded] = useState("");
+  const [failed, setFailed] = useState("");
   const [appts, setAppts] = useState<Appt[]>([]);
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -36,13 +47,20 @@ export default function AgendaPage() {
     const controller = new AbortController();
     pending.current = controller;
     fetch(`/api/admin/appointments?date=${date}`, { signal: controller.signal })
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
       .then((d) => {
-        if (!controller.signal.aborted) setAppts(Array.isArray(d) ? d : []);
+        if (!controller.signal.aborted) {
+          if (!Array.isArray(d)) throw Error();
+          setAppts(d);
+          setLoaded(date);
+          setFailed("");
+        }
       })
       .catch(() => {
-        if (!controller.signal.aborted)
-          setMsg("No se pudo actualizar la agenda");
+        if (!controller.signal.aborted) setFailed(date);
       });
   }, [date]);
   useEffect(() => {
@@ -96,101 +114,170 @@ export default function AgendaPage() {
       customerWhatsapp: "",
     });
     const bookedDate = form.startAt.slice(0, 10);
+    setQuery("");
+    setFilter("");
     if (date === bookedDate) load();
     else setDate(bookedDate);
   }
 
+  const visible = appts.filter(
+    (a) =>
+      (!filter || a.status === filter) &&
+      [a.customer.name, a.barber.displayName, a.service.name]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const shift = (days: number) =>
+    setDate(format(addDays(new Date(date + "T12:00:00"), days), "yyyy-MM-dd"));
   return (
-    <div className="min-h-screen p-6 max-w-4xl">
-      <Link
-        href="/admin"
-        className="text-[var(--accent)] text-sm hover:underline"
-      >
-        ← Admin
-      </Link>
-      <h1 className="text-2xl font-display mt-4 mb-4">Agenda</h1>
-      <div className="mb-4">
-        <label className="text-sm text-[var(--muted)]">Fecha</label>
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="ml-2 p-2 rounded bg-[var(--surface)] border border-[var(--border)]"
-        />
+    <div className="agenda-wrap">
+      <header className="page-heading">
+        <div>
+          <small>Reservas y cobros</small>
+          <h1>Agenda</h1>
+        </div>
+        <a className="gold" href="#nueva">
+          <CalendarPlus size={17} />
+          Nueva cita
+        </a>
+      </header>
+      <div className="agenda-tools">
+        <div className="day-switch">
+          <button onClick={() => shift(-1)} aria-label="Día anterior">
+            <ChevronLeft size={19} />
+          </button>
+          <input
+            aria-label="Fecha"
+            type="date"
+            value={date}
+            onChange={(e) => {
+              if (e.target.value) setDate(e.target.value);
+            }}
+          />
+          <button onClick={() => shift(1)} aria-label="Día siguiente">
+            <ChevronRight size={19} />
+          </button>
+          <button onClick={() => setDate(format(new Date(), "yyyy-MM-dd"))}>
+            Hoy
+          </button>
+        </div>
+        <label className="find">
+          <Search size={17} />
+          <input
+            aria-label="Buscar en la agenda"
+            placeholder="Cliente, servicio o barbero"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <select
+          aria-label="Filtrar por estado"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="">Todos los estados</option>
+          {Object.entries(labels).map(([key, text]) => (
+            <option key={key} value={key}>
+              {text}
+            </option>
+          ))}
+        </select>
       </div>
-      <div className="space-y-2 mb-8">
-        {appts.map((a) => (
-          <div
-            key={a.id}
-            className="bg-[var(--surface)] border border-[var(--border)] rounded-lg p-3 flex justify-between items-center"
-          >
-            <div>
-              <p className="font-medium">
-                {a.customer.name} — {a.service.name}
+      {failed === date ? (
+        <p role="alert">
+          No se pudo cargar la agenda.{" "}
+          <button className="outline" onClick={load}>
+            Reintentar
+          </button>
+        </p>
+      ) : loaded !== date ? (
+        <p role="status">Cargando citas…</p>
+      ) : (
+        <>
+          <p className="sub mb-3" aria-live="polite">
+            {visible.length} de {appts.length} citas ·{" "}
+            {new Date(date + "T12:00:00").toLocaleDateString("es-PE", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+          </p>
+          <div className="mb-6">
+            {visible.map((a) => (
+              <article className="booking" data-status={a.status} key={a.id}>
+                <div className="booking-info" data-state={a.status}>
+                  <time dateTime={a.startAt}>
+                    {format(new Date(a.startAt), "HH:mm")}
+                  </time>
+                  <div>
+                    <strong>{a.customer.name}</strong>
+                    <small>
+                      {a.service.name} · {a.barber.displayName}
+                    </small>
+                  </div>
+                  <span className={"badge " + a.status}>
+                    {labels[a.status]}
+                  </span>
+                  <b>S/ {Number(a.priceFinal).toFixed(2)}</b>
+                </div>
+                {["PENDING", "CONFIRMED"].includes(a.status) &&
+                  !a.customer.whatsapp.startsWith("000") &&
+                  a.customer.whatsapp.replace(/\D/g, "").length >= 7 && (
+                    <a
+                      className="inline-block mt-2 text-sm underline text-[var(--accent)]"
+                      target="_blank"
+                      rel="noreferrer"
+                      href={
+                        "https://wa.me/" +
+                        a.customer.whatsapp
+                          .replace(/\D/g, "")
+                          .replace(/^(9[0-9]{8})$/, "51$1") +
+                        "?text=" +
+                        encodeURIComponent(
+                          "Hola, " +
+                            a.customer.name +
+                            ". Te escribimos por tu cita de " +
+                            a.service.name +
+                            " del " +
+                            format(
+                              new Date(a.startAt),
+                              "dd/MM/yyyy 'a las' HH:mm",
+                            ) +
+                            " con " +
+                            a.barber.displayName +
+                            ". ¿Nos confirmas tu asistencia?",
+                        )
+                      }
+                    >
+                      Preparar recordatorio en WhatsApp ↗
+                    </a>
+                  )}
+                <AppointmentActions
+                  key={a.status}
+                  id={a.id}
+                  status={a.status}
+                  startAt={a.startAt}
+                  amount={"S/ " + Number(a.priceFinal).toFixed(2)}
+                  after={load}
+                />
+              </article>
+            ))}
+            {!visible.length && (
+              <p className="box">
+                {appts.length
+                  ? "No hay coincidencias. Cambia los filtros."
+                  : "Sin citas para este día."}
               </p>
-              <p className="text-[var(--muted)] text-sm">
-                {a.barber.displayName} •{" "}
-                {new Date(a.startAt).toLocaleTimeString("es-PE", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}{" "}
-                •{" "}
-                {
-                  (
-                    {
-                      PENDING: "Pendiente",
-                      CONFIRMED: "Confirmada",
-                      COMPLETED: "Finalizada",
-                      CANCELLED: "Cancelada",
-                      NO_SHOW: "No asistió",
-                    } as Record<string, string>
-                  )[a.status]
-                }{" "}
-                · S/ {Number(a.priceFinal).toFixed(2)}
-              </p>
-              {["PENDING", "CONFIRMED"].includes(a.status) &&
-                a.customer.whatsapp.replace(/\D/g, "").length >= 7 && (
-                  <a
-                    className="inline-block mt-2 text-sm underline text-[var(--accent)]"
-                    target="_blank"
-                    rel="noreferrer"
-                    href={
-                      "https://wa.me/" +
-                      a.customer.whatsapp
-                        .replace(/\D/g, "")
-                        .replace(/^(9[0-9]{8})$/, "51$1") +
-                      "?text=" +
-                      encodeURIComponent(
-                        "Hola, " +
-                          a.customer.name +
-                          ". Te escribimos por tu cita de " +
-                          a.service.name +
-                          " del " +
-                          format(
-                            new Date(a.startAt),
-                            "dd/MM/yyyy 'a las' HH:mm",
-                          ) +
-                          " con " +
-                          a.barber.displayName +
-                          ". ¿Nos confirmas tu asistencia?",
-                      )
-                    }
-                  >
-                    Preparar recordatorio en WhatsApp ↗
-                  </a>
-                )}
-              <AppointmentActions id={a.id} status={a.status} after={load} />
-            </div>
+            )}
           </div>
-        ))}
-        {appts.length === 0 && (
-          <p className="text-[var(--muted)]">Sin citas para esta fecha.</p>
-        )}
-      </div>
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-        <h2 className="font-semibold">Crear cita manual</h2>
+        </>
+      )}
+      <div id="nueva" className="box space-y-3">
+        <h2>Nueva cita</h2>
         {msg && <p className="text-sm text-[var(--accent)]">{msg}</p>}
         <select
+          aria-label="Barbero"
           value={form.barberId}
           onChange={(e) => setForm({ ...form, barberId: e.target.value })}
           className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
@@ -203,6 +290,7 @@ export default function AgendaPage() {
           ))}
         </select>
         <select
+          aria-label="Servicio"
           value={form.serviceId}
           onChange={(e) => setForm({ ...form, serviceId: e.target.value })}
           className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
@@ -215,18 +303,21 @@ export default function AgendaPage() {
           ))}
         </select>
         <input
+          aria-label="Fecha y hora de la cita"
           type="datetime-local"
           value={form.startAt}
           onChange={(e) => setForm({ ...form, startAt: e.target.value })}
           className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
         />
         <input
-          placeholder="Nombre cliente"
+          aria-label="Nombre del cliente"
+          placeholder="Nombre del cliente"
           value={form.customerName}
           onChange={(e) => setForm({ ...form, customerName: e.target.value })}
           className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
         />
         <input
+          aria-label="WhatsApp"
           placeholder="WhatsApp"
           value={form.customerWhatsapp}
           onChange={(e) =>

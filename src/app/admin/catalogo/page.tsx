@@ -51,11 +51,13 @@ export default async function Catalog() {
   });
   return (
     <>
-      <h1>Catálogo</h1>
-      <section className="box">
-        <h2>Nuevo servicio</h2>
+      <h1>
+        Catálogo <span className="count-chip">{services.length} servicios</span>
+      </h1>
+      <details>
+        <summary>Nuevo servicio</summary>
         <ServiceForm />
-      </section>
+      </details>
       {services.map((s) => (
         <details key={s.id}>
           <summary>
@@ -64,7 +66,9 @@ export default async function Catalog() {
               {categoryLabels[s.category]} · {s.durationMin} min ·{" "}
               {money(s.price)}
             </small>
-            <span className="tag">{s.visible ? "Visible" : "Oculto"}</span>
+            <span className={s.visible ? "badge COMPLETED" : "badge"}>
+              {s.visible ? "Visible" : "Oculto"}
+            </span>
           </summary>
           <ServiceForm item={s} />
           <Edit
