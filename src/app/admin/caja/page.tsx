@@ -1,3 +1,5 @@
+import { loopback } from "@/server/guard";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import {
   context,
@@ -32,6 +34,11 @@ export default async function Cash({ searchParams }: Query) {
           {closed ? "Cerrada" : date === day() ? "Abierta" : "Sin cierre"}
         </span>
       </h1>
+      {owner && loopback() && (
+        <Link className="gold" href="/admin/pagos-prueba">
+          Probar pagos con Yape ↗
+        </Link>
+      )}
       <form className="fields">
         <Field title="Fecha" k="date" type="date" v={date} />
         <button className="gold">Consultar</button>

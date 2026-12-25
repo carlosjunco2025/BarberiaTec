@@ -1,3 +1,4 @@
+import { loopback } from "@/server/guard";
 import { Credit } from "@/components/platform/Credit";
 import { Navigation } from "../admin/controls";
 import "../admin/panel.css";
@@ -78,6 +79,11 @@ export default async function Subscription() {
           {accessible(s) && (
             <Link className="return-panel" href="/admin">
               ← Volver al panel
+            </Link>
+          )}
+          {accessible(s) && loopback() && (
+            <Link className="btSoft" href="/admin/pagos-prueba">
+              Probar pagos con Yape ↗
             </Link>
           )}
           <section className="btCard">
