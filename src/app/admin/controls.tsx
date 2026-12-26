@@ -312,6 +312,9 @@ export function Method() {
   );
 }
 export function AppointmentActions({
+  stage,
+  serviceId,
+  title,
   id,
   startAt,
   gross,
@@ -319,6 +322,9 @@ export function AppointmentActions({
   status,
   after,
 }: {
+  stage: string;
+  serviceId: string;
+  title: string;
   id: string;
   startAt: string;
   gross: number;
@@ -359,75 +365,289 @@ export function AppointmentActions({
           del {new Date(startAt).toLocaleDateString("es-PE")}.
         </small>
       ) : (
-        <Payment id={id} gross={gross} club={club} after={after} />
+        <Payment
+          serviceId={serviceId}
+          title={title}
+          id={id}
+          gross={gross}
+          club={club}
+          after={after}
+        />
       )}
-      {!future && change("NO_SHOW", "No asistió", "¿Marcar inasistencia?")}
-      {change("CANCELLED", "Cancelar", "¿Cancelar la cita y liberar la hora?")}
+      {!stage &&
+        !future &&
+        change("NO_SHOW", "No asistió", "¿Marcar inasistencia?")}
+      {stage !== "Pendiente de cobro" &&
+        change("CANCELLED", "Cancelar", "¿Cancelar la cita y liberar la hora?")}
     </div>
   );
 }
 
+type Item = {
+  id: string;
+  name: string;
+  kind: "service" | "product";
+  unit: number;
+  stock: number;
+  quantity: number;
+};
 export function Payment({
+  serviceId,
+  title,
   id,
   gross,
   club,
   after,
 }: {
+  serviceId: string;
+  title: string;
   id: string;
   gross: number;
   club: Checkout;
   after: () => void;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [list, setList] = useState<Item[]>([]);
+  const [info, setInfo] = useState("");
+  const [method, setMethod] = useState("EFECTIVO");
+  const [second, setSecond] = useState("");
+  const [part, setPart] = useState("");
+  const methods = ["EFECTIVO", "YAPE", "PLIN", "TARJETA"];
   const [selected, choose] = useState("");
   const offer = club.options.find((o) => o.id === selected);
   const { net, discount, earned, spent } = quote(gross, club.rate, offer);
+  const total = net + items.reduce((sum, i) => sum + i.unit * i.quantity, 0);
+  const partial = second ? Math.round(Number(part) * 100) : 0;
   return (
-    <Edit
-      action="appointment"
-      id={id}
-      label="Cobrar y finalizar"
-      after={after}
-      ask={
-        "¿Cobrar " +
-        price(net) +
-        (offer
-          ? " con " +
-            offer.code +
-            (spent ? " y descontar " + spent + " puntos" : "")
-          : "") +
-        "? Se registrará la comisión y finalizará la cita." +
-        (spent ? " Confirma que el titular autorizó el canje." : "")
-      }
-    >
-      <input type="hidden" name="status" value="COMPLETED" />
-      <input type="hidden" name="expectedBalance" value={club.balance} />
-      <Method />
-      <label>
-        Beneficio · {club.balance} pts
-        <select
-          name="promotionId"
-          value={offer?.id ?? ""}
-          onChange={(e) => choose(e.target.value)}
+    <>
+      <button
+        className="gold"
+        onClick={async () => {
+          dialog.current?.showModal();
+          setInfo("Cargando catálogo…");
+          setList([]);
+          setItems([]);
+          setSecond("");
+          setPart("");
+          choose("");
+          try {
+            const r = await fetch("/api/admin/ticket");
+            if (!r.ok) throw Error();
+            const data: Item[] = await r.json();
+            setList(
+              data.filter((i) => i.kind === "product" || i.id !== serviceId),
+            );
+            setInfo("");
+          } catch {
+            setInfo(
+              "Catálogo no disponible. Cierra y vuelve a intentar para añadir artículos.",
+            );
+          }
+        }}
+      >
+        Abrir ticket
+      </button>
+      <dialog className="btTicket" ref={dialog} aria-label="Punto de venta">
+        <header>
+          <div>
+            <small>PUNTO DE VENTA</small>
+            <h2>{title}</h2>
+          </div>
+          <button
+            type="button"
+            aria-label="Cerrar ticket"
+            onClick={() => dialog.current?.close()}
+          >
+            ×
+          </button>
+        </header>
+        <Edit
+          action="appointment"
+          id={id}
+          label="Cobrar y finalizar"
+          after={after}
+          ask={
+            "¿Cobrar " +
+            price(total) +
+            (offer
+              ? " con " +
+                offer.code +
+                (spent ? " y descontar " + spent + " puntos" : "")
+              : "") +
+            "? Se registrará la comisión y finalizará la cita." +
+            (spent ? " Confirma que el titular autorizó el canje." : "")
+          }
         >
-          <option value="">Sin descuento</option>
-          {club.options.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.code} · {o.name} · −{o.percent}%
-              {o.points ? " · " + o.points + " pts" : ""}
-            </option>
+          <input type="hidden" name="status" value="COMPLETED" />
+          <input type="hidden" name="expectedBalance" value={club.balance} />
+          <div className="posLine">
+            <span>Servicio reservado</span>
+            <b>{price(gross)}</b>
+          </div>
+          {items.map((i, k) => (
+            <div className="posLine" key={i.kind + i.id}>
+              <span>
+                {i.name}
+                <small>{price(i.unit)} / ud.</small>
+              </span>
+              <button
+                type="button"
+                aria-label={"Quitar " + i.name}
+                onClick={() =>
+                  setItems(
+                    items.flatMap((a, j) =>
+                      j !== k
+                        ? [a]
+                        : a.quantity === 1
+                          ? []
+                          : [{ ...a, quantity: a.quantity - 1 }],
+                    ),
+                  )
+                }
+              >
+                −
+              </button>
+              {i.quantity}
+              <button
+                type="button"
+                disabled={i.quantity >= Math.min(999, i.stock)}
+                aria-label={"Añadir " + i.name}
+                onClick={() =>
+                  setItems(
+                    items.map((a, j) =>
+                      j === k ? { ...a, quantity: a.quantity + 1 } : a,
+                    ),
+                  )
+                }
+              >
+                +
+              </button>
+              <b>{price(i.quantity * i.unit)}</b>
+            </div>
           ))}
-        </select>
-      </label>
-      <input type="hidden" name="expected" value={net} />
-      <input type="hidden" name="expectedRate" value={club.rate} />
-      <div className="club-price">
-        <strong>Total {price(net)}</strong>
-        <small>
-          {discount ? "Ahorro " + price(discount) + " · " : ""}+{earned} pts
-          {spent ? " · −" + spent + " pts" : ""} · Saldo{" "}
-          {club.balance + earned - spent} pts
-        </small>
-      </div>
-    </Edit>
+          {info ? (
+            <small role="status">{info}</small>
+          ) : (
+            <label>
+              Añadir al ticket
+              <select
+                value=""
+                onChange={(e) => {
+                  if (e.target.value)
+                    setItems([
+                      ...items,
+                      { ...list[Number(e.target.value)], quantity: 1 },
+                    ]);
+                }}
+              >
+                <option value="">Producto o servicio adicional</option>
+                {list.map((i, k) => (
+                  <option
+                    key={k}
+                    disabled={items.some(
+                      (a) => a.kind === i.kind && a.id === i.id,
+                    )}
+                    value={k}
+                  >
+                    {i.kind === "product" ? "Producto" : "Servicio"} · {i.name}{" "}
+                    · {price(i.unit)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <input
+            name="basket"
+            type="hidden"
+            value={JSON.stringify(
+              items.map(({ kind, id, unit, quantity }) => ({
+                kind,
+                id,
+                unit,
+                quantity,
+              })),
+            )}
+          />
+          <label>
+            Beneficio · {club.balance} pts
+            <select
+              name="promotionId"
+              value={offer?.id ?? ""}
+              onChange={(e) => choose(e.target.value)}
+            >
+              <option value="">Sin descuento</option>
+              {club.options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.code} · {o.name} · −{o.percent}%
+                  {o.points ? " · " + o.points + " pts" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="posMethods">
+            <label>
+              Pago · {price(total - partial)}
+              <select
+                name="method"
+                value={method}
+                onChange={(e) => {
+                  setMethod(e.target.value);
+                  setSecond("");
+                }}
+              >
+                {methods.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Dividir pago
+              <select
+                name="second"
+                value={second}
+                onChange={(e) => setSecond(e.target.value)}
+              >
+                <option value="">Un solo medio</option>
+                {methods
+                  .filter((m) => m !== method)
+                  .map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+              </select>
+            </label>
+          </div>
+          {second && (
+            <label>
+              Importe en {second} (S/)
+              <input
+                required
+                name="part"
+                type="number"
+                step="0.01"
+                min="0.01"
+                max={(total - 1) / 100}
+                value={part}
+                onChange={(e) => setPart(e.target.value)}
+              />
+            </label>
+          )}
+          <small>
+            Descuentos y puntos sobre el servicio reservado. Registra solo pagos
+            recibidos.
+          </small>
+          <input type="hidden" name="expected" value={net} />
+          <input type="hidden" name="expectedRate" value={club.rate} />
+          <div className="club-price">
+            <strong>Total {price(total)}</strong>
+            <small>
+              {discount ? "Ahorro " + price(discount) + " · " : ""}+{earned} pts
+              {spent ? " · −" + spent + " pts" : ""} · Saldo{" "}
+              {club.balance + earned - spent} pts
+            </small>
+          </div>
+        </Edit>
+      </dialog>
+    </>
   );
 }

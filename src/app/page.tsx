@@ -1,3 +1,6 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { levelFor } from "@/lib/site";
 import { Install } from "@/components/Install";
 import { auth } from "@/lib/auth";
 import "./launch.css";
@@ -6,13 +9,32 @@ import { registration } from "@/server/mail";
 import Link from "next/link";
 import { Brand, Signup } from "@/components/platform/UI";
 import { prisma } from "@/lib/prisma";
-import { ready, pen } from "@/server/saas";
+import Pricing from "@/components/platform/Pricing";
+import { ready } from "@/server/saas";
 export const dynamic = "force-dynamic";
 export default async function Landing({
   searchParams,
 }: {
   searchParams: Promise<{ plan?: string; ref?: string }>;
 }) {
+  // Hostnames are configured only by the operator after DNS and TLS verification.
+  if (process.env.BT_SHOP_DOMAINS) {
+    const host = (await headers()).get("host")?.split(":")[0].toLowerCase();
+    const mapped = process.env.BT_SHOP_DOMAINS.split(",")
+      .map((item) => item.trim().split("="))
+      .find(([domain]) => domain === host)?.[1];
+    if (mapped && /^[a-z0-9-]+$/.test(mapped)) {
+      const sub = await prisma.subscription.findFirst({
+        where: {
+          barbershop: { slug: mapped },
+          suspended: false,
+          endsAt: { gt: new Date() },
+        },
+        include: { plan: true },
+      });
+      if (sub && levelFor(sub.plan.name) === 2) redirect("/" + mapped);
+    }
+  }
   const { plan, ref } = await searchParams;
   const inviter =
     typeof ref === "string" && ref.length <= 48
@@ -92,40 +114,17 @@ export default async function Landing({
             <Pitch signup={signup} />
             {plans.length > 0 ? (
               <>
-                <div className="btGrid">
-                  {plans.map((p) => (
-                    <section className="btCard btPlan" key={p.id}>
-                      <h2>{p.name}</h2>
-                      <div>
-                        <strong className="btMetric">
-                          {pen(p.cents)} <small>/ mes</small>
-                        </strong>
-                        <span className="btBadge">
-                          Hasta {p.seats} barberos activos
-                        </span>
-                      </div>
-                      <ul>
-                        <li>Web de reservas y agenda</li>
-                        <li>Inventario, caja y comisiones</li>
-                        <li>Informes y cuentas de equipo</li>
-                      </ul>
-                      {signup ? (
-                        <Link
-                          className="btButton"
-                          href={
-                            "/?plan=" +
-                            p.id +
-                            (inviter ? "&ref=" + inviter.slug : "")
-                          }
-                        >
-                          Probar 14 días →
-                        </Link>
-                      ) : (
-                        <small>Alta por invitación</small>
-                      )}
-                    </section>
-                  ))}
-                </div>
+                <Pricing
+                  plans={plans.map(({ id, name, seats, cents }) => ({
+                    id,
+                    name,
+                    seats,
+                    cents,
+                    level: levelFor(name),
+                  }))}
+                  signup={signup}
+                  referral={inviter?.slug}
+                />
                 <p>
                   Precios en soles por barbería. Sin cargos bancarios
                   automáticos. La prueba termina a los 14 días, salvo que

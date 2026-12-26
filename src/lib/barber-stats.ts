@@ -83,6 +83,17 @@ const cash = z
   .transform((v) => Math.round(Number(v.replace(",", ".")) * 100));
 export const operation = z.discriminatedUnion("action", [
   z.strictObject({
+    action: z.literal("visit"),
+    id: z.string().min(1).max(100),
+    step: z.enum(["arrive", "start", "finish"]),
+  }),
+  z.strictObject({
+    action: z.literal("move"),
+    id: z.string().min(1).max(100),
+    startAt: z.iso.datetime(),
+    previous: z.iso.datetime(),
+  }),
+  z.strictObject({
     action: z.literal("confirm"),
     id: z.string().min(1).max(100),
   }),

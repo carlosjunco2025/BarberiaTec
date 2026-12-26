@@ -126,9 +126,23 @@ export default async function MiCitaPage({
             <div className="public-appointment-detail">
               <Clock3 size={17} />
               <div>
-                <small>Total</small>
+                <small>
+                  {appointment.ticket ? "Total del ticket" : "Total"}
+                </small>
+                {appointment.ticket &&
+                  (
+                    appointment.ticket as import("@/lib/ticket").Ticket
+                  ).items.map((i, k) => (
+                    <small key={k} className="block">
+                      {i.quantity} × {i.name} · S/ {(i.amount / 100).toFixed(2)}
+                    </small>
+                  ))}
                 <p className="mt-1 text-sm font-semibold text-[var(--public-accent)]">
-                  S/ {Number(appointment.priceFinal).toFixed(2)}
+                  S/{" "}
+                  {(appointment.ticket
+                    ? (appointment.ticket as { total: number }).total / 100
+                    : Number(appointment.priceFinal)
+                  ).toFixed(2)}
                 </p>
               </div>
             </div>

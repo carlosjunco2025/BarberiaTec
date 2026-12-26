@@ -6,6 +6,7 @@ import { getPublicHours } from "@/lib/public-hours";
 import { PublicChrome } from "@/components/public/PublicChrome";
 import { ShopHome } from "@/components/public/ShopHome";
 import "../[slug]/atelier.css";
+import "@/components/public/collections.css";
 export const metadata = {
   title: "Vista previa privada",
   robots: { index: false, follow: false },
@@ -52,7 +53,7 @@ export default async function Preview() {
           address,
           mapsUrl,
           theme,
-          showGallery:
+          font:site.font,motion:site.motion,whiteLabel:site.whiteLabel,showGallery:
             !site.hidden.includes("gallery") ||
             !site.hidden.includes("compare"),
           todayHours: hours.todayLabel,

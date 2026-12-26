@@ -18,7 +18,8 @@ export async function currentBarber() {
       userId: true,
       displayName: true,
       commissionPercent: true,
-      barbershop: { select: { name: true } },
+      productPercent: true,
+      barbershop: { select: { slug: true, name: true } },
     },
   });
   if (!barber) return null;

@@ -1,3 +1,4 @@
+import { cashLabel } from "@/lib/cash-label";
 import { prisma } from "@/lib/prisma";
 import { format, addMonths } from "date-fns";
 import { totals } from "./till";
@@ -69,7 +70,7 @@ export async function report(barbershopId: string, month: string) {
           ["Fecha", "Concepto", "Tipo", "Medio", "Importe S/"],
           ...cash.map((e) => [
             date(e.date),
-            e.concept,
+            cashLabel(e.concept),
             e.type,
             e.method,
             Number(e.amount),
@@ -84,7 +85,7 @@ export async function report(barbershopId: string, month: string) {
             "Servicio",
             "Barbero",
             "Estado",
-            "Precio S/",
+            "Total ticket S/",
             "Comisión S/",
           ],
           ...appointments.map((a) => [
@@ -92,9 +93,40 @@ export async function report(barbershopId: string, month: string) {
             a.service.name,
             a.barber.displayName,
             states[a.status],
-            Number(a.priceFinal),
+            a.ticket
+              ? (a.ticket as { total: number }).total / 100
+              : Number(a.priceFinal),
             Number(a.commissionAmt),
           ]),
+        ],
+      },
+      {
+        title: "Detalle de tickets",
+        rows: [
+          [
+            "Inicio",
+            "Barbero",
+            "Tipo",
+            "Artículo",
+            "Cantidad",
+            "Importe S/",
+            "Tarifa %",
+            "Comisión S/",
+          ],
+          ...completed.flatMap((a) =>
+            a.ticket
+              ? (a.ticket as import("@/lib/ticket").Ticket).items.map((i) => [
+                  date(a.startAt),
+                  a.barber.displayName,
+                  i.kind === "product" ? "Producto" : "Servicio",
+                  i.name,
+                  i.quantity,
+                  i.amount / 100,
+                  i.rate,
+                  i.commission / 100,
+                ])
+              : [],
+          ),
         ],
       },
       {

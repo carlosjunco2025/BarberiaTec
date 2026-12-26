@@ -76,6 +76,11 @@ try {
     execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
     execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/walk.sql"],{stdio:"inherit",windowsHide:true});
   }
+  const [checkout] = await db.$queryRaw`SELECT to_regclass('"RepeatBooking"') IS NOT NULL AS ok`;
+  if (!checkout.ok) {
+    execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
+    execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/checkout.sql"],{stdio:"inherit",windowsHide:true});
+  }
 } finally {
   await db.$disconnect();
 }

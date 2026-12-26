@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { Navigation } from "./controls";
 import "./panel.css";
 import "./studio.css";
+import "./mobile.css";
 
 export default async function AdminLayout({
   children,

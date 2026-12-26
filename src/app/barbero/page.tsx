@@ -1,3 +1,4 @@
+import { DaySwipe } from "@/components/DaySwipe";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -28,6 +29,7 @@ import {
   monthPattern,
 } from "@/lib/barber-stats";
 import { Exit } from "../cuenta/password";
+import Visit from "./Visit";
 import { Action, Live, Export } from "./actions";
 import "./barber.css";
 
@@ -115,7 +117,12 @@ export default async function BarberPage({
         status: true,
         priceFinal: true,
         commissionAmt: true,
+        ticket: true,
+        arrivedAt: true,
+        startedAt: true,
+        finishedAt: true,
         customerId: true,
+        serviceId: true,
         service: { select: { name: true } },
         customer: { select: { name: true } },
       },
@@ -148,7 +155,9 @@ export default async function BarberPage({
     ...a,
     service: a.service.name,
     day: limaDay(a.startAt),
-    sales: a.priceFinal.times(100).toNumber(),
+    sales: a.ticket
+      ? (a.ticket as { total: number }).total
+      : a.priceFinal.times(100).toNumber(),
     commission: a.commissionAmt.times(100).toNumber(),
   }));
   const current = rows.filter((a) => a.day.startsWith(month)),
@@ -178,10 +187,23 @@ export default async function BarberPage({
             barbershopId: b.barbershopId,
             id: { in: daily.map((a) => a.customerId) },
           },
-          select: { id: true, preferences: true },
+          select: {
+            id: true,
+            preferences: true,
+            appointments: {
+              where: {
+                ...where,
+                status: "COMPLETED",
+                service: { barbershopId: b.barbershopId },
+              },
+              orderBy: { startAt: "desc" },
+              take: 1,
+              select: { startAt: true, service: { select: { name: true } } },
+            },
+          },
         })
       : [];
-  const profile = new Map(prefs.map((p) => [p.id, p.preferences]));
+  const profile = new Map(prefs.map((p) => [p.id, p]));
   const link = (id: string, d = anchor) => "/barbero?tab=" + id + "&date=" + d;
   const targets = [
     { label: "Servicios", value: total.services, target: goal?.services ?? 0 },
@@ -347,7 +369,11 @@ export default async function BarberPage({
                 <ChevronRight />
               </Link>
             </div>
-            <div className="bp-grid">
+            <DaySwipe
+              className="bp-grid"
+              previous={link(tab, shift(day, -1))}
+              next={link(tab, shift(day, 1))}
+            >
               <section>
                 <div className="bp-flex">
                   <h2>Agenda de {b.displayName}</h2>
@@ -386,14 +412,51 @@ export default async function BarberPage({
                       <p>
                         {a.service} · {soles(a.sales)}
                       </p>
-                      {profile.get(a.customerId) && (
-                        <p className="bp-pref">{profile.get(a.customerId)}</p>
+                      {profile.get(a.customerId)?.appointments.map((last) => (
+                        <p className="bp-pref" key={last.startAt.toISOString()}>
+                          Último servicio contigo · {last.service.name} ·{" "}
+                          {last.startAt.toLocaleDateString("es-PE", {
+                            timeZone: "America/Lima",
+                          })}
+                        </p>
+                      ))}
+                      {profile.get(a.customerId)?.preferences && (
+                        <p className="bp-pref">
+                          {profile.get(a.customerId)?.preferences}
+                        </p>
                       )}
                     </div>
                     <div>
                       <span data-status={a.status}>{statuses[a.status]}</span>
                       {a.status === "PENDING" && a.startAt > now && (
                         <Action data={{ id: a.id }} />
+                      )}
+                      {a.status === "CONFIRMED" && (
+                        <Visit
+                          key={
+                            a.id +
+                            String(a.startAt) +
+                            String(a.arrivedAt) +
+                            String(a.startedAt) +
+                            String(a.finishedAt)
+                          }
+                          id={a.id}
+                          previous={a.startAt.toISOString()}
+                          slug={b.barbershop.slug}
+                          barberId={b.id}
+                          serviceId={a.serviceId}
+                          today={day === limaDay(now)}
+                          move={!a.arrivedAt && a.startAt > now}
+                          stage={
+                            a.finishedAt
+                              ? "done"
+                              : a.startedAt
+                                ? "finish"
+                                : a.arrivedAt
+                                  ? "start"
+                                  : "arrive"
+                          }
+                        />
                       )}
                       {a.status === "COMPLETED" && (
                         <p>Comisión {soles(a.commission)}</p>
@@ -448,7 +511,7 @@ export default async function BarberPage({
                   <Link href={link("objetivos")}>Ver objetivos →</Link>
                 </section>
               </aside>
-            </div>
+            </DaySwipe>
           </>
         )}
         {tab === "ingresos" && (
@@ -469,9 +532,10 @@ export default async function BarberPage({
               )}
             </div>
             <p>
-              Comisión actual del {b.commissionPercent}%. Cada servicio conserva
-              el importe calculado al cobrarlo. Las comisiones generadas no
-              acreditan un pago al barbero.
+              Tarifas base · {b.commissionPercent}% en servicios y{" "}
+              {Number(b.productPercent)}% en productos del ticket. Cada servicio
+              conserva el importe calculado al cobrarlo. Las comisiones
+              generadas no acreditan un pago al barbero.
             </p>
             <div className="bp-ledger">
               <small>Fecha</small>
@@ -487,6 +551,15 @@ export default async function BarberPage({
                 </Link>
                 <div>
                   {a.service}
+                  {a.ticket &&
+                    (a.ticket as import("@/lib/ticket").Ticket).items.map(
+                      (i, k) => (
+                        <p key={k}>
+                          {i.quantity} × {i.name} · {i.rate}% ·{" "}
+                          {soles(i.commission)}
+                        </p>
+                      ),
+                    )}
                   <p>{a.customer.name}</p>
                 </div>
                 <span>{soles(a.sales)}</span>

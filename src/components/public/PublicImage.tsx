@@ -1,5 +1,6 @@
 "use client";
 
+import { publicImages } from "@/lib/images";
 import Image from "next/image";
 import { useState } from "react";
 import { Scissors } from "lucide-react";
@@ -19,7 +20,14 @@ export function PublicImage({
   sizes?: string;
   priority?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+  // Compatibilidad con la referencia eliminada en galerías antiguas.
+  if (
+    src ===
+    "https://images.unsplash.com/photo-1593702295094-aea639a3c005?auto=format&fit=crop&w=900&q=85"
+  )
+    src = publicImages.categories.color;
+  const failed = failedSource === src;
   const validSource =
     src?.startsWith("data:image/webp;base64,") ||
     src?.startsWith("https://") ||
@@ -43,7 +51,7 @@ export function PublicImage({
           }
           sizes={sizes}
           className="object-cover"
-          onError={() => setFailed(true)}
+          onError={() => setFailedSource(validSource)}
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(ellipse_at_55%_25%,#d4a8532b,transparent_55%),linear-gradient(145deg,#222226,#101012)] text-[var(--public-accent)]/70">

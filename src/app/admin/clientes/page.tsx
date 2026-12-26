@@ -73,7 +73,16 @@ export default async function Customers({ searchParams }: Query) {
               <b>{c.name}</b>
               <small>
                 {c.whatsapp} · {paid.length} visitas ·{" "}
-                {money(paid.reduce((n, a) => n + Number(a.priceFinal), 0))}
+                {money(
+                  paid.reduce(
+                    (n, a) =>
+                      n +
+                      (a.ticket
+                        ? (a.ticket as { total: number }).total / 100
+                        : Number(a.priceFinal)),
+                    0,
+                  ),
+                )}
               </small>
             </summary>
             <p className="sub">
@@ -106,7 +115,12 @@ export default async function Customers({ searchParams }: Query) {
                       }[a.status]
                     }
                   </span>{" "}
-                  · {money(a.priceFinal)}
+                  ·{" "}
+                  {money(
+                    a.ticket
+                      ? (a.ticket as { total: number }).total / 100
+                      : a.priceFinal,
+                  )}
                 </small>
               </div>
             ))}

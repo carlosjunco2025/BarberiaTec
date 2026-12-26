@@ -1,9 +1,11 @@
 "use client";
+import { DaySwipe } from "@/components/DaySwipe";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, useRef } from "react";
 import { AppointmentActions } from "../controls";
-import { ChevronLeft, ChevronRight, CalendarPlus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { addDays, format } from "date-fns";
+import NewBooking, { limaDate, limaTime } from "./NewBooking";
 const labels: Record<string, string> = {
   PENDING: "Pendiente",
   CONFIRMED: "Confirmada",
@@ -13,6 +15,9 @@ const labels: Record<string, string> = {
 };
 
 type Appt = {
+  stage: string;
+  serviceId: string;
+  ticket: import("@/lib/ticket").Ticket | null;
   club: import("@/lib/loyalty").Checkout;
   loyaltyEntry: {
     discount: string;
@@ -28,9 +33,6 @@ type Appt = {
   barber: { displayName: string };
   service: { name: string };
 };
-type Barber = { active: boolean; id: string; displayName: string };
-type Service = { id: string; name: string };
-
 export default function AgendaPage() {
   return (
     <Suspense fallback={<p>Cargando agenda…</p>}>
@@ -48,22 +50,13 @@ function Agenda({ requested }: { requested: string | null }) {
       /^\d{4}-\d{2}-\d{2}$/.test(requested) &&
       !isNaN(Date.parse(requested))
       ? requested
-      : format(new Date(), "yyyy-MM-dd"),
+      : limaDate(),
   );
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState("");
   const [failed, setFailed] = useState("");
   const [appts, setAppts] = useState<Appt[]>([]);
-  const [barbers, setBarbers] = useState<Barber[]>([]);
-  const [services, setServices] = useState<Service[]>([]);
-  const [form, setForm] = useState({
-    barberId: "",
-    serviceId: "",
-    startAt: "",
-    customerName: "",
-    customerWhatsapp: "",
-  });
   const [msg, setMsg] = useState("");
 
   const pending = useRef<AbortController | null>(null);
@@ -90,61 +83,14 @@ function Agenda({ requested }: { requested: string | null }) {
   }, [date]);
   useEffect(() => {
     load();
-    return () => pending.current?.abort();
+    const timer = setInterval(() => {
+      if (!document.hidden && !document.querySelector("dialog[open]")) load();
+    }, 20000);
+    return () => {
+      clearInterval(timer);
+      pending.current?.abort();
+    };
   }, [load]);
-  useEffect(() => {
-    fetch("/api/admin/barbers")
-      .then((r) => r.json())
-      .then((d) => {
-        if (Array.isArray(d)) setBarbers(d.filter((b: Barber) => b.active));
-      });
-    fetch("/api/admin/services")
-      .then((r) => r.json())
-      .then((d) => {
-        if (Array.isArray(d)) setServices(d);
-      });
-  }, []);
-
-  async function createAppt() {
-    setMsg("");
-    if (
-      !form.barberId ||
-      !form.serviceId ||
-      !form.startAt ||
-      !form.customerName ||
-      !form.customerWhatsapp
-    ) {
-      setMsg("Completa todos los campos");
-      return;
-    }
-    const res = await fetch("/api/admin/appointments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...form,
-        startAt: new Date(form.startAt).toISOString(),
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setMsg(data.error || "Error");
-      return;
-    }
-    setMsg("Cita creada");
-    setForm({
-      barberId: "",
-      serviceId: "",
-      startAt: "",
-      customerName: "",
-      customerWhatsapp: "",
-    });
-    const bookedDate = form.startAt.slice(0, 10);
-    setQuery("");
-    setFilter("");
-    if (date === bookedDate) load();
-    else setDate(bookedDate);
-  }
-
   const visible = appts.filter(
     (a) =>
       (!filter || a.status === filter) &&
@@ -162,11 +108,22 @@ function Agenda({ requested }: { requested: string | null }) {
           <small>Reservas y cobros</small>
           <h1>Agenda</h1>
         </div>
-        <a className="gold" href="#nueva">
-          <CalendarPlus size={17} />
-          Nueva cita
-        </a>
+        <NewBooking
+          day={date}
+          done={(bookedDate, message) => {
+            setMsg(message);
+            setQuery("");
+            setFilter("");
+            if (date === bookedDate) load();
+            else setDate(bookedDate);
+          }}
+        />
       </header>
+      {msg && (
+        <button className="bookingResult" onClick={() => setMsg("")}>
+          <span role="status">{msg}</span> ×
+        </button>
+      )}
       <div className="agenda-tools">
         <div className="day-switch">
           <button onClick={() => shift(-1)} aria-label="Día anterior">
@@ -183,9 +140,7 @@ function Agenda({ requested }: { requested: string | null }) {
           <button onClick={() => shift(1)} aria-label="Día siguiente">
             <ChevronRight size={19} />
           </button>
-          <button onClick={() => setDate(format(new Date(), "yyyy-MM-dd"))}>
-            Hoy
-          </button>
+          <button onClick={() => setDate(limaDate())}>Hoy</button>
         </div>
         <label className="find">
           <Search size={17} />
@@ -228,13 +183,11 @@ function Agenda({ requested }: { requested: string | null }) {
               month: "long",
             })}
           </p>
-          <div className="mb-6">
+          <DaySwipe className="mb-6" onShift={shift}>
             {visible.map((a) => (
               <article className="booking" data-status={a.status} key={a.id}>
                 <div className="booking-info" data-state={a.status}>
-                  <time dateTime={a.startAt}>
-                    {format(new Date(a.startAt), "HH:mm")}
-                  </time>
+                  <time dateTime={a.startAt}>{limaTime(a.startAt)}</time>
                   <div>
                     <strong>{a.customer.name}</strong>
                     <small>
@@ -244,7 +197,13 @@ function Agenda({ requested }: { requested: string | null }) {
                   <span className={"badge " + a.status}>
                     {labels[a.status]}
                   </span>
-                  <b>S/ {Number(a.priceFinal).toFixed(2)}</b>
+                  <b>
+                    S/{" "}
+                    {(a.ticket
+                      ? a.ticket.total / 100
+                      : Number(a.priceFinal)
+                    ).toFixed(2)}
+                  </b>
                 </div>
                 {["PENDING", "CONFIRMED"].includes(a.status) &&
                   !a.customer.whatsapp.startsWith("000") &&
@@ -265,10 +224,12 @@ function Agenda({ requested }: { requested: string | null }) {
                             ". Te escribimos por tu cita de " +
                             a.service.name +
                             " del " +
-                            format(
-                              new Date(a.startAt),
-                              "dd/MM/yyyy 'a las' HH:mm",
-                            ) +
+                            limaDate(new Date(a.startAt))
+                              .split("-")
+                              .reverse()
+                              .join("/") +
+                            " a las " +
+                            limaTime(a.startAt) +
                             " con " +
                             a.barber.displayName +
                             ". ¿Nos confirmas tu asistencia?",
@@ -285,7 +246,31 @@ function Agenda({ requested }: { requested: string | null }) {
                     {a.loyaltyEntry.earned} pts · −{a.loyaltyEntry.spent} pts
                   </p>
                 )}
+                {a.status === "CONFIRMED" && a.stage && (
+                  <strong className="block mt-3 text-[var(--accent)]">
+                    {a.stage}
+                  </strong>
+                )}
+                {a.ticket && (
+                  <details>
+                    <summary>Ver ticket</summary>
+                    {a.ticket.items.map((i, k) => (
+                      <div className="line" key={k}>
+                        {i.quantity} × {i.name}{" "}
+                        <b>S/ {(i.amount / 100).toFixed(2)}</b>
+                      </div>
+                    ))}
+                    {a.ticket.payments.map((p) => (
+                      <div className="line" key={p.method}>
+                        {p.method} · S/ {(p.amount / 100).toFixed(2)}
+                      </div>
+                    ))}
+                  </details>
+                )}
                 <AppointmentActions
+                  stage={a.stage}
+                  serviceId={a.serviceId}
+                  title={a.customer.name + " · " + a.service.name}
                   key={a.status}
                   id={a.id}
                   status={a.status}
@@ -303,68 +288,9 @@ function Agenda({ requested }: { requested: string | null }) {
                   : "Sin citas para este día."}
               </p>
             )}
-          </div>
+          </DaySwipe>
         </>
       )}
-      <div id="nueva" className="box space-y-3">
-        <h2>Nueva cita</h2>
-        {msg && <p className="text-sm text-[var(--accent)]">{msg}</p>}
-        <select
-          aria-label="Barbero"
-          value={form.barberId}
-          onChange={(e) => setForm({ ...form, barberId: e.target.value })}
-          className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
-        >
-          <option value="">Barbero...</option>
-          {barbers.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.displayName}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Servicio"
-          value={form.serviceId}
-          onChange={(e) => setForm({ ...form, serviceId: e.target.value })}
-          className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
-        >
-          <option value="">Servicio...</option>
-          {services.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <input
-          aria-label="Fecha y hora de la cita"
-          type="datetime-local"
-          value={form.startAt}
-          onChange={(e) => setForm({ ...form, startAt: e.target.value })}
-          className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
-        />
-        <input
-          aria-label="Nombre del cliente"
-          placeholder="Nombre del cliente"
-          value={form.customerName}
-          onChange={(e) => setForm({ ...form, customerName: e.target.value })}
-          className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
-        />
-        <input
-          aria-label="WhatsApp"
-          placeholder="WhatsApp"
-          value={form.customerWhatsapp}
-          onChange={(e) =>
-            setForm({ ...form, customerWhatsapp: e.target.value })
-          }
-          className="w-full p-2 rounded bg-[var(--bg)] border border-[var(--border)]"
-        />
-        <button
-          onClick={createAppt}
-          className="bg-[var(--accent)] text-black px-4 py-2 rounded-lg font-medium"
-        >
-          Crear cita
-        </button>
-      </div>
     </div>
   );
 }

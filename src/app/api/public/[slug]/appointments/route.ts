@@ -1,3 +1,40 @@
+import { randomBytes, createHash } from "node:crypto";
+import { cookies } from "next/headers";
+const digest = (v: string) => createHash("sha256").update(v).digest("hex");
+const key = (slug: string) => "bt_repeat_" + digest(slug).slice(0, 16);
+const life = 30 * 86400;
+type Params = { params: Promise<{ slug: string }> };
+export async function GET(_: Request, { params }: Params) {
+  const { slug } = await params;
+  const token = (await cookies()).get(key(slug))?.value;
+  const headers = { "Cache-Control": "private, no-store" };
+  if (!token || !(await publicAccess(slug)))
+    return NextResponse.json(null, { headers });
+  const shop = await prisma.barbershop.findUnique({
+    where: { slug },
+    select: { id: true },
+  });
+  const record =
+    shop &&
+    (await prisma.repeatBooking.findFirst({
+      where: {
+        hash: digest(token),
+        barbershopId: shop.id,
+        expiresAt: { gt: new Date() },
+      },
+      select: { name: true, whatsapp: true, barberId: true, serviceId: true },
+    }));
+  return NextResponse.json(record, { headers });
+}
+export async function DELETE(_: Request, { params }: Params) {
+  const { slug } = await params;
+  const jar = await cookies();
+  const token = jar.get(key(slug))?.value;
+  if (token)
+    await prisma.repeatBooking.deleteMany({ where: { hash: digest(token) } });
+  jar.delete(key(slug));
+  return new Response(null, { status: 204 });
+}
 import { quota } from "@/server/guard";
 import { publicAccess } from "@/server/saas";
 import { assertBookable } from "@/server/booking";
@@ -6,6 +43,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
 const bodySchema = z.object({
+  remember: z.boolean().optional(),
   barberId: z.string().min(1),
   serviceId: z.string().min(1),
   startAt: z.string().datetime(),
@@ -65,6 +103,8 @@ export async function POST(
   const end = new Date(start.getTime() + service.durationMin * 60000);
 
   try {
+    const old = (await cookies()).get(key(slug))?.value;
+    const token = parsed.data.remember ? randomBytes(32).toString("hex") : null;
     const result = await prisma.$transaction(async (tx) => {
       await assertBookable(tx, shop.id, barberId, start, service.durationMin);
       let customer = await tx.customer.findFirst({
@@ -80,7 +120,9 @@ export async function POST(
         });
         await tx.loyaltyCard.create({ data: { customerId: customer.id } });
       }
-      const policy=await tx.bookingPolicy.findUnique({where:{barbershopId:shop.id}});
+      const policy = await tx.bookingPolicy.findUnique({
+        where: { barbershopId: shop.id },
+      });
       const appt = await tx.appointment.create({
         data: {
           barbershopId: shop.id,
@@ -89,19 +131,50 @@ export async function POST(
           serviceId,
           startAt: start,
           endAt: end,
-          status: policy?.autoConfirm ? "CONFIRMED":"PENDING",
+          status: policy?.autoConfirm ? "CONFIRMED" : "PENDING",
           origin: "ONLINE",
           priceFinal: service.price,
           commissionAmt: 0,
         },
       });
+      await tx.repeatBooking.deleteMany({
+        where: {
+          OR: [
+            { expiresAt: { lte: new Date() } },
+            ...(old ? [{ hash: digest(old) }] : []),
+          ],
+        },
+      });
+      if (token)
+        await tx.repeatBooking.create({
+          data: {
+            hash: digest(token),
+            barbershopId: shop.id,
+            barberId,
+            serviceId,
+            name: customerName,
+            whatsapp: customerWhatsapp,
+            expiresAt: new Date(Date.now() + life * 1000),
+          },
+        });
       return appt;
     });
     const { id, publicToken, startAt: bookedAt, endAt, status } = result;
-    return NextResponse.json(
+    const response = NextResponse.json(
       { id, publicToken, startAt: bookedAt, endAt, status },
       { status: 201 },
     );
+    if (token || old)
+      response.cookies.set(key(slug), token ?? "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure:
+          new URL(req.url).protocol === "https:" ||
+          process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: token ? life : 0,
+      });
+    return response;
   } catch (e) {
     if (e instanceof Error && e.message === "CONFLICT") {
       return NextResponse.json(

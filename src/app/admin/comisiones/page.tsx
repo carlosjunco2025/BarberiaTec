@@ -1,3 +1,5 @@
+import { Edit } from "../controls";
+import type { Ticket } from "@/lib/ticket";
 import { prisma } from "@/lib/prisma";
 import { context, Field, money, Stat, day, type Query } from "../common";
 import { addMonths, format } from "date-fns";
@@ -21,9 +23,23 @@ export default async function Commissions({ searchParams }: Query) {
       },
     },
   });
+  const services = await prisma.service.findMany({
+    where: { barbershopId },
+    orderBy: { name: "asc" },
+  });
   const all = rows.flatMap((b) => b.appointments);
   const sum = (items: typeof all, key: "commissionAmt" | "priceFinal") =>
-    items.reduce((v, a) => v.plus(a[key]), new Prisma.Decimal(0));
+    items.reduce(
+      (v, a) =>
+        v.plus(
+          key === "priceFinal" && a.ticket
+            ? (a.ticket as Ticket).items
+                .filter((i) => i.kind === "service")
+                .reduce((s, i) => s + i.amount, 0) / 100
+            : a[key],
+        ),
+      new Prisma.Decimal(0),
+    );
   return (
     <>
       <h1>Comisiones</h1>
@@ -49,6 +65,71 @@ export default async function Commissions({ searchParams }: Query) {
       <p className="sub mb-4">
         Abre cada perfil para ver los servicios y la comisión de cada cita.
       </p>
+      <details>
+        <summary>Configurar porcentajes por barbero</summary>
+        <p className="sub">
+          El porcentaje especial sustituye al de servicios para el corte
+          elegido. Déjalo vacío para volver a la tarifa general. Se aplica a
+          nuevos tickets de agenda.
+        </p>
+        {rows.map((b) => {
+          const rates = (b.serviceRates ?? {}) as Record<string, number>;
+          return (
+            <section className="box" key={b.id}>
+              <h2>{b.displayName}</h2>
+              <Edit action="rates" id={b.id} label="Guardar tarifas">
+                <label>
+                  Servicios %
+                  <input
+                    required
+                    name="base"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step=".01"
+                    defaultValue={b.commissionPercent}
+                  />
+                </label>
+                <label>
+                  Productos %
+                  <input
+                    required
+                    name="productPercent"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step=".01"
+                    defaultValue={Number(b.productPercent)}
+                  />
+                </label>
+                <label>
+                  Excepción
+                  <select name="serviceId">
+                    <option value="">Sin cambios</option>
+                    {services.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}{" "}
+                        {rates[s.id] != null ? " · " + rates[s.id] + "%" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Especial %
+                  <input
+                    name="special"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step=".01"
+                    placeholder="General"
+                  />
+                </label>
+              </Edit>
+            </section>
+          );
+        })}
+      </details>
       {rows.map((b) => (
         <details key={b.id}>
           <summary>
@@ -74,7 +155,15 @@ export default async function Commissions({ searchParams }: Query) {
               {format(a.startAt, "dd/MM HH:mm")} · {a.customer.name} ·{" "}
               {a.service.name}
               <small>
-                {money(a.priceFinal)} · Comisión {money(a.commissionAmt)}
+                {a.ticket
+                  ? (a.ticket as Ticket).items.map((i, k) => (
+                      <span className="block" key={k}>
+                        {i.quantity} × {i.name} · {money(i.amount / 100)} ×{" "}
+                        {i.rate}% = {money(i.commission / 100)}
+                      </span>
+                    ))
+                  : money(a.priceFinal)}{" "}
+                · Comisión {money(a.commissionAmt)}
               </small>
             </div>
           ))}

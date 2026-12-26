@@ -1,3 +1,4 @@
+import { SlidersHorizontal, Store, Palette } from "lucide-react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { context, Field } from "../common";
@@ -20,8 +21,10 @@ export default async function Settings() {
         <span style={{ backgroundColor: s.primaryColor }} />
         <b>{s.name}</b> Ver página pública ↗
       </a>
-      <section className="box" id="automatizacion">
-        <h2>Automatización de citas</h2>
+      <section className="box setupBox" id="automatizacion">
+        <h2>
+          <SlidersHorizontal size={19} /> Automatización de citas
+        </h2>
         <Edit action="automation" label="Guardar automatización">
           <label>
             Reservas online
@@ -52,16 +55,29 @@ export default async function Settings() {
           </label>
         </Edit>
       </section>
-      <section className="box">
-        <h2>Datos de la barbería</h2>
+      <section className="box setupBox shopBox">
+        <div className="setupHead">
+          <h2>
+            <Store size={20} /> Datos de la barbería
+          </h2>
+          <Link href="/admin/diseno">
+            <Palette size={16} /> Diseño web ↗
+          </Link>
+        </div>
         <Edit action="shop" label="Guardar configuración">
           <Field title="Nombre" k="name" v={s.name} />
-          <Link href="/admin/diseno" className="store-link">
-            Editar logo, colores, ubicación y redes en Diseño web ↗
-          </Link>
-          <Field title="Teléfono" k="phone" optional v={s.phone} />
+
           <label>
-            WhatsApp de pedidos y consultas
+            Teléfono
+            <input
+              type="tel"
+              name="phone"
+              defaultValue={s.phone ?? ""}
+              placeholder="Opcional"
+            />
+          </label>
+          <label>
+            WhatsApp público
             <input
               name="whatsapp"
               type="tel"
@@ -72,14 +88,15 @@ export default async function Settings() {
               aria-describedby="whatsapp-help"
             />
             <small id="whatsapp-help">
-              Incluye el código de país. Este número será público en Contacto,
-              el carrito y el botón flotante. Déjalo vacío para quitar el enlace
-              directo.
+              Incluye el código de país. Aparece en Contacto, el carrito y el
+              botón flotante. Déjalo vacío para ocultarlo.
             </small>
           </label>
           <label>
             Política de atención
             <textarea
+              rows={4}
+              maxLength={1000}
               name="openingPolicies"
               defaultValue={s.openingPolicies ?? ""}
             />
@@ -87,6 +104,8 @@ export default async function Settings() {
           <label>
             Cancelaciones
             <textarea
+              rows={4}
+              maxLength={1000}
               name="cancelPolicies"
               defaultValue={s.cancelPolicies ?? ""}
             />

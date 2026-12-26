@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { getSite } from "@/lib/site";
 import "./atelier.css";
+import "@/components/public/collections.css";
 import { publicAccess } from "@/server/saas";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -71,7 +72,7 @@ export default async function PublicLayout({ children, params }: Props) {
       shop={{
         ...data,
         theme: site.theme,
-        showGallery:
+        font:site.font,motion:site.motion,whiteLabel:site.whiteLabel,showGallery:
           !site.hidden.includes("gallery") || !site.hidden.includes("compare"),
         primaryColor: /^#[\da-f]{6}$/i.test(shop.primaryColor)
           ? shop.primaryColor

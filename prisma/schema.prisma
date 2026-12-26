@@ -119,6 +119,8 @@ model User {
 }
 
 model Barber {
+  productPercent Decimal @default(0) @db.Decimal(5,2)
+  serviceRates Json?
   goals BarberGoal[]
   id               String   @id @default(cuid())
   userId           String   @unique
@@ -222,7 +224,22 @@ model Customer {
   @@index([barbershopId, whatsapp])
 }
 
+model RepeatBooking {
+  hash String @id
+  barbershopId String
+  serviceId String
+  barberId String
+  name String
+  whatsapp String
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
 model Appointment {
+  arrivedAt DateTime?
+  startedAt DateTime?
+  finishedAt DateTime?
+  ticket Json?
   loyaltyEntry LoyaltyEntry?
   id            String            @id @default(cuid())
   barbershopId  String

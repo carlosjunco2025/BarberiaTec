@@ -1,11 +1,12 @@
 "use client";
+import {isTemplate} from "@/lib/site";import {Cover} from "./Cover";import {Fragment} from "react";
+
 
 import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { AnimatePresence, animate, motion, useInView } from "framer-motion";
 import {
   CalendarDays,
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Award,
@@ -171,58 +172,7 @@ export function HomeLanding({site,
   const visibleReviews = reviews.slice(0, 4);
   const currentReview = visibleReviews[reviewIndex % Math.max(visibleReviews.length, 1)];
 
-  return (
-    <div>
-      <section className="studio-hero" aria-label="Reservas">
-        <div className="hero-gallery" ref={emblaRef}>
-          <div className="flex h-full touch-pan-y">
-            {slides.map((slide,i)=><div key={i} className="relative min-w-0 flex-[0_0_100%]">
-              <PublicImage src={slide.image} alt={slide.title} className="size-full" priority={i===0} sizes="(min-width: 960px) 65vw, 100vw"/>
-            </div>)}
-          </div>
-        </div>
-        <div className="public-container hero-copy">
-          <p className="studio-kicker"><span/>{shop.name}</p>
-<h1>{site.title}<br/><em>{site.highlight}</em></h1>
-<p className="hero-intro">{site.intro}</p>
-          <div className="hero-actions">
-            <Link className="public-button" href={"/"+shop.slug+"/reservar"}><CalendarDays size={18}/>Reservar cita</Link>
-            <Link className="public-ghost-button" href={"/"+shop.slug+"/servicios"}>Ver servicios <ArrowUpRight size={16}/></Link>
-          </div>
-          <div className="hero-data">
-            {stats.rating!=null&&<span><Star size={15} fill="currentColor"/>{stats.rating.toFixed(1)} / 5</span>}
-            {!!services.length&&<span>Desde S/ {Math.min(...services.map(s=>s.price)).toFixed(2)}</span>}
-            <Link href={"/"+shop.slug+"/mi-cita"}>Consultar mi cita <ArrowRight size={14}/></Link>
-          </div>
-        </div>
-{slides.length>1&&        <div className="hero-pager" role="group" aria-label="Fotos de portada">
-          {slides.map((slide, index) => {
-            const current = index === activeSlide;
-            const action = current ? (paused ? "Reanudar" : "Pausar") : "Mostrar";
-            return (
-              <button
-                key={index}
-                type="button"
-                aria-current={current || undefined}
-                aria-label={action + " · " + slide.title}
-                title={action + " · " + slide.title}
-                onClick={() => {
-                  if (current) setPaused(value => !value);
-                  else emblaApi?.scrollTo(index, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-                }}
-              >
-                {current && emblaApi && (
-                  <span
-                    style={{ animationPlayState: paused || holding ? "paused" : "running" }}
-                    onAnimationEnd={() => emblaApi.scrollNext()}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>}
-      </section>
-{!site.hidden.includes("benefits") && <>      <section id="beneficios" className="border-b border-[var(--public-border)] bg-[#121214]">
+  const blocks={benefits:(!site.hidden.includes("benefits") && <>      <section data-block="benefits" id="beneficios" className="border-b border-[var(--public-border)] bg-[#121214]">
         <div className="public-container grid grid-cols-2 divide-x divide-y divide-[var(--public-border)] sm:grid-cols-4 sm:divide-y-0">
           {[
             { icon: CalendarCheck2, title: "Reserva online", detail: "A cualquier hora" },
@@ -236,9 +186,8 @@ export function HomeLanding({site,
             </div>
           ))}
         </div>
-      </section></>}
-
-{!site.hidden.includes("styles") && <>      <section className="public-container py-16 md:py-24">
+      </section></>),
+styles:(!site.hidden.includes("styles") && <>      <section data-block="styles" className="public-container py-16 md:py-24">
         <Reveal>
           <SectionHeading
             eyebrow="Encuentra tu look"
@@ -265,9 +214,8 @@ export function HomeLanding({site,
             </Reveal>
           ))}
         </div>
-      </section></>}
-
-{!site.hidden.includes("services") && <>      <section className="bg-[#121214] py-16 md:py-24">
+      </section></>),
+services:(!site.hidden.includes("services") && <>      <section data-block="services" className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal>
             <SectionHeading
@@ -319,9 +267,8 @@ export function HomeLanding({site,
             </div>
           )}
         </div>
-      </section></>}
-
-{!site.hidden.includes("stats") && <>      <section className="public-container py-16 md:py-20">
+      </section></>),
+stats:(!site.hidden.includes("stats") && <>      <section data-block="stats" className="public-container py-16 md:py-20">
         <div className="grid grid-cols-2 gap-y-8 rounded-2xl border border-[var(--public-border)] bg-[var(--public-surface)] p-6 sm:grid-cols-4 sm:p-10">
           {[
             { value: stats.completedAppointments, suffix: "+", label: "Citas completadas", icon: CalendarCheck2, decimals: 0 },
@@ -336,9 +283,8 @@ export function HomeLanding({site,
             </div>
           ))}
         </div>
-      </section></>}
-
-{!site.hidden.includes("team") && <>      <section className="bg-[#121214] py-16 md:py-24">
+      </section></>),
+team:(!site.hidden.includes("team") && <>      <section data-block="team" className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal>
             <SectionHeading
@@ -372,10 +318,8 @@ export function HomeLanding({site,
             <div className="public-empty-card"><UsersRound size={28} className="text-[var(--public-accent)]" /><div><h3 className="font-display text-xl">Estamos formando un equipo a tu altura.</h3><p className="mt-1 text-sm text-[var(--public-muted)]">Consulta disponibilidad y te ayudaremos a reservar.</p></div></div>
           )}
         </div>
-      </section></>}
-
-{(!site.hidden.includes("gallery")||!site.hidden.includes("compare"))&&      <section id="galeria" className="public-container py-16 md:py-24">
-{!site.hidden.includes("gallery") && <>        <Reveal>
+      </section></>),
+gallery:(!site.hidden.includes("gallery") && <><section data-block="gallery" id="galeria" className="public-container py-16 md:py-24">        <Reveal>
           <SectionHeading eyebrow="El detalle importa" title={site.work.title} copy={site.work.copy} />
         </Reveal>
 <div className={site.gallery.length>1?"grid gap-4 lg:grid-cols-[1.1fr_.9fr]":"grid"}>
@@ -395,8 +339,8 @@ export function HomeLanding({site,
               </button>
             ))}
           </div>
-        </div></>}
-{!site.hidden.includes("compare") && <>        <div className="public-compare mt-4">
+        </div></section></>),
+compare:(!site.hidden.includes("compare") && <><section data-block="compare" id={site.hidden.includes("gallery")?"galeria":"comparador"} className="public-container py-8">        <div className="public-compare mt-4">
 <PublicImage src={site.right.image} alt={site.right.title} className="absolute inset-0 size-full" />
           <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - compare}% 0 0)` }}>
 <PublicImage src={site.left.image} alt={site.left.title} className="absolute inset-0 size-full" />
@@ -414,10 +358,8 @@ export function HomeLanding({site,
             value={compare}
             onChange={(event) => setCompare(Number(event.target.value))}
           />
-        </div></>}
-      </section>}
-
-{!site.hidden.includes("products") && <>      <section className="bg-[#121214] py-16 md:py-24">
+        </div></section></>),
+products:(!site.hidden.includes("products") && <>      <section data-block="products" className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal>
             <SectionHeading eyebrow="En casa también" title={site.products.title} copy={site.products.copy} action={<Link href={`/${shop.slug}/productos`} className="public-text-link">Ver productos <ArrowUpRight size={16} /></Link>} />
@@ -443,9 +385,8 @@ export function HomeLanding({site,
             <div className="public-empty-card"><ShoppingBag size={28} className="text-[var(--public-accent)]" /><div><h3 className="font-display text-xl">Pronto, tus esenciales favoritos.</h3><p className="mt-1 text-sm text-[var(--public-muted)]">Por ahora puedes consultarnos en tienda sobre nuestros productos de cuidado.</p></div>{whatsappUrl && <a className="public-button shrink-0 px-4 py-2.5 text-sm" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar</a>}</div>
           )}
         </div>
-      </section></>}
-
-{!site.hidden.includes("steps") && <>      <section className="public-container py-16 md:py-24">
+      </section></>),
+steps:(!site.hidden.includes("steps") && <>      <section data-block="steps" className="public-container py-16 md:py-24">
         <Reveal><SectionHeading eyebrow="Así de simple" title="Cómo reservar" /></Reveal>
         <div className="grid gap-4 md:grid-cols-3">
           {[
@@ -463,9 +404,8 @@ export function HomeLanding({site,
             </Reveal>
           ))}
         </div>
-      </section></>}
-
-{!site.hidden.includes("reviews") && <>      <section className="bg-[#121214] py-16 md:py-24">
+      </section></>),
+reviews:(!site.hidden.includes("reviews") && <>      <section data-block="reviews" className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal><SectionHeading eyebrow="Lo que se siente" title="Opiniones de clientes" /></Reveal>
           {currentReview ? (
@@ -476,25 +416,23 @@ export function HomeLanding({site,
               <p className="mt-6 max-w-3xl font-display text-2xl leading-relaxed sm:text-3xl">“{currentReview.comment || "Una atención cercana y un resultado que superó mis expectativas."}”</p>
               <div className="mt-7 flex items-center justify-between gap-4">
                 <div><p className="text-sm font-semibold">{currentReview.customerName}</p><p className="mt-1 text-xs text-[var(--public-muted)]">Cliente de {shop.name}</p></div>
-                {visibleReviews.length > 1 && <div className="flex gap-2"><button type="button" className="public-slider-arrow" onClick={() => setReviewIndex((index) => (index + visibleReviews.length - 1) % visibleReviews.length)} aria-label="Reseña anterior"><ArrowLeft size={17} /></button><button type="button" className="public-slider-arrow" onClick={() => setReviewIndex((index) => (index + 1) % visibleReviews.length)} aria-label="Siguiente reseña"><ArrowRight size={17} /></button></div>}
+                {visibleReviews.length > 1 && <div className="reviewTicks">{visibleReviews.map((r,i)=><button type="button" key={r.id} aria-label={"Opinión de "+r.customerName} aria-pressed={r===currentReview} onClick={()=>setReviewIndex(i)}/>)}</div>}
               </div>
             </div>
           ) : (
             <div className="public-review-card"><div className="flex gap-1 text-[var(--public-accent)]">{Array.from({ length: 5 }).map((_, index) => <Star key={index} size={15} />)}</div><p className="mt-5 font-display text-2xl">Tu experiencia también puede ser la próxima recomendación.</p><p className="mt-3 text-sm text-[var(--public-muted)]">Ven a conocernos y cuéntanos qué te pareció.</p></div>
           )}
         </div>
-      </section></>}
-
-{!site.hidden.includes("strip") && <>      <section className="overflow-hidden border-y border-[var(--public-border)] py-8">
+      </section></>),
+strip:(!site.hidden.includes("strip") && <>      <section data-block="strip" className="overflow-hidden border-y border-[var(--public-border)] py-8">
         <p className="mb-6 text-center text-[10px] font-bold uppercase tracking-[.25em] text-[var(--public-muted)]">Selección y cuidado profesional</p>
         <div className="public-brand-marquee" aria-label="Nuestras áreas de cuidado">
           <div className="public-brand-track">
             {["CUIDADO DIARIO", "RITUAL BARBERO", "ESTILO PRO", "FÓRMULAS DE AUTOR", "CUIDADO DIARIO", "RITUAL BARBERO", "ESTILO PRO", "FÓRMULAS DE AUTOR"].map((item, index) => <span key={`${item}-${index}`}><Sparkles size={14} />{item}</span>)}
           </div>
         </div>
-      </section></>}
-
-{!site.hidden.includes("location") && <>      <section className="public-container py-16 md:py-24">
+      </section></>),
+location:(!site.hidden.includes("location") && <>      <section data-block="location" className="public-container py-16 md:py-24">
         <div className="grid gap-5 lg:grid-cols-[1.1fr_.9fr]">
           <div className="public-location-card">
             <span className="grid size-11 place-items-center rounded-full bg-[var(--public-accent)]/10 text-[var(--public-accent)]"><MapPin size={21} /></span>
@@ -509,9 +447,8 @@ export function HomeLanding({site,
           </div>
           <div className="public-contact-map"><MapEmbed name={shop.name} address={shop.address} /></div>
         </div>
-      </section></>}
-
-{!site.hidden.includes("final") && <>      <section className="public-final-cta">
+      </section></>),
+final:(!site.hidden.includes("final") && <>      <section data-block="final" className="public-final-cta">
         <PublicImage src={slides[slides.length-1].image} alt="" className="absolute inset-0 size-full" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b0b0d]/95 via-[#0b0b0d]/80 to-[#0b0b0d]/45" />
         <div className="public-container relative py-16 md:py-24">
@@ -522,9 +459,59 @@ export function HomeLanding({site,
             Reserva tu cita ahora <ArrowUpRight size={17} />
           </Link>
         </div>
-      </section></>}
-
-      <AnimatePresence>
+      </section></>),}
+ return (<div>{isTemplate(site.theme)?<Cover site={site} shop={shop} services={services}/>:<section className="studio-hero" aria-label="Reservas">
+        <div className="hero-gallery" ref={emblaRef}>
+          <div className="flex h-full touch-pan-y">
+            {slides.map((slide,i)=><div key={i} className="relative min-w-0 flex-[0_0_100%]">
+              <PublicImage src={slide.image} alt={slide.title} className="size-full" priority={i===0} sizes="(min-width: 960px) 65vw, 100vw"/>
+            </div>)}
+          </div>
+        </div>
+        <div className="public-container hero-copy">
+          <p className="studio-kicker"><span/>{shop.name}</p>
+<h1>{site.title}<br/><em>{site.highlight}</em></h1>
+<p className="hero-intro">{site.intro}</p>
+          <div className="hero-actions">
+            <Link className="public-button" href={"/"+shop.slug+"/reservar"}><CalendarDays size={18}/>Reservar cita</Link>
+            <Link className="public-ghost-button" href={"/"+shop.slug+"/servicios"}>Ver servicios <ArrowUpRight size={16}/></Link>
+          </div>
+          <div className="hero-data">
+            {stats.rating!=null&&<span><Star size={15} fill="currentColor"/>{stats.rating.toFixed(1)} / 5</span>}
+            {!!services.length&&<span>Desde S/ {Math.min(...services.map(s=>s.price)).toFixed(2)}</span>}
+            <Link href={"/"+shop.slug+"/mi-cita"}>Consultar mi cita <ArrowRight size={14}/></Link>
+          </div>
+        </div>
+{slides.length>1&&        <div className="hero-pager" role="group" aria-label="Fotos de portada">
+          {slides.map((slide, index) => {
+            const current = index === activeSlide;
+            const action = current ? (paused ? "Reanudar" : "Pausar") : "Mostrar";
+            return (
+              <button
+                key={index}
+                type="button"
+                aria-current={current || undefined}
+                aria-label={action + " · " + slide.title}
+                title={action + " · " + slide.title}
+                onClick={() => {
+                  if (current) setPaused(value => !value);
+                  else emblaApi?.scrollTo(index, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+                }}
+              >
+                {current && emblaApi && (
+                  <span
+                    style={{ animationPlayState: paused || holding || site.motion==="off" ? "paused" : "running" }}
+                    onAnimationEnd={() => emblaApi.scrollNext()}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>}
+      </section>
+}
+{site.order.map(k=><Fragment key={k}>{blocks[k]}</Fragment>)}
+<AnimatePresence>
         {quickService && (
           <motion.div className="public-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setQuickService(null)}>
             <motion.div

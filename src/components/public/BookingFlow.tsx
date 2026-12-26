@@ -48,7 +48,13 @@ type Barber = {
   bio?: string | null;
 };
 type Slot = { start: string; end: string; barberId: string };
-type AppointmentResult = { id: string; publicToken: string; startAt: string; endAt: string; status: string };
+type AppointmentResult = {
+  id: string;
+  publicToken: string;
+  startAt: string;
+  endAt: string;
+  status: string;
+};
 
 const stepNames = ["Servicio", "Barbero", "Horario", "Tus datos", "Reserva"];
 const categories = [{ value: "TODOS", label: "Todos" }, ...categoryOptions];
@@ -64,7 +70,7 @@ function formatAppointmentDate(dateString: string) {
   }).format(new Date(dateString));
 }
 
-import {downloadCalendar} from "./CalendarLink";
+import { downloadCalendar } from "./CalendarLink";
 export function BookingFlow({
   autoConfirm,
   slug,
@@ -73,7 +79,7 @@ export function BookingFlow({
   initialServiceId,
   initialBarberId,
 }: {
-  autoConfirm:boolean;
+  autoConfirm: boolean;
   slug: string;
   shopName: string;
   shopWhatsapp: string | null;
@@ -89,8 +95,12 @@ export function BookingFlow({
   useEffect(() => {
     if (step === lastStep.current) return;
     lastStep.current = step;
-    pane.current?.focus({ preventScroll: true });
-    pane.current?.scrollIntoView({ block: "start" });
+    (document.getElementById("repeat-heading") ?? pane.current)?.focus({
+      preventScroll: true,
+    });
+    (document.getElementById("repeat-heading") ?? pane.current)?.scrollIntoView(
+      { block: "start" },
+    );
   }, [step]);
   const [services, setServices] = useState<Service[]>([]);
   const [barbers, setBarbers] = useState<Barber[]>([]);
@@ -110,6 +120,25 @@ export function BookingFlow({
   const [availabilityRetry, setAvailabilityRetry] = useState(0);
   const [category, setCategory] = useState("TODOS");
   const [search, setSearch] = useState("");
+  const autoDay = useRef(false);
+  const [remember, setRemember] = useState(false);
+  const [saved, setSaved] = useState(false);
+  async function forget() {
+    try {
+      const r = await fetch("/api/public/" + slug + "/appointments", {
+        method: "DELETE",
+      });
+      if (!r.ok) throw Error();
+      setSaved(false);
+      setRemember(false);
+      setName("");
+      setWhatsapp("");
+      setStep(1);
+      setSelectedSlot(null);
+    } catch {
+      toast.error("No se pudo olvidar este dispositivo. Vuelve a intentarlo.");
+    }
+  }
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [result, setResult] = useState<AppointmentResult | null>(null);
@@ -117,7 +146,9 @@ export function BookingFlow({
   const dates = useMemo(() => buildDates(), []);
 
   const selectedService = services.find((service) => service.id === serviceId);
-  const selectedBarber = barbers.find((barber) => barber.id === (assignedBarberId || barberId));
+  const selectedBarber = barbers.find(
+    (barber) => barber.id === (assignedBarberId || barberId),
+  );
   const chooseService = (id: string) => {
     setServiceId(id);
     setSelectedSlot(null);
@@ -133,6 +164,7 @@ export function BookingFlow({
     setSlotsError("");
   };
   const chooseDate = (date: string) => {
+    autoDay.current = false;
     if (date === selectedDate) return;
     setLoadingSlots(true);
     setSelectedDate(date);
@@ -142,10 +174,13 @@ export function BookingFlow({
     setSlotsError("");
   };
   const filteredServices = services.filter((service) => {
-    const categoryMatches = category === "TODOS" || service.category === category;
+    const categoryMatches =
+      category === "TODOS" || service.category === category;
     return (
       categoryMatches &&
-      normalize(service.name + " " + (service.description || "")).includes(normalize(search))
+      normalize(service.name + " " + (service.description || "")).includes(
+        normalize(search),
+      )
     );
   });
 
@@ -155,28 +190,59 @@ export function BookingFlow({
       setLoadingData(true);
       setServiceError("");
       try {
-        const [serviceResponse, barberResponse] = await Promise.all([
+        const [serviceResponse, barberResponse, previous] = await Promise.all([
           fetch(`/api/public/${slug}/services`),
           fetch(`/api/public/${slug}/barbers`),
+          fetch(`/api/public/${slug}/appointments`, { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
         ]);
         if (!serviceResponse.ok || !barberResponse.ok)
-          throw new Error("No pudimos cargar el catálogo. Inténtalo nuevamente.");
-        const [serviceData, barberData] = await Promise.all([serviceResponse.json(), barberResponse.json()]);
+          throw new Error(
+            "No pudimos cargar el catálogo. Inténtalo nuevamente.",
+          );
+        const [serviceData, barberData] = await Promise.all([
+          serviceResponse.json(),
+          barberResponse.json(),
+        ]);
         if (!Array.isArray(serviceData) || !Array.isArray(barberData))
-          throw new Error("Recibimos una respuesta inesperada. Recarga e inténtalo nuevamente.");
+          throw new Error(
+            "Recibimos una respuesta inesperada. Recarga e inténtalo nuevamente.",
+          );
         if (!active) return;
-        setServices(serviceData.map((item: Service) => ({ ...item, price: Number(item.price) })));
+        setServices(
+          serviceData.map((item: Service) => ({
+            ...item,
+            price: Number(item.price),
+          })),
+        );
         setBarbers(barberData);
-        const validService = serviceData.some((item: Service) => item.id === initialServiceId);
-        const validBarber = barberData.some((item: Barber) => item.id === initialBarberId);
-        setServiceId(validService ? initialServiceId : "");
-        setBarberId(validBarber ? initialBarberId : "any");
-        setAssignedBarberId(validBarber ? initialBarberId : "");
+        if (previous?.name && previous.whatsapp) {
+          autoDay.current = true;
+          setSaved(true);
+          setRemember(true);
+          setName(previous.name);
+          setWhatsapp(previous.whatsapp);
+        }
+        const preferredService = initialServiceId || previous?.serviceId;
+        const preferredBarber =
+          initialBarberId ||
+          (preferredService === previous?.serviceId ? previous?.barberId : "");
+        const validService = serviceData.some(
+          (item: Service) => item.id === preferredService,
+        );
+        const validBarber = barberData.some(
+          (item: Barber) => item.id === preferredBarber,
+        );
+        setServiceId(validService ? preferredService : "");
+        setBarberId(validBarber ? preferredBarber : "any");
+        setAssignedBarberId(validBarber ? preferredBarber : "");
         if (validService && validBarber) setLoadingSlots(true);
         if (validService) setStep(validBarber ? 3 : 2);
       } catch (error) {
         if (!active) return;
-        const message = error instanceof Error ? error.message : "Error al cargar los datos.";
+        const message =
+          error instanceof Error ? error.message : "Error al cargar los datos.";
         setServiceError(message);
         toast.error(message);
       } finally {
@@ -199,7 +265,9 @@ export function BookingFlow({
       setSlotsError("");
       try {
         const targetBarbers =
-          barberId === "any" ? barbers : barbers.filter((barber) => barber.id === barberId);
+          barberId === "any"
+            ? barbers
+            : barbers.filter((barber) => barber.id === barberId);
         if (targetBarbers.length === 0) {
           setSlots([]);
           return;
@@ -211,21 +279,44 @@ export function BookingFlow({
               date: selectedDate,
               serviceId: selectedServiceId,
             });
-            const response = await fetch(`/api/public/${slug}/availability?${query}`, {
-              signal: controller.signal,
-            });
+            const response = await fetch(
+              `/api/public/${slug}/availability?${query}`,
+              {
+                signal: controller.signal,
+              },
+            );
             const data = await response.json();
-            if (!response.ok) throw new Error(data.error || "No pudimos consultar los horarios.");
+            if (!response.ok)
+              throw new Error(
+                data.error || "No pudimos consultar los horarios.",
+              );
             if (!Array.isArray(data))
-              throw new Error("Recibimos una respuesta inesperada al consultar horarios.");
-            return (data as Omit<Slot, "barberId">[]).map((slot) => ({ ...slot, barberId: barber.id }));
+              throw new Error(
+                "Recibimos una respuesta inesperada al consultar horarios.",
+              );
+            return (data as Omit<Slot, "barberId">[]).map((slot) => ({
+              ...slot,
+              barberId: barber.id,
+            }));
           }),
         );
         if (controller.signal.aborted) return;
-        setSlots(uniqueTimes(results));
+        const open = uniqueTimes(results);
+        if (autoDay.current && !open.length) {
+          const next = dates.find((d) => d.value > selectedDate);
+          if (next && next.value <= dates[3].value) {
+            setSelectedDate(next.value);
+            return;
+          }
+        }
+        autoDay.current = false;
+        setSlots(open);
       } catch (error) {
         if (controller.signal.aborted) return;
-        const message = error instanceof Error ? error.message : "No se pudieron cargar los horarios.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : "No se pudieron cargar los horarios.";
         setSlotsError(message);
         setSlots([]);
         toast.error(message);
@@ -235,24 +326,42 @@ export function BookingFlow({
     }
     void loadSlots();
     return () => controller.abort();
-  }, [step, availabilityRetry, barberId, barbers, selectedDate, selectedService, serviceId, slug]);
+  }, [
+    step,
+    availabilityRetry,
+    barberId,
+    barbers,
+    selectedDate,
+    selectedService,
+    serviceId,
+    slug,
+    dates,
+  ]);
 
   const slotsByPeriod = useMemo(
     () => ({
-      morning: slots.filter((slot) => Number(formatTime(slot.start).slice(0, 2)) < 12),
+      morning: slots.filter(
+        (slot) => Number(formatTime(slot.start).slice(0, 2)) < 12,
+      ),
       afternoon: slots.filter(
         (slot) =>
-          Number(formatTime(slot.start).slice(0, 2)) >= 12 && Number(formatTime(slot.start).slice(0, 2)) < 18,
+          Number(formatTime(slot.start).slice(0, 2)) >= 12 &&
+          Number(formatTime(slot.start).slice(0, 2)) < 18,
       ),
-      evening: slots.filter((slot) => Number(formatTime(slot.start).slice(0, 2)) >= 18),
+      evening: slots.filter(
+        (slot) => Number(formatTime(slot.start).slice(0, 2)) >= 18,
+      ),
     }),
     [slots],
   );
 
   const goToStep = (nextStep: number) => {
-    if (nextStep === 2 && !serviceId) return toast.error("Elige un servicio para continuar.");
+    if (nextStep === 2 && !serviceId)
+      return toast.error("Elige un servicio para continuar.");
     if (nextStep === 3 && !barberId)
-      return toast.error("Elige un barbero o selecciona cualquiera disponible.");
+      return toast.error(
+        "Elige un barbero o selecciona cualquiera disponible.",
+      );
     if (nextStep === 4 && (!selectedSlot || !assignedBarberId))
       return toast.error("Elige un horario disponible.");
     if (submitting || busy.current || nextStep === step || result) return;
@@ -276,9 +385,11 @@ export function BookingFlow({
   const submitBooking = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (!selectedService || !selectedSlot || !assignedBarberId || result) return;
+      if (!selectedService || !selectedSlot || !assignedBarberId || result)
+        return;
       const normalizedWhatsapp = whatsapp.replace(/[^\d+]/g, "");
-      if (name.trim().length < 2) return toast.error("Escribe tu nombre para continuar.");
+      if (name.trim().length < 2)
+        return toast.error("Escribe tu nombre para continuar.");
       if (!/^\+?[0-9]{6,15}$/.test(normalizedWhatsapp))
         return toast.error("Ingresa un número de WhatsApp válido.");
       if (busy.current) return;
@@ -293,6 +404,7 @@ export function BookingFlow({
             serviceId: selectedService.id,
             startAt: selectedSlot.start,
             customerName: name.trim(),
+            remember,
             customerWhatsapp: normalizedWhatsapp,
           }),
         });
@@ -306,7 +418,10 @@ export function BookingFlow({
             setLoadingSlots(true);
             setStep(3);
             setAvailabilityRetry((count) => count + 1);
-            toast.error(data.error || "Ese horario acaba de ocuparse. Elige otro disponible.");
+            toast.error(
+              data.error ||
+                "Ese horario acaba de ocuparse. Elige otro disponible.",
+            );
             return;
           }
           throw new Error(data.error || "No pudimos confirmar la reserva.");
@@ -318,16 +433,33 @@ export function BookingFlow({
         setMobileSummaryOpen(false);
         setResult(data as AppointmentResult);
         setStep(5);
-        toast.success(data.status==="CONFIRMED"?"Cita confirmada. Guarda el código de tu cita.":"Solicitud recibida. Guarda el código de tu cita.");
+        toast.success(
+          data.status === "CONFIRMED"
+            ? "Cita confirmada. Guarda el código de tu cita."
+            : "Solicitud recibida. Guarda el código de tu cita.",
+        );
       } catch (error) {
-        const message = error instanceof Error ? error.message : "No pudimos confirmar la reserva.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : "No pudimos confirmar la reserva.";
         toast.error(message);
       } finally {
         busy.current = false;
         setSubmitting(false);
       }
     },
-    [assignedBarberId, name, selectedService, selectedSlot, slug, whatsapp, result, barberId],
+    [
+      assignedBarberId,
+      name,
+      selectedService,
+      selectedSlot,
+      slug,
+      whatsapp,
+      result,
+      barberId,
+      remember,
+    ],
   );
 
   const whatsappNumber = shopWhatsapp?.replace(/\D/g, "");
@@ -336,7 +468,8 @@ export function BookingFlow({
       ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hola, soy ${name}. Reservé ${selectedService.name} en ${formatAppointmentDate(result.startAt)}.`)}`
       : null;
   const chosenBarberName =
-    selectedBarber?.displayName || (barberId === "any" ? "Cualquiera disponible" : "Por elegir");
+    selectedBarber?.displayName ||
+    (barberId === "any" ? "Cualquiera disponible" : "Por elegir");
   const progress = (step - 1) * 25;
 
   return (
@@ -360,13 +493,30 @@ export function BookingFlow({
         </span>
       </div>
 
-      <div ref={pane} tabIndex={-1} aria-label={stepNames[step - 1]} className="public-booking-stepper mt-8">
+      <div
+        ref={pane}
+        style={
+          saved && (step === 3 || step === 4) ? { display: "none" } : undefined
+        }
+        tabIndex={-1}
+        aria-label={stepNames[step - 1]}
+        className="public-booking-stepper mt-8"
+      >
         <div className="public-booking-progress">
-          <motion.span animate={{ width: `${progress}%` }} transition={{ duration: 0.35 }} />
+          <motion.span
+            animate={{ width: `${progress}%` }}
+            transition={{ duration: 0.35 }}
+          />
         </div>
         {stepNames.map((label, index) => {
           const number = index + 1;
-          const Icon = [Scissors, UserRound, CalendarDays, UsersRound, CheckCircle2][index];
+          const Icon = [
+            Scissors,
+            UserRound,
+            CalendarDays,
+            UsersRound,
+            CheckCircle2,
+          ][index];
           return (
             <button
               type="button"
@@ -402,7 +552,9 @@ export function BookingFlow({
                       <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">
                         Paso 01
                       </p>
-                      <h2 className="mt-1 font-display text-2xl sm:text-3xl">Elige un servicio</h2>
+                      <h2 className="mt-1 font-display text-2xl sm:text-3xl">
+                        Elige un servicio
+                      </h2>
                     </div>
                     <span className="rounded-full border border-[var(--public-border)] px-3 py-1 text-xs text-[var(--public-muted)]">
                       {services.length} servicios
@@ -411,7 +563,9 @@ export function BookingFlow({
                   <div className="mt-5 flex flex-wrap gap-2">
                     {categories
                       .filter(
-                        (item) => item.value === "TODOS" || services.some((s) => s.category === item.value),
+                        (item) =>
+                          item.value === "TODOS" ||
+                          services.some((s) => s.category === item.value),
                       )
                       .map((item) => (
                         <button
@@ -437,7 +591,10 @@ export function BookingFlow({
                   {loadingData ? (
                     <div className="mt-5 grid gap-3">
                       {[1, 2, 3].map((item) => (
-                        <div key={item} className="public-booking-skeleton h-24" />
+                        <div
+                          key={item}
+                          className="public-booking-skeleton h-24"
+                        />
                       ))}
                     </div>
                   ) : serviceError ? (
@@ -463,16 +620,22 @@ export function BookingFlow({
                         >
                           <PublicImage
                             src={
-                              service.imageUrl || publicImages.services[index % publicImages.services.length]
+                              service.imageUrl ||
+                              publicImages.services[
+                                index % publicImages.services.length
+                              ]
                             }
                             alt=""
                             className="size-[72px] shrink-0 rounded-xl"
                             sizes="72px"
                           />
                           <span className="min-w-0 flex-1 text-left">
-                            <span className="block font-display text-lg">{service.name}</span>
+                            <span className="block font-display text-lg">
+                              {service.name}
+                            </span>
                             <span className="mt-1 block line-clamp-1 text-xs text-[var(--public-muted)]">
-                              {service.description || service.category.toLowerCase()}
+                              {service.description ||
+                                service.category.toLowerCase()}
                             </span>
                             <span className="mt-2 flex items-center gap-1 text-[11px] text-[var(--public-muted)]">
                               <Clock3 size={12} />
@@ -494,7 +657,10 @@ export function BookingFlow({
                     </div>
                   ) : (
                     <div className="public-booking-empty mt-5">
-                      <Scissors size={28} className="text-[var(--public-accent)]" />
+                      <Scissors
+                        size={28}
+                        className="text-[var(--public-accent)]"
+                      />
                       <p>
                         {services.length
                           ? "No encontramos servicios para estos filtros."
@@ -517,15 +683,22 @@ export function BookingFlow({
 
               {step === 2 && (
                 <div>
-                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 02</p>
-                  <h2 className="mt-1 font-display text-2xl sm:text-3xl">¿Con quién te atiendes?</h2>
+                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">
+                    Paso 02
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl sm:text-3xl">
+                    ¿Con quién te atiendes?
+                  </h2>
                   <p className="mt-2 text-sm text-[var(--public-muted)]">
                     O deja que encontremos al profesional disponible para ti.
                   </p>
                   {loadingData ? (
                     <div className="mt-5 grid gap-3">
                       {[1, 2, 3].map((item) => (
-                        <div key={item} className="public-booking-skeleton h-24" />
+                        <div
+                          key={item}
+                          className="public-booking-skeleton h-24"
+                        />
                       ))}
                     </div>
                   ) : (
@@ -540,7 +713,9 @@ export function BookingFlow({
                           <UsersRound size={25} />
                         </span>
                         <span className="flex-1 text-left">
-                          <span className="block font-display text-lg">Cualquiera disponible</span>
+                          <span className="block font-display text-lg">
+                            Cualquiera disponible
+                          </span>
                           <span className="mt-1 block text-xs text-[var(--public-muted)]">
                             Mostramos cada hora libre una sola vez
                           </span>
@@ -567,7 +742,9 @@ export function BookingFlow({
                             sizes="68px"
                           />
                           <span className="min-w-0 flex-1 text-left">
-                            <span className="block font-display text-lg">{barber.displayName}</span>
+                            <span className="block font-display text-lg">
+                              {barber.displayName}
+                            </span>
                             <span className="mt-1 block truncate text-xs text-[var(--public-muted)]">
                               {barber.specialty || "Barbero profesional"}
                             </span>
@@ -585,7 +762,10 @@ export function BookingFlow({
                       ))}
                       {barbers.length === 0 && (
                         <div className="public-booking-empty">
-                          <UsersRound size={25} className="text-[var(--public-accent)]" />
+                          <UsersRound
+                            size={25}
+                            className="text-[var(--public-accent)]"
+                          />
                           <p>No hay barberos disponibles en este momento.</p>
                         </div>
                       )}
@@ -611,14 +791,41 @@ export function BookingFlow({
                 </div>
               )}
 
+              {saved && step < 5 && (
+                <div
+                  tabIndex={-1}
+                  id="repeat-heading"
+                  className="mb-4 scroll-mt-24 border-l-2 border-[var(--public-accent)] pl-4"
+                >
+                  <strong>Reserva rápida · {name}</strong>
+                  <p>
+                    {selectedService?.name} · {chosenBarberName}
+                  </p>
+                  <button
+                    type="button"
+                    className="min-h-11 underline text-sm"
+                    onClick={forget}
+                  >
+                    Olvidar mis datos
+                  </button>
+                </div>
+              )}
               {step === 3 && (
                 <div>
-                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 03</p>
-                  <h2 className="mt-1 font-display text-2xl sm:text-3xl">Elige día y hora</h2>
+                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">
+                    {saved ? "Reserva rápida · 1 de 2" : "Paso 03"}
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl sm:text-3xl">
+                    Elige día y hora
+                  </h2>
                   <p className="mt-2 text-sm text-[var(--public-muted)]">
                     Hora de Lima (Perú). Elige una fecha y después una hora.
                   </p>
-                  <div className="public-date-strip mt-5" role="group" aria-label="Elegir fecha">
+                  <div
+                    className="public-date-strip mt-5"
+                    role="group"
+                    aria-label="Elegir fecha"
+                  >
                     {dates.map((date) => (
                       <button
                         type="button"
@@ -638,7 +845,10 @@ export function BookingFlow({
                       <div className="public-booking-skeleton mb-4 h-6 w-28" />
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                         {Array.from({ length: 8 }).map((_, index) => (
-                          <div key={index} className="public-booking-skeleton h-11" />
+                          <div
+                            key={index}
+                            className="public-booking-skeleton h-11"
+                          />
                         ))}
                       </div>
                     </div>
@@ -648,7 +858,9 @@ export function BookingFlow({
                       <button
                         type="button"
                         className="public-chip public-chip-active mt-3"
-                        onClick={() => setAvailabilityRetry((count) => count + 1)}
+                        onClick={() =>
+                          setAvailabilityRetry((count) => count + 1)
+                        }
                       >
                         Volver a cargar
                       </button>
@@ -660,19 +872,25 @@ export function BookingFlow({
                         ["afternoon", "Tarde", "12:00 – 18:00"],
                         ["evening", "Noche", "Desde las 18:00"],
                       ].map(([period, label, time]) => {
-                        const periodSlots = slotsByPeriod[period as keyof typeof slotsByPeriod];
+                        const periodSlots =
+                          slotsByPeriod[period as keyof typeof slotsByPeriod];
                         return periodSlots.length ? (
                           <div key={period}>
                             <div className="mb-3 flex items-center justify-between">
                               <h3 className="font-display text-xl">{label}</h3>
-                              <span className="text-[10px] text-[var(--public-muted)]">{time}</span>
+                              <span className="text-[10px] text-[var(--public-muted)]">
+                                {time}
+                              </span>
                             </div>
                             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                               {periodSlots.map((slot) => (
                                 <button
                                   key={`${slot.barberId}-${slot.start}`}
                                   type="button"
-                                  title={barbers.find((b) => b.id === slot.barberId)?.displayName}
+                                  title={
+                                    barbers.find((b) => b.id === slot.barberId)
+                                      ?.displayName
+                                  }
                                   onClick={() => selectSlot(slot)}
                                   className={`public-time-option ${selectedSlot?.start === slot.start && selectedSlot.barberId === slot.barberId ? "public-time-selected" : ""}`}
                                 >
@@ -685,15 +903,21 @@ export function BookingFlow({
                       })}
                       {barberId === "any" && (
                         <p className="text-xs text-[var(--public-muted)]">
-                          Al elegir un horario, asignaremos al barbero disponible correspondiente.
+                          Al elegir un horario, asignaremos al barbero
+                          disponible correspondiente.
                         </p>
                       )}
                     </div>
                   ) : (
                     <div className="public-booking-empty mt-6">
-                      <CalendarDays size={26} className="text-[var(--public-accent)]" />
+                      <CalendarDays
+                        size={26}
+                        className="text-[var(--public-accent)]"
+                      />
                       <div>
-                        <h3 className="font-display text-lg">No hay horarios para este día.</h3>
+                        <h3 className="font-display text-lg">
+                          No hay horarios para este día.
+                        </h3>
                         <p className="mt-1 text-xs text-[var(--public-muted)]">
                           Elige otra fecha o cambia de barbero.
                         </p>
@@ -702,7 +926,9 @@ export function BookingFlow({
                             type="button"
                             className="public-button px-4 py-2 mt-3"
                             onClick={() => {
-                              const next = dates.find((d) => d.value > selectedDate);
+                              const next = dates.find(
+                                (d) => d.value > selectedDate,
+                              );
                               if (next) chooseDate(next.value);
                             }}
                           >
@@ -726,10 +952,15 @@ export function BookingFlow({
 
               {step === 4 && (
                 <form onSubmit={submitBooking}>
-                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">Paso 04</p>
-                  <h2 className="mt-1 font-display text-2xl sm:text-3xl">¿A nombre de quién?</h2>
+                  <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">
+                    {saved ? "Reserva rápida · 2 de 2" : "Paso 04"}
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl sm:text-3xl">
+                    {saved ? "Revisa tu cita" : "¿A nombre de quién?"}
+                  </h2>
                   <p className="mt-2 text-sm text-[var(--public-muted)]">
-                    Usaremos tu WhatsApp solo para confirmar los detalles de tu cita.
+                    Usaremos tu WhatsApp solo para confirmar los detalles de tu
+                    cita.
                   </p>
                   <label className="public-booking-field mt-6">
                     <span>Nombre completo</span>
@@ -757,20 +988,42 @@ export function BookingFlow({
                     />
                     <small>Incluye el código de país si corresponde.</small>
                   </label>
+                  <label className="flex min-h-12 items-center gap-3 mt-4 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0"
+                      checked={remember}
+                      onChange={(e) => setRemember(e.target.checked)}
+                    />
+                    Recordar mi nombre, WhatsApp y selección durante 30 días en
+                    este dispositivo privado.
+                  </label>
                   <div className="public-booking-confirm-summary mt-6">
-                    <CheckCircle2 size={18} className="text-[var(--public-accent)]" />
+                    <CheckCircle2
+                      size={18}
+                      className="text-[var(--public-accent)]"
+                    />
                     <span>
                       {selectedService?.name} · {chosenBarberName}
                       <br />
-                      {selectedSlot && formatAppointmentDate(selectedSlot.start)} · S/{" "}
-                      {selectedService?.price.toFixed(2)}
+                      {selectedSlot &&
+                        formatAppointmentDate(selectedSlot.start)}{" "}
+                      · S/ {selectedService?.price.toFixed(2)}
                       <br />
-                      {autoConfirm?"Confirmación inmediata si el horario sigue disponible.":"Pendiente hasta que la barbería confirme."}
+                      {autoConfirm
+                        ? "Confirmación inmediata si el horario sigue disponible."
+                        : "Pendiente hasta que la barbería confirme."}
                     </span>
                   </div>
                   <p className="mt-4 text-sm">
-                    La barbería usará tu nombre y WhatsApp para gestionar la cita.{" "}
-                    <a href="/legal#privacidad" target="_blank" rel="noreferrer" className="underline">
+                    La barbería usará tu nombre y WhatsApp para gestionar la
+                    cita.{" "}
+                    <a
+                      href="/legal#privacidad"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline"
+                    >
                       Aviso de privacidad
                     </a>
                   </p>
@@ -783,8 +1036,17 @@ export function BookingFlow({
                     >
                       <ArrowLeft size={15} /> Elegir otro horario
                     </button>
-                    <button type="submit" className="public-button px-5 py-3" disabled={submitting}>
-                      {submitting ? "Enviando…" : autoConfirm?"Reservar cita":"Solicitar cita"} <ArrowRight size={16} />
+                    <button
+                      type="submit"
+                      className="public-button px-5 py-3"
+                      disabled={submitting}
+                    >
+                      {submitting
+                        ? "Enviando…"
+                        : autoConfirm
+                          ? "Reservar cita"
+                          : "Solicitar cita"}{" "}
+                      <ArrowRight size={16} />
                     </button>
                   </div>
                 </form>
@@ -803,9 +1065,15 @@ export function BookingFlow({
                   <p className="mt-6 text-[10px] font-bold uppercase tracking-[.22em] text-[var(--public-accent)]">
                     Todo listo
                   </p>
-                  <h2 className="mt-2 font-display text-3xl sm:text-4xl">{result.status==="CONFIRMED"?"Cita confirmada":"Solicitud recibida"}</h2>
+                  <h2 className="mt-2 font-display text-3xl sm:text-4xl">
+                    {result.status === "CONFIRMED"
+                      ? "Cita confirmada"
+                      : "Solicitud recibida"}
+                  </h2>
                   <p className="mt-2 text-sm text-[var(--public-muted)]">
-                    {result.status==="CONFIRMED"?"Tu horario está confirmado. Guarda el código y añade la cita a tu calendario.":"La barbería debe confirmar tu solicitud. Guarda el código para consultar su estado."}
+                    {result.status === "CONFIRMED"
+                      ? "Tu horario está confirmado. Guarda el código y añade la cita a tu calendario."
+                      : "La barbería debe confirmar tu solicitud. Guarda el código para consultar su estado."}
                   </p>
                   <div className="public-ticket mx-auto mt-7 max-w-lg text-left">
                     <div className="booking-code">
@@ -815,7 +1083,9 @@ export function BookingFlow({
                         type="button"
                         onClick={async () => {
                           try {
-                            await navigator.clipboard.writeText(result.publicToken);
+                            await navigator.clipboard.writeText(
+                              result.publicToken,
+                            );
                             setCopied(true);
                             setCopyError(false);
                           } catch {
@@ -825,14 +1095,20 @@ export function BookingFlow({
                       >
                         {copied ? "Código copiado" : "Copiar código"}
                       </button>
-                      {copyError && <p role="status">Selecciona el código y cópialo manualmente.</p>}
+                      {copyError && (
+                        <p role="status">
+                          Selecciona el código y cópialo manualmente.
+                        </p>
+                      )}
                     </div>
                     <div className="flex items-start justify-between gap-3 border-b border-dashed border-[var(--public-border)] pb-4">
                       <div>
                         <p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">
                           Servicio
                         </p>
-                        <p className="mt-1 font-display text-xl">{selectedService.name}</p>
+                        <p className="mt-1 font-display text-xl">
+                          {selectedService.name}
+                        </p>
                       </div>
                       <span className="text-right font-semibold text-[var(--public-accent)]">
                         S/ {selectedService.price.toFixed(2)}
@@ -843,19 +1119,25 @@ export function BookingFlow({
                         <p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">
                           Barbero
                         </p>
-                        <p className="mt-1 text-sm">{selectedBarber?.displayName || "Equipo disponible"}</p>
+                        <p className="mt-1 text-sm">
+                          {selectedBarber?.displayName || "Equipo disponible"}
+                        </p>
                       </div>
                       <div>
                         <p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">
                           Duración
                         </p>
-                        <p className="mt-1 text-sm">{selectedService.durationMin} min</p>
+                        <p className="mt-1 text-sm">
+                          {selectedService.durationMin} min
+                        </p>
                       </div>
                       <div className="col-span-2">
                         <p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">
                           Fecha y hora
                         </p>
-                        <p className="mt-1 text-sm capitalize">{formatAppointmentDate(result.startAt)}</p>
+                        <p className="mt-1 text-sm capitalize">
+                          {formatAppointmentDate(result.startAt)}
+                        </p>
                       </div>
                       <div>
                         <p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">
@@ -867,7 +1149,11 @@ export function BookingFlow({
                         <p className="text-[10px] uppercase tracking-[.18em] text-[var(--public-muted)]">
                           Estado
                         </p>
-                        <p className="mt-1 text-sm">{result.status==="CONFIRMED"?"Confirmada":"Pendiente de confirmación"}</p>
+                        <p className="mt-1 text-sm">
+                          {result.status === "CONFIRMED"
+                            ? "Confirmada"
+                            : "Pendiente de confirmación"}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -875,7 +1161,9 @@ export function BookingFlow({
                     <button
                       type="button"
                       className="public-ghost-button px-4 py-2.5 text-xs"
-                      onClick={() => downloadCalendar(result, selectedService.name, shopName)}
+                      onClick={() =>
+                        downloadCalendar(result, selectedService.name, shopName)
+                      }
                     >
                       Agregar al calendario <CalendarDays size={14} />
                     </button>
@@ -915,7 +1203,9 @@ export function BookingFlow({
           </div>
         )}
         {step < 5 && (
-          <aside className={`public-booking-aside ${mobileSummaryOpen ? "public-booking-aside-open" : ""}`}>
+          <aside
+            className={`public-booking-aside ${mobileSummaryOpen ? "public-booking-aside-open" : ""}`}
+          >
             <button
               type="button"
               className="public-booking-aside-toggle"
@@ -925,21 +1215,29 @@ export function BookingFlow({
             >
               <span>
                 {selectedService
-                  ? selectedService.name + " · S/ " + selectedService.price.toFixed(2)
+                  ? selectedService.name +
+                    " · S/ " +
+                    selectedService.price.toFixed(2)
                   : "Resumen de tu cita"}
               </span>
               <ChevronDown size={17} />
             </button>
             <div className="public-booking-aside-content">
               {step === 1 && selectedService && (
-                <button type="button" className="public-button booking-continue" onClick={() => goToStep(2)}>
+                <button
+                  type="button"
+                  className="public-button booking-continue"
+                  onClick={() => goToStep(2)}
+                >
                   Continuar con este servicio <ArrowRight size={15} />
                 </button>
               )}
               <p className="hidden text-[10px] font-bold uppercase tracking-[.2em] text-[var(--public-accent)] lg:block">
                 Tu elección
               </p>
-              <h2 className="hidden mt-2 font-display text-2xl lg:block">Resumen de tu cita</h2>
+              <h2 className="hidden mt-2 font-display text-2xl lg:block">
+                Resumen de tu cita
+              </h2>
               <div className="mt-4 border-t border-[var(--public-border)] pt-4">
                 <div className="public-summary-row">
                   <span className="public-summary-icon">
@@ -982,12 +1280,18 @@ export function BookingFlow({
                   </span>
                   <span>
                     <small>Hora</small>
-                    <strong>{selectedSlot ? formatTime(selectedSlot.start) : "Por elegir"}</strong>
+                    <strong>
+                      {selectedSlot
+                        ? formatTime(selectedSlot.start)
+                        : "Por elegir"}
+                    </strong>
                   </span>
                 </div>
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-[var(--public-border)] pt-4">
-                <span className="text-sm text-[var(--public-muted)]">Total estimado</span>
+                <span className="text-sm text-[var(--public-muted)]">
+                  Total estimado
+                </span>
                 <strong className="font-display text-2xl text-[var(--public-accent)]">
                   S/ {selectedService?.price.toFixed(2) ?? "0.00"}
                 </strong>
@@ -998,11 +1302,22 @@ export function BookingFlow({
                 </p>
               )}
               <div className="mt-4 flex items-center gap-2 rounded-lg bg-[#0f0f11] p-3 text-[10px] leading-4 text-[var(--public-muted)]">
-                <ShieldCheck size={17} className="shrink-0 text-[var(--public-accent)]" />
-                {result?.status==="CONFIRMED"?"Cita confirmada.":result||!autoConfirm?"La barbería confirmará tu solicitud.":"Confirmación al reservar."}
+                <ShieldCheck
+                  size={17}
+                  className="shrink-0 text-[var(--public-accent)]"
+                />
+                {result?.status === "CONFIRMED"
+                  ? "Cita confirmada."
+                  : result || !autoConfirm
+                    ? "La barbería confirmará tu solicitud."
+                    : "Confirmación al reservar."}
               </div>
               {step > 1 && step < 5 && (
-                <button type="button" className="public-text-link mt-4 text-xs" onClick={() => setStep(1)}>
+                <button
+                  type="button"
+                  className="public-text-link mt-4 text-xs"
+                  onClick={() => setStep(1)}
+                >
                   <ArrowLeft size={13} /> Cambiar servicio
                 </button>
               )}

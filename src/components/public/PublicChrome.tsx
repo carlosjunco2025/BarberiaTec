@@ -1,5 +1,6 @@
 "use client";
 
+import {siteAccent} from "@/lib/site-color";
 import Image from "next/image";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
@@ -26,7 +27,7 @@ type PublicShop = {
   name: string;
   slug: string;
   logoUrl: string | null;
-  primaryColor: string;theme?:string;showGallery?:boolean;
+  primaryColor: string;theme?:string;font?:string;motion?:string;whiteLabel?:boolean;showGallery?:boolean;
   address: string | null;
   phone: string | null;
   whatsapp: string | null;
@@ -104,9 +105,11 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+  const navigation:Record<string,number[]>={urban:[0,4,1,2,3,5],nordic:[0,1,4,3,2,5],heritage:[0,2,1,4,5,3],neon:[0,4,2,1,3,5],executive:[0,1,2,5,3,4]}
+  const orderedLinks=navigation[shop.theme??""]?.map(i=>links[i])??links
   const nav = (mobile = false) => (
     <>
-      {links.filter(link=>shop.showGallery!==false||link.href!=="#galeria").map((link) => (
+      {orderedLinks.filter(link=>shop.showGallery!==false||link.href!=="#galeria").map((link) => (
         <Link
           key={link.label}
           aria-current={path === "/" + shop.slug + link.href ? "page" : undefined}
@@ -123,8 +126,8 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
   return (
     <div
       className="public-site atelier"
-      data-theme={shop.theme} data-booking={booking}
-      style={{ "--shop-color": shop.primaryColor } as React.CSSProperties}
+      data-theme={shop.theme} data-font={shop.font} data-motion={shop.motion} data-booking={booking}
+      style={{ "--shop-color": shop.primaryColor,"--public-accent":siteAccent(shop.primaryColor,shop.theme==="nordic") } as React.CSSProperties}
     >
       <div className="public-topline">
         <div className="public-container flex min-h-9 items-center justify-between gap-4 text-[11px] sm:text-xs">
@@ -397,7 +400,7 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
           )}
           <div className="mt-12 flex flex-col gap-3 border-t border-[var(--public-border)] pt-5 text-xs text-[var(--public-muted)] sm:flex-row sm:items-center sm:justify-between">
             <p>
-              © {new Date().getFullYear()} {shop.name}. Hecho para quienes cuidan su estilo.
+              © {new Date().getFullYear()} {shop.name}. {!shop.whiteLabel&&<span> · Reservas con BarberiaTec</span>}
             </p>
             <Link href="/legal#privacidad">Privacidad y condiciones</Link>
           </div>

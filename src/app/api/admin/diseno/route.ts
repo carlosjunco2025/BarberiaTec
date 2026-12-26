@@ -1,8 +1,18 @@
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
-import { assetIds, getSite, photos, siteSchema, type Site } from "@/lib/site";
+import {
+  snapshots,
+  levelFor,
+  planIssue,
+  assetIds,
+  getSite,
+  photos,
+  siteSchema,
+  type Site,
+} from "@/lib/site";
 import { z } from "zod";
-import sharp from "sharp";
+import { cleanPhoto } from "@/server/site-photo";
+import { quota } from "@/server/guard";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
@@ -24,6 +34,8 @@ export async function POST(req: Request) {
   const limit = 8 * 1024 * 1024;
   if (Number(req.headers.get("content-length")) > limit)
     return error("Guarda menos fotos a la vez", 413);
+  if (!(await quota("design:" + id, 30, 60)))
+    return error("Demasiados guardados. Espera un minuto.", 429);
   const reader = req.body?.getReader();
   if (!reader) return error("Faltan datos");
   const chunks: Uint8Array[] = [];
@@ -50,30 +62,16 @@ export async function POST(req: Request) {
   const { site, action, version } = input.data;
   if (!site && action !== "discard") return error("Falta el diseño");
   const uploads: { id: string; webp: string; barbershopId: string }[] = [];
-  async function convert(uri: string) {
+  async function convert(uri: string, logo = false) {
     if (!uri.startsWith("data:")) return uri;
-    const image = sharp(Buffer.from(uri.split(",")[1], "base64"), {
-      limitInputPixels: 6000000,
-    });
-    const meta = await image.metadata();
-    if (meta.format !== "webp" || (meta.pages ?? 1) > 1) throw Error();
-    const webp = await image
-      .rotate()
-      .resize({
-        width: 1920,
-        height: 1920,
-        fit: "inside",
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 85 })
-      .toBuffer();
+    const webp = await cleanPhoto(uri, logo);
     const key = randomUUID().replaceAll("-", "");
     uploads.push({ id: key, barbershopId: id, webp: webp.toString("base64") });
     return "/api/fotos/" + key;
   }
   try {
     if (site && action !== "discard") {
-      site.logoUrl = await convert(site.logoUrl);
+      site.logoUrl = await convert(site.logoUrl, true);
       for (const photo of photos(site))
         photo.image = await convert(photo.image);
     }
@@ -84,11 +82,26 @@ export async function POST(req: Request) {
     const result = await prisma.$transaction(async (tx) => {
       const shop = await tx.barbershop.findUniqueOrThrow({
         where: { id },
-        include: { site: true },
+        include: {
+          site: true,
+          subscription: { select: { plan: { select: { name: true } } } },
+        },
       });
       const current = getSite(shop, shop.site?.published);
       const next: Site = action === "discard" ? current : site!;
       const published = action === "publish" ? next : current;
+      if (action !== "discard") {
+        const issue = planIssue(next, levelFor(shop.subscription?.plan.name));
+        if (issue) throw new Conflict(issue);
+      }
+      const previous = snapshots(shop.site?.published);
+      const history =
+        action === "publish"
+          ? [
+              { at: new Date().toISOString(), site: current },
+              ...previous,
+            ].slice(0, 5)
+          : previous;
       const barbershopId = id;
       await tx.siteEdition.upsert({
         where: { barbershopId },
@@ -100,7 +113,10 @@ export async function POST(req: Request) {
         data: {
           version: { increment: 1 },
           draft: action === "draft" ? JSON.stringify(next) : null,
-          published: action === "publish" ? JSON.stringify(next) : undefined,
+          published:
+            action === "publish"
+              ? JSON.stringify({ ...next, history })
+              : undefined,
         },
       });
       if (!saved.count)
@@ -109,7 +125,13 @@ export async function POST(req: Request) {
         );
       if (uploads.length) await tx.siteAsset.createMany({ data: uploads });
       const live = assetIds(published),
-        keep = [...new Set([...live, ...assetIds(next)])];
+        keep = [
+          ...new Set([
+            ...live,
+            ...assetIds(next),
+            ...history.flatMap((h) => assetIds(h.site)),
+          ]),
+        ];
       if (
         (await tx.siteAsset.count({
           where: { barbershopId, id: { in: keep } },
@@ -120,6 +142,10 @@ export async function POST(req: Request) {
         );
       await tx.siteAsset.deleteMany({
         where: { barbershopId, id: { notIn: keep } },
+      });
+      await tx.siteAsset.updateMany({
+        where: { barbershopId, id: { notIn: live }, published: true },
+        data: { published: false },
       });
       await tx.siteAsset.updateMany({
         where: { barbershopId, id: { in: live } },
@@ -140,7 +166,7 @@ export async function POST(req: Request) {
           },
         });
       }
-      return { slug: shop.slug, site: next, version: version + 1 };
+      return { slug: shop.slug, site: next, history, version: version + 1 };
     });
     revalidatePath("/" + result.slug, "layout");
     return Response.json(result);

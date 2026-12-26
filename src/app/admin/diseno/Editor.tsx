@@ -1,7 +1,22 @@
 "use client";
+import { inspectPhoto } from "@/lib/photo-format";
+import { Live, type Data } from "./Live";
+import {
+  templates,
+  layoutFor,
+  sectionKeys,
+  tiers,
+  planIssue,
+  type Template,
+  type Snapshot,
+} from "@/lib/site";
+
 import { useEffect, useState } from "react";
 import { sections, themes, type Site } from "@/lib/site";
 import {
+  Undo2,
+  Redo2,
+  RotateCcw,
   ImagePlus,
   ArrowUp,
   ArrowDown,
@@ -19,6 +34,15 @@ async function resize(file: File, logo: boolean) {
     !["image/jpeg", "image/png", "image/webp"].includes(file.type)
   )
     throw Error("Elige una imagen JPG, PNG o WebP de hasta 12 MB.");
+  const type: Record<string, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+  };
+  if (type[file.name.split(".").pop()?.toLowerCase() ?? ""] !== file.type)
+    throw Error("La extensión no coincide con el tipo de foto.");
+  inspectPhoto(new Uint8Array(await file.arrayBuffer()), file.type);
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(
     1,
@@ -28,33 +52,49 @@ async function resize(file: File, logo: boolean) {
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw Error("No se pudo procesar la foto");
+  if (!ctx) {
+    bitmap.close();
+    throw Error("No se pudo procesar la foto");
+  }
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   for (const q of [0.88, 0.74, 0.56, 0.38]) {
     const result = canvas.toDataURL("image/webp", q);
-    if (result.length < 900000 && result.startsWith("data:image/webp"))
+    if (
+      result.startsWith("data:image/webp;base64,") &&
+      result.length < 900000 &&
+      result.startsWith("data:image/webp")
+    )
       return result;
   }
   throw Error("La foto es demasiado grande. Elige una de menor resolución.");
 }
 const tabs = [
-  "Identidad",
+  "Plantillas",
   "Portada",
   "Galería",
   "Comparador",
   "Secciones",
   "Contacto",
+  "Historial",
 ];
 type Photo = Site["left"];
 export function Editor({
   initial,
+  level,
+  previous,
+  data: content,
+  hours,
   slug,
   name,
   version,
   draft,
 }: {
   initial: Site;
+  level: number;
+  previous: Snapshot[];
+  data: Data["data"];
+  hours: Data["hours"];
   slug: string;
   name: string;
   version: number;
@@ -67,6 +107,83 @@ export function Editor({
     [dirty, change] = useState(false),
     [hasDraft, mark] = useState(draft),
     [message, say] = useState("");
+  const [history, remember] = useState(previous);
+  const [saved, checkpoint] = useState(initial);
+  const [past, back] = useState<Site[]>([]),
+    [future, forward] = useState<Site[]>([]);
+  const [keepOrder, preserve] = useState(true);
+  function travel(to: Site, undo: boolean) {
+    if (undo) {
+      back(past.slice(0, -1));
+      forward([...future, site]);
+    } else {
+      forward(future.slice(0, -1));
+      back([...past, site]);
+    }
+    set(to);
+    change(to !== saved);
+    say("");
+  }
+  function reset() {
+    if (
+      !confirm(
+        "¿Volver al último diseño guardado? Puedes deshacer este paso. La web pública no cambiará.",
+      )
+    )
+      return;
+    back([...past.slice(-19), site]);
+    forward([]);
+    set(saved);
+    change(false);
+    say("Diseño restablecido. Puedes deshacer este paso.");
+  }
+  const issue = planIssue(site, level);
+  function chooseTemplate(t: Site["theme"]) {
+    const order =
+      keepOrder &&
+      level > 0 &&
+      site.order.some((k, i) => sectionKeys[i] !== k) &&
+      site.order.some((k, i) => layoutFor(site.theme)[i] !== k)
+        ? site.order
+        : layoutFor(t);
+    const classics = {
+      studio: "#c8a66b",
+      editorial: "#debc8e",
+      cinema: "#efb976",
+    };
+    const examples = {
+      studio: ["Tu estilo.", "Tu horario."],
+      editorial: ["Cortes con", "carácter."],
+      cinema: ["Tu próxima", "versión."],
+      obsidian: ["El arte del", "buen corte."],
+      urban: ["Corte limpio.", "Actitud libre."],
+      nordic: ["Menos ruido.", "Más estilo."],
+      heritage: ["Buen corte,", "buena charla."],
+      neon: ["Tu corte.", "Tu señal."],
+      executive: ["Tu tiempo,", "bien cuidado."],
+    };
+    const defaults =
+      (site.title === "Tu estilo." && site.highlight === "Tu horario.") ||
+      Object.values(examples).some(
+        ([a, b]) => a === site.title && b === site.highlight,
+      );
+    const [title, highlight] = examples[t];
+    update({
+      theme: t,
+      order,
+      primaryColor:
+        t === "studio" || t === "editorial" || t === "cinema"
+          ? classics[t]
+          : templates[t].tone,
+      ...(defaults ? { title, highlight } : {}),
+    });
+  }
+  function reorder(i: number, delta: number) {
+    const order = [...site.order];
+    const [key] = order.splice(i, 1);
+    order.splice(i + delta, 0, key);
+    update({ order });
+  }
   useEffect(() => {
     if (!dirty) return;
     const leave = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -74,6 +191,8 @@ export function Editor({
     return () => window.removeEventListener("beforeunload", leave);
   }, [dirty]);
   function update(patch: Partial<Site>) {
+    back((prev) => [...prev.slice(-19), site]);
+    forward([]);
     set((s) => ({ ...s, ...patch }));
     change(true);
     say("");
@@ -113,6 +232,10 @@ export function Editor({
         return;
       }
       set(data.site);
+      checkpoint(data.site);
+      back([]);
+      forward([]);
+      remember(data.history);
       revision(data.version);
       mark(action === "draft");
       change(false);
@@ -212,7 +335,7 @@ export function Editor({
           <p>
             {list.length} de {max} fotos ·{" "}
             {k === "slides"
-              ? "Avance cada 6 segundos"
+              ? "Portada automática según el movimiento elegido"
               : "La primera imagen es la destacada"}
           </p>
           {list.length < max &&
@@ -264,6 +387,26 @@ export function Editor({
           Ver web publicada <ExternalLink size={15} />
         </a>
       </div>
+      <div className="ed-row ed-undo">
+        <button
+          disabled={busy || !past.length}
+          onClick={() => travel(past[past.length - 1], true)}
+        >
+          <Undo2 size={16} />
+          Deshacer
+        </button>
+        <button
+          disabled={busy || !future.length}
+          onClick={() => travel(future[future.length - 1], false)}
+        >
+          <Redo2 size={16} />
+          Rehacer
+        </button>
+        <button disabled={busy || !dirty} onClick={reset}>
+          <RotateCcw size={16} />
+          Restablecer
+        </button>
+      </div>
       <div className="ed-toolbar">
         <div>
           <strong>
@@ -276,8 +419,9 @@ export function Editor({
           <p role="status">
             {busy
               ? "Procesando…"
-              : message ||
-                "Guarda el borrador para previsualizarlo antes de publicar."}
+              : issue ||
+                message ||
+                "Prueba los cambios en vivo. Solo tú y tu equipo autorizado pueden ver el borrador."}
           </p>
         </div>
         <div className="ed-row">
@@ -286,7 +430,10 @@ export function Editor({
               Descartar
             </button>
           )}
-          <button disabled={busy || !dirty} onClick={() => save("draft")}>
+          <button
+            disabled={busy || !!issue || !dirty}
+            onClick={() => save("draft")}
+          >
             Guardar borrador
           </button>
           {!dirty && (
@@ -296,7 +443,7 @@ export function Editor({
           )}
           <button
             className="ed-publish"
-            disabled={busy || (!hasDraft && !dirty)}
+            disabled={busy || !!issue || (!hasDraft && !dirty)}
             onClick={() => save("publish")}
           >
             Publicar
@@ -316,18 +463,114 @@ export function Editor({
             <h2>{tabs[tab]}</h2>
             {tab === 0 && (
               <>
-                <div className="ed-row">
-                  {(Object.keys(themes) as (keyof typeof themes)[]).map((t) => (
+                <p>
+                  Plan {tiers[level]} · Prueba todos los estilos. Cada plantilla
+                  propone su color y, si usas el título de ejemplo, un nuevo
+                  titular.
+                </p>
+                <h3>Colección clásica</h3>
+                <div className="edLooks classics">
+                  {(["studio", "editorial", "cinema"] as const).map((t) => (
                     <button
                       key={t}
+                      data-look={t}
                       aria-pressed={site.theme === t}
-                      onClick={() => update({ theme: t })}
+                      onClick={() => chooseTemplate(t)}
                     >
-                      {site.theme === t && <Check size={15} />}
-                      {themes[t]}
+                      <span>
+                        <PublicImage
+                          src={
+                            site.slides[
+                              ["studio", "editorial", "cinema"].indexOf(t) %
+                                site.slides.length
+                            ].image
+                          }
+                          alt=""
+                          className="size-full"
+                          sizes="160px"
+                        />
+                      </span>
+                      <strong>{themes[t]}</strong>
+                      {site.theme === t && <Check size={16} />}
+                      <small>
+                        {
+                          {
+                            studio: "Imagen lateral · ventajas",
+                            editorial: "Revista · galería",
+                            cinema: "Cine · comparador",
+                          }[t]
+                        }
+                      </small>
                     </button>
                   ))}
                 </div>
+                <h3>Firmas contemporáneas</h3>
+                <div className="edLooks">
+                  {(Object.keys(templates) as Template[]).map((t) => {
+                    const item = templates[t];
+                    return (
+                      <button
+                        key={t}
+                        data-look={t}
+                        aria-pressed={site.theme === t}
+                        onClick={() => chooseTemplate(t)}
+                      >
+                        <span style={{ background: item.tone }} />
+                        <strong>{item.label}</strong>
+                        {site.theme === t && <Check size={16} />}
+                        <small>{item.note}</small>
+                        {item.level > level && (
+                          <small>Desde {tiers[item.level]}</small>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {level > 0 && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={keepOrder}
+                      onChange={(e) => preserve(e.target.checked)}
+                    />{" "}
+                    Conservar mi orden personalizado al cambiar de plantilla
+                  </label>
+                )}
+                <label className="ed-field">
+                  Tipografía
+                  <select
+                    value={site.font}
+                    onChange={(e) =>
+                      update({ font: e.target.value as Site["font"] })
+                    }
+                  >
+                    <option value="auto">Original</option>
+                    <option value="serif">Clásica</option>
+                    <option value="sans">Moderna</option>
+                    <option value="mono">Monoespaciada</option>
+                  </select>
+                </label>
+                <label className="ed-field">
+                  Movimiento
+                  <select
+                    value={site.motion}
+                    onChange={(e) =>
+                      update({ motion: e.target.value as Site["motion"] })
+                    }
+                  >
+                    <option value="off">Sin animación</option>
+                    <option value="soft">Suave</option>
+                    <option value="dynamic">Dinámico · Estudio</option>
+                  </select>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={site.whiteLabel}
+                    onChange={(e) => update({ whiteLabel: e.target.checked })}
+                  />{" "}
+                  Ocultar marca de BarberiaTec · Estudio
+                </label>
                 <label className="ed-row">
                   Color principal{" "}
                   <input
@@ -377,6 +620,17 @@ export function Editor({
                   (intro) => update({ intro }),
                   220,
                 )}
+                {field(
+                  "Vídeo de portada · URL HTTPS opcional",
+                  site.video,
+                  (video) => update({ video }),
+                  1024,
+                  "https://…/portada.mp4",
+                )}
+                <p>
+                  En las seis plantillas nuevas, el vídeo sustituye al carrusel.
+                  Se conservan las fotos como respaldo.
+                </p>
                 {collection("slides", 6)}
               </>
             )}
@@ -398,22 +652,45 @@ export function Editor({
                   Elige qué se muestra en la portada. Las páginas de servicios y
                   productos siguen disponibles.
                 </p>
-                <div className="ed-switches">
-                  {(Object.keys(sections) as Site["hidden"]).map((k) => (
-                    <label key={k}>
-                      <input
-                        type="checkbox"
-                        checked={!site.hidden.includes(k)}
-                        onChange={(e) =>
-                          update({
-                            hidden: e.target.checked
-                              ? site.hidden.filter((a) => a !== k)
-                              : [...site.hidden, k],
-                          })
-                        }
-                      />
-                      {sections[k]}
-                    </label>
+                <button
+                  onClick={() =>
+                    update({ order: layoutFor(site.theme), hidden: [] })
+                  }
+                >
+                  Restablecer secciones de {themes[site.theme]}
+                </button>
+                <div className="ed-order">
+                  {site.order.map((k, i) => (
+                    <div key={k}>
+                      <label key={k}>
+                        <input
+                          type="checkbox"
+                          checked={!site.hidden.includes(k)}
+                          onChange={(e) =>
+                            update({
+                              hidden: e.target.checked
+                                ? site.hidden.filter((a) => a !== k)
+                                : [...site.hidden, k],
+                            })
+                          }
+                        />
+                        {sections[k]}
+                      </label>
+                      <button
+                        aria-label={"Subir " + sections[k]}
+                        disabled={!i}
+                        onClick={() => reorder(i, -1)}
+                      >
+                        <ArrowUp size={15} />
+                      </button>
+                      <button
+                        aria-label={"Bajar " + sections[k]}
+                        disabled={i === site.order.length - 1}
+                        onClick={() => reorder(i, 1)}
+                      >
+                        <ArrowDown size={15} />
+                      </button>
+                    </div>
                   ))}
                 </div>
                 {(
@@ -468,31 +745,40 @@ export function Editor({
                 <p>El teléfono y WhatsApp se gestionan en Configuración.</p>
               </>
             )}
-            <p>Imágenes JPG, PNG o WebP de hasta 12 MB cada una.</p>
+            {tab === 6 && (
+              <>
+                <p>
+                  Últimas cinco versiones sustituidas. Recuperar carga una copia
+                  en el editor sin cambiar la web pública.
+                </p>
+                {!history.length && <p>Aún no hay versiones anteriores.</p>}
+                {history.map((h) => (
+                  <button
+                    key={h.at}
+                    onClick={() => {
+                      if (
+                        !dirty ||
+                        confirm("¿Reemplazar los cambios sin guardar?")
+                      ) {
+                        update(h.site);
+                        select(0);
+                      }
+                    }}
+                  >
+                    Recuperar {themes[h.site.theme]} ·{" "}
+                    {new Date(h.at).toLocaleString("es-PE", {
+                      timeZone: "America/Lima",
+                    })}
+                  </button>
+                ))}
+              </>
+            )}
+            <p>
+              Fotos fijas JPG, JPEG, PNG o WebP. Máximo 12 MB y 32 megapíxeles
+              por archivo. Sin SVG ni animaciones.
+            </p>
           </div>
-          <div className="ed-right">
-            <div className="ed-sample" data-look={site.theme}>
-              <PublicImage
-                priority
-                src={site.slides[0].image}
-                key={site.slides[0].image.slice(-90)}
-                alt=""
-                className="absolute inset-0 size-full"
-              />
-              <div>
-                <small>{name}</small>
-                <strong>
-                  {site.title}
-                  <br />
-                  <span style={{ color: site.primaryColor }}>
-                    {site.highlight}
-                  </span>
-                </strong>
-                <p>{site.intro}</p>
-              </div>
-            </div>
-            <p>Portada · {themes[site.theme]}</p>
-          </div>
+          <Live site={site} data={content} hours={hours} />
         </div>
       </fieldset>
     </div>

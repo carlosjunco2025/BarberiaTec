@@ -1,3 +1,4 @@
+import { buildTicket, TicketError, type Line } from "@/lib/ticket";
 import { limaDay } from "@/lib/notices";
 import { catalog, choices } from "@/server/loyalty";
 import { quote, rank } from "@/lib/loyalty";
@@ -22,6 +23,34 @@ const picture = z
   .union([z.literal(""), z.url({ protocol: /^https$/ }).max(600)])
   .optional();
 const units = z.coerce.number().int().min(0).max(1000000);
+const percent = z.coerce
+  .number()
+  .min(0)
+  .max(100)
+  .transform((n) => Math.round(n * 100) / 100);
+const basket = z
+  .string()
+  .max(16000)
+  .transform((v, ctx) => {
+    try {
+      return JSON.parse(v);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Ticket inválido" });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z
+      .array(
+        z.object({
+          id: id.max(100),
+          kind: z.enum(["product", "service"]),
+          quantity: z.number().int().min(1).max(999),
+          unit: z.number().int().nonnegative(),
+        }),
+      )
+      .max(60),
+  );
 const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("rewardRate"),
@@ -119,7 +148,18 @@ const schema = z.discriminatedUnion("action", [
     preferences: text,
   }),
   z.object({
+    action: z.literal("rates"),
+    id,
+    productPercent: percent,
+    base: percent,
+    serviceId: z.string().max(100),
+    special: z.union([z.literal(""), percent]),
+  }),
+  z.object({
     action: z.literal("appointment"),
+    basket: basket.optional(),
+    second: z.union([method, z.literal("")]).optional(),
+    part: amount.optional(),
     id,
     promotionId: z.string().max(80).optional(),
     expected: z.coerce.number().int().nonnegative().optional(),
@@ -433,6 +473,30 @@ export async function POST(req: Request) {
             });
           break;
         }
+        case "rates": {
+          const barber = await tx.barber.findFirstOrThrow({
+            where: { id: d.id, ...scope },
+          });
+          const rates = {
+            ...((barber.serviceRates as Record<string, number>) ?? {}),
+          };
+          if (d.serviceId) {
+            await tx.service.findFirstOrThrow({
+              where: { id: d.serviceId, ...scope },
+            });
+            if (d.special === "") delete rates[d.serviceId];
+            else rates[d.serviceId] = d.special;
+          }
+          await tx.barber.update({
+            where: { id: d.id, ...scope },
+            data: {
+              productPercent: d.productPercent,
+              commissionPercent: d.base,
+              serviceRates: rates,
+            },
+          });
+          break;
+        }
         case "appointment": {
           const ap = await tx.appointment.findFirstOrThrow({
             where: {
@@ -451,6 +515,12 @@ export async function POST(req: Request) {
             throw new Conflict("Estado ya actualizado. Recarga la agenda.");
           if (["COMPLETED", "NO_SHOW"].includes(d.status) && ap.startAt > now)
             throw new Conflict("La cita aún no empieza.");
+          if (ap.arrivedAt && d.status === "NO_SHOW")
+            throw new Conflict("Ya se registró la llegada del cliente.");
+          if (ap.finishedAt && d.status === "CANCELLED")
+            throw new Conflict(
+              "El barbero ya terminó el servicio. Revisa el cobro pendiente.",
+            );
           if (d.status === "COMPLETED") {
             if (!d.method || ap.status !== "CONFIRMED")
               throw new Conflict("Confirma la cita y elige el método de pago.");
@@ -494,23 +564,93 @@ export async function POST(req: Request) {
                 "El importe, el saldo o la regla de puntos cambió. Actualiza la agenda.",
               );
             const charged = new Prisma.Decimal(net).div(100);
-            const commissionAmt = charged
-              .times(ap.barber.commissionPercent)
-              .div(100)
-              .toDecimalPlaces(2);
+            const rates = (ap.barber.serviceRates ?? {}) as Record<
+              string,
+              number
+            >;
+            const serviceRate = (key: string) =>
+              rates[key] ?? Number(ap.barber.commissionPercent);
+            const lines: Line[] = [
+              {
+                kind: "service",
+                id: ap.serviceId,
+                name: ap.service.name,
+                quantity: 1,
+                unit: net,
+                rate: serviceRate(ap.serviceId),
+              },
+            ];
+            const seen = new Set(["service:" + ap.serviceId]);
+            for (const line of d.basket ?? []) {
+              const key = line.kind + ":" + line.id;
+              if (seen.has(key)) throw new Conflict("Hay líneas duplicadas.");
+              seen.add(key);
+              const where = { ...scope, id: line.id };
+              const item =
+                line.kind === "product"
+                  ? await tx.product.findFirstOrThrow({ where })
+                  : await tx.service.findFirstOrThrow({ where });
+              if (!item.price.times(100).eq(line.unit))
+                throw new Conflict(
+                  "El precio cambió. Vuelve a abrir el ticket.",
+                );
+              if (line.kind === "product") {
+                const result = await tx.product.updateMany({
+                  where: { ...where, stock: { gte: line.quantity } },
+                  data: { stock: { decrement: line.quantity } },
+                });
+                if (!result.count)
+                  throw new Conflict(
+                    "Stock insuficiente para " +
+                      item.name +
+                      ". Vuelve a abrir el ticket.",
+                  );
+              }
+              lines.push({
+                ...line,
+                name: item.name,
+                rate:
+                  line.kind === "product"
+                    ? Number(ap.barber.productPercent)
+                    : serviceRate(line.id),
+              });
+            }
+            const ticket = buildTicket(
+              lines,
+              d.method,
+              d.second || undefined,
+              d.part?.times(100).toNumber(),
+            );
+            const commissionAmt = new Prisma.Decimal(ticket.commission).div(
+              100,
+            );
             await tx.appointment.update({
               where: { id: d.id, ...scope },
-              data: { status: d.status, commissionAmt, priceFinal: charged },
-            });
-            await tx.cashEntry.create({
               data: {
+                status: d.status,
+                commissionAmt,
+                priceFinal: charged,
+                ticket,
+                finishedAt: ap.finishedAt ?? now,
+              },
+            });
+            await tx.cashEntry.createMany({
+              data: ticket.payments.map((payment) => ({
                 ...scope,
                 date: now,
-                type: "INGRESO",
-                method: d.method,
-                amount: charged,
-                concept: ap.service.name + " · " + ap.id,
-              },
+                type: "INGRESO" as const,
+                method: payment.method,
+                amount: new Prisma.Decimal(payment.amount).div(100),
+                concept:
+                  ticket.items
+                    .map(
+                      (i) =>
+                        (i.quantity > 1 ? i.quantity + " × " : "") + i.name,
+                    )
+                    .join(" + ") +
+                  " · " +
+                  ap.id,
+              })),
             });
             const visits = (card?.visits ?? 0) + 1;
             const next = {
@@ -616,7 +756,8 @@ export async function POST(req: Request) {
     });
     return Response.json({ ok: true });
   } catch (e) {
-    if (e instanceof Conflict) return error(e.message, 409);
+    if (e instanceof Conflict || e instanceof TicketError)
+      return error(e.message, 409);
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
       return error("Ya existe ese registro.", 409);
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")

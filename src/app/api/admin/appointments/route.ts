@@ -34,6 +34,11 @@ export async function GET(req: Request) {
       startAt: true,
       status: true,
       priceFinal: true,
+      ticket: true,
+      arrivedAt: true,
+      startedAt: true,
+      finishedAt: true,
+      serviceId: true,
       customerId: true,
       customer: {
         select: {
@@ -71,6 +76,23 @@ export async function GET(req: Request) {
       startAt: a.startAt,
       status: a.status,
       priceFinal: a.priceFinal,
+      serviceId: a.serviceId,
+      stage: a.finishedAt
+        ? "Pendiente de cobro"
+        : a.startedAt
+          ? "En atención"
+          : a.arrivedAt
+            ? "En el local"
+            : "",
+      ticket: a.ticket
+        ? {
+            total: (a.ticket as { total: number }).total,
+            payments: (a.ticket as import("@/lib/ticket").Ticket).payments,
+            items: (a.ticket as import("@/lib/ticket").Ticket).items.map(
+              ({ name, quantity, amount }) => ({ name, quantity, amount }),
+            ),
+          }
+        : null,
       barber: a.barber,
       service: a.service,
       customer: { name: a.customer.name, whatsapp: a.customer.whatsapp },
@@ -93,8 +115,11 @@ const createSchema = z.object({
   barberId: z.string().min(1),
   serviceId: z.string().min(1),
   startAt: z.string().datetime(),
-  customerName: z.string().min(2),
-  customerWhatsapp: z.string().min(6),
+  customerName: z.string().trim().min(2).max(100),
+  customerWhatsapp: z
+    .string()
+    .trim()
+    .regex(/^\+?[1-9]\d{5,14}$/),
 });
 
 export async function POST(req: Request) {

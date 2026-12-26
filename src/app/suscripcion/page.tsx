@@ -1,8 +1,10 @@
+import { ArrowLeft, FlaskConical } from "lucide-react";
 import { loopback } from "@/server/guard";
 import { Credit } from "@/components/platform/Credit";
 import { Navigation } from "../admin/controls";
 import "../admin/panel.css";
 import "../admin/studio.css";
+import "../admin/mobile.css";
 import { gateway } from "@/server/payment";
 import { Checkout } from "@/components/platform/Checkout";
 import { redirect } from "next/navigation";
@@ -74,92 +76,104 @@ export default async function Subscription() {
       <div className="bt subscription-studio">
         {!accessible(s) && <Header />}
         <main>
-          <span className="btOver">{s.barbershop.name}</span>
-          <h1>Mi suscripción</h1>
-          {accessible(s) && (
-            <Link className="return-panel" href="/admin">
-              ← Volver al panel
-            </Link>
-          )}
-          {accessible(s) && loopback() && (
-            <Link className="btSoft" href="/admin/pagos-prueba">
-              Probar pagos con Yape ↗
-            </Link>
-          )}
-          <section className="btCard">
-            <Credit rows={s.credits} />
-            <h2>
-              {s.autoCents ? "Renovación automática" : "Renovación manual"}
-            </h2>
-            <p>
-              Recarga con administración y facilita la referencia del ingreso.
-              El saldo solo sirve para la suscripción de esta barbería.
-            </p>
-            {s.autoCents ? (
-              <>
-                <p>
-                  Autorizaste {pen(s.autoCents)} al mes. El primer intento se
-                  hace desde {date(new Date(s.endsAt.getTime() - 86400000))},
-                  hasta 24 horas antes del vencimiento. Si falta saldo,
-                  volveremos a intentarlo mientras siga activa la autorización,
-                  incluso tras vencer.
-                </p>
-                {price !== s.autoCents ||
-                (open?.seats ?? s.plan.seats) !== s.seats ||
-                (!open && !s.plan.active) ? (
-                  <b>
-                    Revisa las condiciones. Desactiva el pago automático para
-                    elegir otro plan o tarifa.
-                  </b>
-                ) : total < price ? (
-                  <b>Faltan {pen(price - total)} para renovar.</b>
-                ) : (
-                  <b>Saldo suficiente para la siguiente renovación.</b>
-                )}
-                <Action
-                  action="disable"
-                  shop={id}
-                  label="Desactivar pago automático"
-                  secondary
-                />
-              </>
-            ) : (
-              !s.suspended &&
-              !s.cancelAtEnd &&
-              !pending &&
-              s.plan.active &&
-              s.seats === s.plan.seats &&
-              (!open ||
-                (!pay &&
-                  open.planId === s.planId &&
-                  price === s.plan.cents &&
-                  open.seats === s.seats)) && (
+          <div className="subHead">
+            <div>
+              <span className="btOver">{s.barbershop.name}</span>
+              <h1>Mi suscripción</h1>
+            </div>
+            <div className="subLinks">
+              {accessible(s) && (
+                <Link className="return-panel" href="/admin">
+                  <ArrowLeft size={17} /> Volver al panel
+                </Link>
+              )}
+              {accessible(s) && loopback() && (
+                <Link className="btSoft" href="/admin/pagos-prueba">
+                  <FlaskConical size={17} /> Probar Yape
+                </Link>
+              )}
+            </div>
+          </div>
+          <section className="btCard balancePanel">
+            <div className="balanceAmount">
+              <Credit rows={s.credits} />
+              <p>
+                Recarga con administración e indica la referencia. Este saldo
+                solo cubre la suscripción de tu barbería.
+              </p>
+            </div>
+            <div className="renewPanel">
+              <h2>
+                {s.autoCents ? "Renovación automática" : "Renovación manual"}
+              </h2>
+
+              {s.autoCents ? (
                 <>
                   <p>
-                    Opcional · Usaremos el saldo desde 24 horas antes de vencer.
-                    Si falta saldo, reintentaremos al recargar, incluso después
-                    del vencimiento. Puedes retirar el permiso en cualquier
-                    momento.
+                    Autorizaste {pen(s.autoCents)} al mes. El primer intento se
+                    hace desde {date(new Date(s.endsAt.getTime() - 86400000))},
+                    hasta 24 horas antes del vencimiento. Si falta saldo,
+                    volveremos a intentarlo mientras siga activa la
+                    autorización, incluso tras vencer.
                   </p>
+                  {price !== s.autoCents ||
+                  (open?.seats ?? s.plan.seats) !== s.seats ||
+                  (!open && !s.plan.active) ? (
+                    <b>
+                      Revisa las condiciones. Desactiva el pago automático para
+                      elegir otro plan o tarifa.
+                    </b>
+                  ) : total < price ? (
+                    <b>Faltan {pen(price - total)} para renovar.</b>
+                  ) : (
+                    <b>Saldo suficiente para la siguiente renovación.</b>
+                  )}
                   <Action
-                    action="authorize"
+                    action="disable"
                     shop={id}
-                    label={"Automatizar por " + pen(s.plan.cents) + "/mes"}
-                    ask={
-                      "¿Autorizar el uso mensual de " +
-                      pen(s.plan.cents) +
-                      " del saldo prepago para " +
-                      s.plan.name +
-                      "? No se cargará ninguna tarjeta ni billetera externa."
-                    }
-                  >
-                    <input type="hidden" name="plan" value={s.planId} />
-                    <input type="hidden" name="cents" value={s.plan.cents} />
-                    <input type="hidden" name="seats" value={s.plan.seats} />
-                  </Action>
+                    label="Desactivar pago automático"
+                    secondary
+                  />
                 </>
-              )
-            )}
+              ) : (
+                !s.suspended &&
+                !s.cancelAtEnd &&
+                !pending &&
+                s.plan.active &&
+                s.seats === s.plan.seats &&
+                (!open ||
+                  (!pay &&
+                    open.planId === s.planId &&
+                    price === s.plan.cents &&
+                    open.seats === s.seats)) && (
+                  <>
+                    <p>
+                      Al activar la renovación automática, usaremos el saldo
+                      desde 24 horas antes de vencer. Si falta saldo,
+                      reintentaremos al recargar, incluso después del
+                      vencimiento. Puedes retirar el permiso en cualquier
+                      momento.
+                    </p>
+                    <Action
+                      action="authorize"
+                      shop={id}
+                      label={"Automatizar por " + pen(s.plan.cents) + "/mes"}
+                      ask={
+                        "¿Autorizar el uso mensual de " +
+                        pen(s.plan.cents) +
+                        " del saldo prepago para " +
+                        s.plan.name +
+                        "? No se cargará ninguna tarjeta ni billetera externa."
+                      }
+                    >
+                      <input type="hidden" name="plan" value={s.planId} />
+                      <input type="hidden" name="cents" value={s.plan.cents} />
+                      <input type="hidden" name="seats" value={s.plan.seats} />
+                    </Action>
+                  </>
+                )
+              )}
+            </div>
           </section>
           <section className="btCard current-plan">
             <div className="btRow">

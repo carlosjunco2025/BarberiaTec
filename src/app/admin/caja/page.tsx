@@ -1,3 +1,4 @@
+import { cashLabel } from "@/lib/cash-label";
 import { loopback } from "@/server/guard";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -134,8 +135,8 @@ export default async function Cash({ searchParams }: Query) {
         {!entries.length && <small>Sin movimientos.</small>}
         {entries.map((e) => (
           <div className="line" key={e.id}>
-            <span title={e.concept}>
-              {e.concept.replace(/ · c[a-z0-9]{24}$/, "")}
+            <span title={cashLabel(e.concept)}>
+              {cashLabel(e.concept)}
             </span>
             <small>
               {format(e.date, "HH:mm")} · {e.method}

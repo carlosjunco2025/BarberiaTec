@@ -63,7 +63,9 @@ async function backup() {
     const included = tables.slice(0, !info.ok ? 14 : !studio.ok ? 18 : !policy.ok ? 21 : !goals.ok ? 22 : !club.ok ? 23 : !credit.ok ? 28 : !lab.ok ? 29 : !growth.ok ? 32 : !walk.ok ? 33 : tables.length);
     const rows = await db.$transaction(
       // Antes de migrar, el cliente regenerado ya conoce autoCents pero la tabla aún no.
-      included.map((t) => t === "subscription" && !credit.ok
+      included.map((t) => t === "appointment" ? db.$queryRaw`SELECT * FROM "Appointment"`
+        : t === "barber" ? db.$queryRaw`SELECT * FROM "Barber"`
+        : t === "subscription" && !credit.ok
         ? db.$queryRaw`SELECT * FROM "Subscription"`
         : db[t].findMany()),
       { isolationLevel: "RepeatableRead" },
@@ -118,7 +120,11 @@ async function restore() {
           if (await tx[t].count()) throw Error("nonempty");
         for (const [i, t] of tables.entries()) {
           const items = data.rows[i];
-          if (t === "cashClosing")
+          if(t==="barber"||t==="appointment"){
+              const column=t==="barber"?"serviceRates":"ticket";
+              for(const item of items)if(item[column]===null)item[column]=Prisma.DbNull;
+            }
+            if (t === "cashClosing")
             for (const item of items)
               if (item.byMethod === null) item.byMethod = Prisma.DbNull;
           if (items.length) await tx[t].createMany({ data: items });

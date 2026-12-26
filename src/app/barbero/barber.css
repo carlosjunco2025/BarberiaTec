@@ -476,3 +476,40 @@
     gap: 2px;
   }
 }
+.btVisit {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 230px;
+}
+.btVisit :is(button, input, summary) {
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 16px;
+  border-radius: 6px;
+}
+.btVisit button {
+  background: #5ee4ce;
+  color: #082024;
+}
+.btVisit input {
+  width: 100%;
+  min-width: 0;
+  background: #111e30;
+  color: white;
+  color-scheme: dark;
+}
+.btVisit details div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.btVisit summary,
+.btVisit strong {
+  color: #64ebcf;
+}
+.btVisit button:disabled {
+  opacity: 0.6;
+}

@@ -171,7 +171,12 @@ export default async function Home() {
                   <time>{format(a.startAt, "HH:mm")}</time> {a.customer.name}
                 </span>
                 <span className="badge COMPLETED">
-                  Cobrado · {money(a.priceFinal)}
+                  Cobrado ·{" "}
+                  {money(
+                    a.ticket
+                      ? (a.ticket as { total: number }).total / 100
+                      : a.priceFinal,
+                  )}
                 </span>
               </div>
             ))}

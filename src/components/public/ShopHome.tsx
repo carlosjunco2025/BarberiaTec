@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { HomeLanding } from "@/components/public/HomeLanding";
 import { prisma } from "@/lib/prisma";
 
-export async function ShopHome({
+export async function homeData({
   slug,
   preview,
 }: {
@@ -48,56 +48,57 @@ export async function ShopHome({
     _avg: { rating: true },
   });
 
-  return (
-    <HomeLanding
-      site={site}
-      shop={{
-        slug: shop.slug,
-        name: shop.name,
-        address: site.address,
-        phone: shop.phone,
-        whatsapp: shop.whatsapp,
-        mapsUrl: site.mapsUrl,
-      }}
-      services={shop.services.map((service) => ({
-        id: service.id,
-        imageUrl: service.imageUrl,
-        name: service.name,
-        description: service.description,
-        category: service.category,
-        durationMin: service.durationMin,
-        price: Number(service.price),
-      }))}
-      barbers={shop.barbers.map((barber) => ({
-        id: barber.id,
-        displayName: barber.displayName,
-        specialty: barber.specialty,
-        bio: barber.bio,
-        photoUrl: barber.photoUrl,
-        rating: barber.reviews.length
-          ? barber.reviews.reduce((sum, review) => sum + review.rating, 0) /
-            barber.reviews.length
-          : null,
-        reviewCount: barber.reviews.length,
-      }))}
-      products={shop.products.map((product) => ({
-        id: product.id,
-        name: product.name,
-        price: Number(product.price),
-        imageUrl: product.imageUrl,
-      }))}
-      reviews={shop.reviews.map((review) => ({
-        id: review.id,
-        customerName: review.customerName,
-        rating: review.rating,
-        comment: review.comment,
-      }))}
-      stats={{
-        completedAppointments: shop._count.appointments,
-        serviceCount: shop.services.length,
-        barberCount: shop.barbers.length,
-        rating: reviewStats._avg.rating,
-      }}
-    />
-  );
+  return {
+    site,
+    shop: {
+      slug: shop.slug,
+      name: shop.name,
+      address: site.address,
+      phone: shop.phone,
+      whatsapp: shop.whatsapp,
+      mapsUrl: site.mapsUrl,
+    },
+    services: shop.services.map((service) => ({
+      id: service.id,
+      imageUrl: service.imageUrl,
+      name: service.name,
+      description: service.description,
+      category: service.category,
+      durationMin: service.durationMin,
+      price: Number(service.price),
+    })),
+    barbers: shop.barbers.map((barber) => ({
+      id: barber.id,
+      displayName: barber.displayName,
+      specialty: barber.specialty,
+      bio: barber.bio,
+      photoUrl: barber.photoUrl,
+      rating: barber.reviews.length
+        ? barber.reviews.reduce((sum, review) => sum + review.rating, 0) /
+          barber.reviews.length
+        : null,
+      reviewCount: barber.reviews.length,
+    })),
+    products: shop.products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      price: Number(product.price),
+      imageUrl: product.imageUrl,
+    })),
+    reviews: shop.reviews.map((review) => ({
+      id: review.id,
+      customerName: review.customerName,
+      rating: review.rating,
+      comment: review.comment,
+    })),
+    stats: {
+      completedAppointments: shop._count.appointments,
+      serviceCount: shop.services.length,
+      barberCount: shop.barbers.length,
+      rating: reviewStats._avg.rating,
+    },
+  };
+}
+export async function ShopHome(props: Parameters<typeof homeData>[0]) {
+  return <HomeLanding {...await homeData(props)} />;
 }
