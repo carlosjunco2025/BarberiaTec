@@ -62,6 +62,8 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  walkInDesk WalkInDesk?
+  walkIns WalkIn[]
   activation Activation? @relation("Started")
   invitations Activation[] @relation("Invited")
   testPolicy TestPolicy?
@@ -542,4 +544,27 @@ model Activation {
  readyAt DateTime?
  createdAt DateTime @default(now())
  @@index([referredBy])
+}
+
+model WalkInDesk {
+ barbershopId String @id
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ code String @unique @default(uuid())
+ open Boolean @default(false)
+}
+
+model WalkIn {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ day String
+ number Int
+ token String
+ service String
+ duration Int
+ state String @default("waiting")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([barbershopId,day,number])
+ @@index([barbershopId,day,token])
 }

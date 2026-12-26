@@ -71,6 +71,11 @@ try {
     execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
     execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/growth.sql"],{stdio:"inherit",windowsHide:true});
   }
+  const [walk]=await db.$queryRaw`SELECT to_regclass('"WalkIn"') IS NOT NULL AS ok`;
+  if(!walk.ok){
+    execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
+    execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/walk.sql"],{stdio:"inherit",windowsHide:true});
+  }
 } finally {
   await db.$disconnect();
 }

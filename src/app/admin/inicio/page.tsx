@@ -92,6 +92,7 @@ export default async function Start() {
         <Link href="/admin/diseno">Logo y diseño web ↗</Link>
         <Link href="/admin/catalogo">Catálogo ↗</Link>
         <Link href="/admin/barberos">Barberos ↗</Link>
+        <Link href="/admin/cola">QR para llegadas sin cita ↗</Link>
         <Link href="/admin/horarios">Horarios ↗</Link>
       </div>
       <section className="startCard">

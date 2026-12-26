@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getSite } from "@/lib/site";
 import "./atelier.css";
 import { publicAccess } from "@/server/saas";
@@ -12,7 +13,7 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-async function getShop(slug: string) {
+const getShop = cache(async (slug: string) => {
   if (!(await publicAccess(slug))) notFound();
   return prisma.barbershop.findUnique({
     where: { slug },
@@ -31,7 +32,7 @@ async function getShop(slug: string) {
       mapsUrl: true,
     },
   });
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

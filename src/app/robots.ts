@@ -1,6 +1,11 @@
 import type { MetadataRoute } from "next";
+export const dynamic = "force-dynamic";
 export default function robots(): MetadataRoute.Robots {
+  const url = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL;
+  if (!url?.startsWith("https://"))
+    return { rules: { userAgent: "*", disallow: "/" } };
   return {
+    sitemap: url.replace(/\/$/, "") + "/sitemap.xml",
     rules: {
       userAgent: "*",
       allow: "/",
@@ -10,7 +15,11 @@ export default function robots(): MetadataRoute.Robots {
         "/plataforma",
         "/suscripcion",
         "/cuenta",
-        "/barbero/",
+        "/barbero",
+        "/login",
+        "/vista-previa",
+        "/*/cola",
+        "/*/mi-cita",
         "/recuperar",
         "/*/mi-cita/",
       ],

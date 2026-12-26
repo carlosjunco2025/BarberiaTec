@@ -6,6 +6,7 @@ import { quote, price, type Checkout } from "@/lib/loyalty";
 import { Counter } from "./Notices";
 import { signOut } from "next-auth/react";
 import {
+  ListOrdered,
   Rocket,
   Bell,
   Paintbrush,
@@ -39,6 +40,7 @@ const groups = [
       ["", "Resumen", ChartColumn],
       ["avisos", "Notificaciones", Bell],
       ["agenda", "Agenda", CalendarDays],
+      ["cola", "Sin cita", ListOrdered],
       ["clientes", "Clientes", Contact],
       ["fidelizacion", "Fidelización", Gift],
     ],
@@ -94,7 +96,8 @@ export function Navigation({
     [term, setTerm] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const allowed = (p: string) =>
-    owner || ["avisos", "", "agenda", "clientes", "caja", "cuenta"].includes(p);
+    owner ||
+    ["avisos", "", "agenda", "cola", "clientes", "caja", "cuenta"].includes(p);
   const options = groups
     .flatMap(
       ([, items]) => [...items] as Array<(typeof groups)[number][1][number]>,

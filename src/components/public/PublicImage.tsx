@@ -38,7 +38,9 @@ export function PublicImage({
           fill
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : undefined}
-          unoptimized
+          unoptimized={
+            !validSource.startsWith("https://images.unsplash.com/photo-")
+          }
           sizes={sizes}
           className="object-cover"
           onError={() => setFailed(true)}

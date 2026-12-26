@@ -9,6 +9,20 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'" },
+        ],
+      },
+      {
+        source: "/:slug/cola",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+      {
         source:
           "/:section(admin|barbero|plataforma|suscripcion|cuenta|recuperar|login|api)/:path*",
         headers: [

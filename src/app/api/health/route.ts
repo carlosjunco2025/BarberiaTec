@@ -5,7 +5,7 @@ export async function GET() {
   try {
     const [row] = await prisma.$queryRaw<
       { ok: boolean }[]
-    >`SELECT to_regclass('"RequestQuota"') IS NOT NULL AND to_regclass('"Subscription"') IS NOT NULL AND to_regclass('"CommercialPlan"') IS NOT NULL AS ok`;
+    >`SELECT to_regclass('"RequestQuota"') IS NOT NULL AND to_regclass('"Subscription"') IS NOT NULL AND to_regclass('"CommercialPlan"') IS NOT NULL AND to_regclass('"WalkIn"') IS NOT NULL AND to_regclass('"WalkInDesk"') IS NOT NULL AND to_regclass('"Activation"') IS NOT NULL AS ok`;
     ok = row.ok;
   } catch {}
   return Response.json(

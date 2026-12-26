@@ -3,6 +3,12 @@ import { readFileSync, existsSync } from "node:fs";
 import bcrypt from "bcryptjs";
 const env = process.env;
 const issues = [];
+if (env.BT_PERU_SANDBOX === "on" || env.TAYPI_SECRET_KEY || env.CULQI_SECRET_KEY)
+  issues.push("Retira las credenciales del laboratorio y desactiva BT_PERU_SANDBOX.");
+if(env.AUTH_SECRET && env.AUTH_SECRET!==env.NEXTAUTH_SECRET)
+  issues.push("Unifica AUTH_SECRET y NEXTAUTH_SECRET.");
+if(Intl.DateTimeFormat().resolvedOptions().timeZone!=="America/Lima")
+  issues.push("Configura TZ=America/Lima para los horarios públicos.");
 if (env.BT_MAIL_MODE === "preview" || env.MP_MODE === "sandbox")
   issues.push("Desactiva los simuladores en producción.");
 const example = existsSync(".env.example")
@@ -78,6 +84,8 @@ try {
     issues.push("Publica al menos un plan.");
   if (!env.SAAS_PAYMENT_INSTRUCTIONS)
     issues.push("Configura SAAS_PAYMENT_INSTRUCTIONS.");
+  const [pilot]=await db.$queryRaw`SELECT to_regclass('"Activation"') IS NOT NULL AND to_regclass('"WalkInDesk"') IS NOT NULL AND to_regclass('"WalkIn"') IS NOT NULL AS ok`;
+  if(!pilot.ok)issues.push("Falta actualizar las tablas de activación y cola.");
   const [guard] =
     await db.$queryRaw`SELECT to_regclass('"RequestQuota"') IS NOT NULL AS ok`;
   if (!guard.ok) issues.push("Ejecuta npm run saas:guard");

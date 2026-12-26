@@ -15,6 +15,14 @@ export default function Pitch({ signup }: { signup: boolean }) {
             propia web. Tú controlas la agenda, las comisiones y la caja.
           </p>
           <div className="launchCta">
+            <a
+              className="btSoft"
+              target="_blank"
+              rel="noreferrer"
+              href="/demo/index.html"
+            >
+              Probar una reserva ↗
+            </a>
             <a href="#planes" className="btButton">
               {signup ? "Probar 14 días gratis" : "Ver planes"} ↓
             </a>

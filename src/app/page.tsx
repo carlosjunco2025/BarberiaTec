@@ -1,3 +1,4 @@
+import { Install } from "@/components/Install";
 import { auth } from "@/lib/auth";
 import "./launch.css";
 import Pitch from "@/components/platform/Pitch";
@@ -138,6 +139,7 @@ export default async function Landing({
             )}
           </>
         )}
+        <Install />
         <section className="btCard" aria-label="Preguntas frecuentes">
           <h2>Antes de empezar</h2>
           <details>

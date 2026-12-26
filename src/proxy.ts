@@ -34,6 +34,7 @@ export default auth((req) => {
 
 export const config = {
   matcher: [
+    "/api/cola",
     "/api/platform",
     "/api/mail",
     "/api/account",
