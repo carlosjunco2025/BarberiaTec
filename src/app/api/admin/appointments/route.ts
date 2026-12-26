@@ -29,7 +29,12 @@ export async function GET(req: Request) {
   }
   const appts = await prisma.appointment.findMany({
     where,
-    include: {
+    select: {
+      id: true,
+      startAt: true,
+      status: true,
+      priceFinal: true,
+      customerId: true,
       customer: {
         select: {
           name: true,
@@ -62,7 +67,14 @@ export async function GET(req: Request) {
   });
   return NextResponse.json(
     appts.map((a) => ({
-      ...a,
+      id: a.id,
+      startAt: a.startAt,
+      status: a.status,
+      priceFinal: a.priceFinal,
+      barber: a.barber,
+      service: a.service,
+      customer: { name: a.customer.name, whatsapp: a.customer.whatsapp },
+      loyaltyEntry: a.loyaltyEntry,
       club: choices(
         rules,
         a.customer.loyalty?.points ?? 0,
@@ -161,7 +173,11 @@ export async function POST(req: Request) {
           priceFinal: service.price,
           commissionAmt: 0,
         },
-        include: {
+        select: {
+          id: true,
+          startAt: true,
+          status: true,
+          priceFinal: true,
           customer: { select: { name: true, whatsapp: true } },
           barber: { select: { displayName: true } },
           service: { select: { name: true } },

@@ -183,6 +183,7 @@ async function main() {
     }
     run(node, ["scripts/studio-upgrade.mjs"]);
     delete env.PLATFORM_PASSWORD;
+    npm("run", "saas:guard");
     npm("run", "saas:renew");
     npm("run", "backup");
 

@@ -6,6 +6,11 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 async function main() {
   await prisma.$executeRaw`CREATE TABLE IF NOT EXISTS "RequestQuota" ("key" TEXT PRIMARY KEY,"bucket" BIGINT NOT NULL,"hits" INTEGER NOT NULL,"expires" TIMESTAMPTZ NOT NULL)`;
+  if (["guard", "init"].includes(process.argv[2])) {
+    // master had four categories. Also repair previously upgraded databases.
+    await prisma.$executeRaw`ALTER TYPE "ServiceCategory" ADD VALUE IF NOT EXISTS 'COLOR'`;
+    await prisma.$executeRaw`ALTER TYPE "ServiceCategory" ADD VALUE IF NOT EXISTS 'NINOS'`;
+  }
   if (process.argv[2] === "guard") return;
   if (process.argv[2] === "renew") {
     do {
