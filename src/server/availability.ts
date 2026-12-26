@@ -15,18 +15,26 @@ function minutesToTime(min: number) {
   return `${h}:${m}`;
 }
 
-export async function getAvailableSlots(params: {
-  barbershopId: string;
-  barberId: string;
-  dateStr: string; // YYYY-MM-DD
-  serviceDurationMin: number;
-}, db: Pick<typeof prisma, "workSchedule" | "appointment" | "timeBlock"> = prisma) {
+export async function getAvailableSlots(
+  params: {
+    barbershopId: string;
+    barberId: string;
+    dateStr: string; // YYYY-MM-DD
+    serviceDurationMin: number;
+  },
+  db: Pick<
+    typeof prisma,
+    "workSchedule" | "appointment" | "timeBlock"
+  > = prisma,
+) {
   const { barbershopId, barberId, dateStr, serviceDurationMin } = params;
   const date = new Date(dateStr + "T00:00:00");
   const dayOfWeek = date.getDay(); // 0 Sun
   const now = new Date();
 
-  const schedules = await db.workSchedule.findMany({ where: { barberId, dayOfWeek } });
+  const schedules = await db.workSchedule.findMany({
+    where: { barberId, dayOfWeek },
+  });
   if (schedules.length === 0) return [];
 
   // fetch blocks and appointments for the day
@@ -40,6 +48,7 @@ export async function getAvailableSlots(params: {
       barberId,
       barbershopId,
       status: { notIn: ["CANCELLED"] },
+      NOT: { deposit: { is: { state: "waiting", expiresAt: { lte: now } } } },
       startAt: { lte: dayEnd },
       endAt: { gte: dayStart },
     },
@@ -64,8 +73,12 @@ export async function getAvailableSlots(params: {
         }
       }
 
-      const slotStart = new Date(dateStr + "T" + minutesToTime(slotStartMin) + ":00");
-      const slotEnd = new Date(dateStr + "T" + minutesToTime(slotEndMin) + ":00");
+      const slotStart = new Date(
+        dateStr + "T" + minutesToTime(slotStartMin) + ":00",
+      );
+      const slotEnd = new Date(
+        dateStr + "T" + minutesToTime(slotEndMin) + ":00",
+      );
 
       // no past slots today
       if (isBefore(slotStart, now)) {
@@ -74,21 +87,28 @@ export async function getAvailableSlots(params: {
       }
 
       // check overlap with blocks
-      const blocked = blocks.some((b) => slotStart < b.endAt && slotEnd > b.startAt);
+      const blocked = blocks.some(
+        (b) => slotStart < b.endAt && slotEnd > b.startAt,
+      );
       if (blocked) {
         cursor += 30;
         continue;
       }
       // check overlap with appointments
-      const taken = appts.some((a) => slotStart < a.endAt && slotEnd > a.startAt);
+      const taken = appts.some(
+        (a) => slotStart < a.endAt && slotEnd > a.startAt,
+      );
       if (taken) {
         cursor += 30;
         continue;
       }
 
-      slots.push({ start: slotStart.toISOString(), end: slotEnd.toISOString() });
+      slots.push({
+        start: slotStart.toISOString(),
+        end: slotEnd.toISOString(),
+      });
       cursor += 30;
     }
   }
-  return Array.from(new Map(slots.map(slot => [slot.start, slot])).values());
+  return Array.from(new Map(slots.map((slot) => [slot.start, slot])).values());
 }

@@ -149,6 +149,9 @@ export default async function Club({
       <div className="club-head">
         <div>
           <h1>Fidelización</h1>
+          <Link className="outline" href="/admin/seguimiento">
+            Recuperar clientes
+          </Link>
           <p>Beneficios de {shop.name} · Hora de Lima</p>
         </div>
         <Link href="/admin/agenda">

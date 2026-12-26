@@ -43,6 +43,7 @@ const groups = [
       ["cola", "Sin cita", ListOrdered],
       ["clientes", "Clientes", Contact],
       ["fidelizacion", "Fidelización", Gift],
+      ["seguimiento", "Adelantos y retorno", Clock],
     ],
   ],
   [
@@ -312,6 +313,7 @@ export function Method() {
   );
 }
 export function AppointmentActions({
+  deposit,
   stage,
   serviceId,
   title,
@@ -322,6 +324,7 @@ export function AppointmentActions({
   status,
   after,
 }: {
+  deposit: { state: string; cents: number } | null;
   stage: string;
   serviceId: string;
   title: string;
@@ -353,7 +356,7 @@ export function AppointmentActions({
   );
   return (
     <div className="actions booking-actions">
-      {status === "PENDING" ? (
+      {deposit?.state === "waiting" ? null : status === "PENDING" ? (
         change("CONFIRMED", "Confirmar")
       ) : future ? (
         <small>
@@ -366,6 +369,7 @@ export function AppointmentActions({
         </small>
       ) : (
         <Payment
+          credit={deposit?.state === "paid" ? deposit.cents : 0}
           serviceId={serviceId}
           title={title}
           id={id}
@@ -392,6 +396,7 @@ type Item = {
   quantity: number;
 };
 export function Payment({
+  credit,
   serviceId,
   title,
   id,
@@ -402,6 +407,7 @@ export function Payment({
   serviceId: string;
   title: string;
   id: string;
+  credit: number;
   gross: number;
   club: Checkout;
   after: () => void;
@@ -417,7 +423,8 @@ export function Payment({
   const [selected, choose] = useState("");
   const offer = club.options.find((o) => o.id === selected);
   const { net, discount, earned, spent } = quote(gross, club.rate, offer);
-  const total = net + items.reduce((sum, i) => sum + i.unit * i.quantity, 0);
+  const total =
+    net - credit + items.reduce((sum, i) => sum + i.unit * i.quantity, 0);
   const partial = second ? Math.round(Number(part) * 100) : 0;
   return (
     <>
@@ -585,6 +592,12 @@ export function Payment({
               ))}
             </select>
           </label>
+          {credit > 0 && (
+            <div className="posLine">
+              <span>Adelanto simulado</span>
+              <b>− {price(credit)}</b>
+            </div>
+          )}
           <div className="posMethods">
             <label>
               Pago · {price(total - partial)}
@@ -639,7 +652,9 @@ export function Payment({
           <input type="hidden" name="expected" value={net} />
           <input type="hidden" name="expectedRate" value={club.rate} />
           <div className="club-price">
-            <strong>Total {price(total)}</strong>
+            <strong>
+              {credit ? "Saldo" : "Total"} {price(total)}
+            </strong>
             <small>
               {discount ? "Ahorro " + price(discount) + " · " : ""}+{earned} pts
               {spent ? " · −" + spent + " pts" : ""} · Saldo{" "}

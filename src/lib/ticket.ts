@@ -13,6 +13,7 @@ export function buildTicket(
   method: PaymentMethod,
   second?: PaymentMethod,
   part = 0,
+  deposit = 0,
 ) {
   const items = lines.map((line) => {
     const amount = line.quantity * line.unit;
@@ -31,25 +32,27 @@ export function buildTicket(
     };
   });
   const total = items.reduce((sum, i) => sum + i.amount, 0);
+  if (!Number.isSafeInteger(deposit) || deposit < 0 || deposit > total)
+    throw new TicketError("El adelanto supera el total. Revisa el descuento.");
+  const due = total - deposit;
   if (total > 9999999999)
     throw new TicketError("El importe supera el límite de caja.");
   if (
     second
-      ? second === method ||
-        part <= 0 ||
-        part >= total ||
-        !Number.isInteger(part)
+      ? second === method || part <= 0 || part >= due || !Number.isInteger(part)
       : part !== 0
   )
     throw new TicketError(
       "Elige dos medios distintos e indica un importe parcial válido.",
     );
-  const payments = [{ method, amount: total - part }];
+  const payments = due ? [{ method, amount: due - part }] : [];
   if (second) payments.push({ method: second, amount: part });
   return {
     items,
     total,
     payments,
+    deposit,
+    due,
     commission: items.reduce((sum, i) => sum + i.commission, 0),
   };
 }

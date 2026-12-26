@@ -1,3 +1,5 @@
+import { demo, lockShop } from "@/server/retention";
+import { depositAmount } from "@/lib/retention";
 import { randomBytes, createHash } from "node:crypto";
 import { cookies } from "next/headers";
 const digest = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -44,6 +46,7 @@ import { z } from "zod";
 
 const bodySchema = z.object({
   remember: z.boolean().optional(),
+  accepted: z.string().max(120).optional(),
   barberId: z.string().min(1),
   serviceId: z.string().min(1),
   startAt: z.string().datetime(),
@@ -106,10 +109,45 @@ export async function POST(
     const old = (await cookies()).get(key(slug))?.value;
     const token = parsed.data.remember ? randomBytes(32).toString("hex") : null;
     const result = await prisma.$transaction(async (tx) => {
+      await lockShop(tx, shop.id);
       await assertBookable(tx, shop.id, barberId, start, service.durationMin);
       let customer = await tx.customer.findFirst({
         where: { barbershopId: shop.id, whatsapp: customerWhatsapp },
       });
+      const rule = demo()
+        ? await tx.shopAutomation.findUnique({
+            where: { barbershopId: shop.id },
+          })
+        : null;
+      let cents = 0;
+      if (rule && rule.audience !== "off") {
+        const history = customer
+          ? await tx.appointment.findMany({
+              where: {
+                customerId: customer.id,
+                barbershopId: shop.id,
+                status: { in: ["COMPLETED", "NO_SHOW"] },
+              },
+              select: { status: true },
+            })
+          : [];
+        cents = depositAmount(
+          rule,
+          service.price.times(100).toNumber(),
+          history.filter((a) => a.status === "COMPLETED").length,
+          history.filter((a) => a.status === "NO_SHOW").length,
+        );
+        const offer = [rule.updatedAt.toISOString(), service.id, cents].join(
+          "/",
+        );
+        if (cents && parsed.data.accepted !== offer)
+          return {
+            offer,
+            cents,
+            minutes: rule.minutes,
+            freeHours: rule.freeHours,
+          };
+      }
       if (!customer) {
         customer = await tx.customer.create({
           data: {
@@ -131,7 +169,19 @@ export async function POST(
           serviceId,
           startAt: start,
           endAt: end,
-          status: policy?.autoConfirm ? "CONFIRMED" : "PENDING",
+          deposit:
+            cents && rule
+              ? {
+                  create: {
+                    cents,
+                    freeHours: rule.freeHours,
+                    expiresAt: new Date(
+                      Math.min(+start, Date.now() + rule.minutes * 60000),
+                    ),
+                  },
+                }
+              : undefined,
+          status: !cents && policy?.autoConfirm ? "CONFIRMED" : "PENDING",
           origin: "ONLINE",
           priceFinal: service.price,
           commissionAmt: 0,
@@ -157,11 +207,34 @@ export async function POST(
             expiresAt: new Date(Date.now() + life * 1000),
           },
         });
-      return appt;
+      await tx.recoveryJob.deleteMany({where:{barbershopId:shop.id,customerId:customer.id,state:"ready"}})
+      const follow = await tx.recoveryJob.findFirst({
+        where: {
+          barbershopId: shop.id,
+          customerId: customer.id,
+          state: "sent",
+          sentAt: { gte: new Date(Date.now() - 14 * 86400000) },
+        },
+        orderBy: { sentAt: "desc" },
+      });
+      if (follow)
+        await tx.recoveryJob.update({
+          where: { id: follow.id },
+          data: { state: "booked", bookedId: appt.id },
+        });
+      return { ...appt, depositRequired: cents > 0 };
     });
+    if ("offer" in result) return NextResponse.json(result, { status: 428 });
     const { id, publicToken, startAt: bookedAt, endAt, status } = result;
     const response = NextResponse.json(
-      { id, publicToken, startAt: bookedAt, endAt, status },
+      {
+        id,
+        publicToken,
+        startAt: bookedAt,
+        endAt,
+        status,
+        depositRequired: result.depositRequired,
+      },
       { status: 201 },
     );
     if (token || old)

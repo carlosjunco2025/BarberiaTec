@@ -1,3 +1,5 @@
+import Deposit from "@/components/public/Deposit";
+import { expire, demo } from "@/server/retention";
 import { CalendarLink } from "@/components/public/CalendarLink";
 export const metadata = {
   robots: { index: false, follow: false },
@@ -36,9 +38,11 @@ export default async function MiCitaPage({
     select: { id: true, name: true, whatsapp: true, phone: true },
   });
   if (!shop) notFound();
+  await expire(shop.id);
   const appointment = await prisma.appointment.findUnique({
     where: { publicToken: token },
     include: {
+      deposit: true,
       service: true,
       barber: true,
       loyaltyEntry: { select: { discount: true, earned: true, spent: true } },
@@ -80,6 +84,18 @@ export default async function MiCitaPage({
         <p className="mt-3 text-center text-sm text-[var(--public-muted)]">
           Guarda esta página para consultar o actualizar tu reserva.
         </p>
+        {appointment.deposit && demo() && (
+          <Deposit
+            slug={slug}
+            token={token}
+            state={appointment.deposit.state}
+            cents={appointment.deposit.cents}
+            expires={appointment.deposit.expiresAt.toISOString()}
+            freeHours={appointment.deposit.freeHours}
+            active={active && !appointment.arrivedAt}
+            start={appointment.startAt.toISOString()}
+          />
+        )}
         <article className="public-appointment-ticket mt-7">
           <div className="public-ticket-notch public-ticket-notch-left" />
           <div className="public-ticket-notch public-ticket-notch-right" />

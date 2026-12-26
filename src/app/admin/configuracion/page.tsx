@@ -12,6 +12,9 @@ export default async function Settings() {
   return (
     <>
       <h1>Configuración</h1>
+      <Link className="outline mb-4" href="/admin/seguimiento">
+        Adelantos y recuperación de clientes
+      </Link>
       <a
         className="store-link"
         href={"/" + s.slug}

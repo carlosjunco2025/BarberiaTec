@@ -62,6 +62,8 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  automation ShopAutomation?
+  recoveryJobs RecoveryJob[]
   walkInDesk WalkInDesk?
   walkIns WalkIn[]
   activation Activation? @relation("Started")
@@ -203,6 +205,7 @@ model TimeBlock {
 }
 
 model Customer {
+  recoveryJobs RecoveryJob[]
   marketing MarketingPermission?
   contacts CampaignContact[]
   loyaltyEntries LoyaltyEntry[]
@@ -236,6 +239,7 @@ model RepeatBooking {
 }
 
 model Appointment {
+  deposit AppointmentDeposit?
   arrivedAt DateTime?
   startedAt DateTime?
   finishedAt DateTime?
@@ -584,4 +588,51 @@ model WalkIn {
  updatedAt DateTime @updatedAt
  @@unique([barbershopId,day,number])
  @@index([barbershopId,day,token])
+}
+
+model ShopAutomation {
+  barbershopId String @id
+  shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+  audience String @default("off")
+  amount Int @default(30)
+  fixed Boolean @default(false)
+  minutes Int @default(15)
+  freeHours Int @default(4)
+  recovery Boolean @default(false)
+  days Int @default(18)
+  adaptive Boolean @default(true)
+  cooldown Int @default(14)
+  message String @default("")
+  updatedAt DateTime @updatedAt
+}
+
+model AppointmentDeposit {
+  appointmentId String @id
+  appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+  cents Int
+  freeHours Int
+  state String @default("waiting")
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  paidAt DateTime?
+  resolvedAt DateTime?
+  @@index([state,expiresAt])
+}
+
+model RecoveryJob {
+  id String @id @default(cuid())
+  barbershopId String
+  shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+  customerId String
+  customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+  lastVisitId String
+  barberId String
+  serviceId String
+  scheduledAt DateTime
+  state String @default("ready")
+  preparedAt DateTime?
+  sentAt DateTime?
+  bookedId String? @unique
+  @@unique([customerId,lastVisitId])
+  @@index([barbershopId,state])
 }

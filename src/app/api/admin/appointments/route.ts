@@ -1,3 +1,4 @@
+import { expire } from "@/server/retention";
 import { catalog, choices } from "@/server/loyalty";
 import { assertBookable } from "@/server/booking";
 import type { Prisma } from "@prisma/client";
@@ -27,6 +28,7 @@ export async function GET(req: Request) {
     const dayEnd = new Date(date + "T23:59:59.999");
     where.startAt = { gte: dayStart, lte: dayEnd };
   }
+  await expire(authz.barbershopId);
   const appts = await prisma.appointment.findMany({
     where,
     select: {
@@ -34,6 +36,7 @@ export async function GET(req: Request) {
       startAt: true,
       status: true,
       priceFinal: true,
+      deposit: { select: { state: true, cents: true } },
       ticket: true,
       arrivedAt: true,
       startedAt: true,
@@ -77,6 +80,7 @@ export async function GET(req: Request) {
       status: a.status,
       priceFinal: a.priceFinal,
       serviceId: a.serviceId,
+      deposit: a.deposit,
       stage: a.finishedAt
         ? "Pendiente de cobro"
         : a.startedAt
@@ -208,6 +212,7 @@ export async function POST(req: Request) {
           service: { select: { name: true } },
         },
       });
+      await tx.recoveryJob.deleteMany({where:{barbershopId:authz.barbershopId!,customerId:customer.id,state:"ready"}})
       return appt;
     });
     return NextResponse.json(result, { status: 201 });

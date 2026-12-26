@@ -121,6 +121,7 @@ async function main() {
     SAAS_SIGNUP: "on",
     BT_MAIL_MODE: "off",
     MP_MODE: "off",
+    BT_DEPOSIT_DEMO: "1",
     CENTRAL_TOTP_SECRET: "",
     NEXT_TELEMETRY_DISABLED: "1",
   });
@@ -178,7 +179,7 @@ async function main() {
       writeFileSync(marker, "1", { flag: "wx" });
     }
     // Las instalaciones previas aún no tienen las tablas de diseño y lecturas.
-    if (!readFileSync("node_modules/.prisma/client/schema.prisma","utf8").includes("model RepeatBooking ")) {
+    if (!readFileSync("node_modules/.prisma/client/schema.prisma","utf8").includes("model ShopAutomation ")) {
       run(node, ["node_modules/prisma/build/index.js","generate"]);
     }
     run(node, ["scripts/studio-upgrade.mjs"]);
@@ -224,6 +225,18 @@ async function main() {
     }, 900000);
     server.once("exit", () => clearInterval(timer));
     timer.unref();
+    let busy=false
+    function refresh(){
+      if(busy)return
+      busy=true
+      const job=spawn(node,["--import","tsx","scripts/retention.ts"],{stdio:"inherit",windowsHide:true})
+      job.once("exit",()=>{busy=false})
+      job.once("error",()=>{busy=false;console.error("No se pudo iniciar el seguimiento.")})
+    }
+    refresh()
+    const recovery=setInterval(refresh,60000)
+    recovery.unref()
+    server.once("exit",()=>clearInterval(recovery))
     const close = () => server.kill();
     process.once("SIGINT", close);
     await new Promise((ok, fail) => {

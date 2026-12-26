@@ -1,3 +1,5 @@
+import { demo } from "@/server/retention";
+import { cancellationState } from "@/lib/retention";
 import { buildTicket, TicketError, type Line } from "@/lib/ticket";
 import { limaDay } from "@/lib/notices";
 import { catalog, choices } from "@/server/loyalty";
@@ -300,6 +302,10 @@ export async function POST(req: Request) {
             where: { ...scope, id: d.id, whatsapp: d.number },
           });
           if (d.allow === "no")
+            await tx.recoveryJob.deleteMany({
+              where: { ...scope, customerId: c.id, state: "ready" },
+            });
+          if (d.allow === "no")
             await tx.marketingPermission.deleteMany({
               where: { customerId: c.id },
             });
@@ -464,6 +470,7 @@ export async function POST(req: Request) {
           };
           if (d.id) {
             await tx.customer.update({ where: { ...scope, id: d.id }, data });
+            await tx.recoveryJob.deleteMany({where:{...scope,customerId:d.id,state:"ready",customer:{marketing:{whatsapp:{not:d.whatsapp}}}}})
             await tx.marketingPermission.deleteMany({
               where: { customerId: d.id, whatsapp: { not: d.whatsapp } },
             });
@@ -506,13 +513,41 @@ export async function POST(req: Request) {
               service: scope,
               barber: scope,
             },
-            include: { barber: true, service: true },
+            include: { barber: true, service: true, deposit: true },
           });
           if (
             !["PENDING", "CONFIRMED"].includes(ap.status) ||
             (d.status === "CONFIRMED" && ap.status !== "PENDING")
           )
             throw new Conflict("Estado ya actualizado. Recarga la agenda.");
+          if (ap.deposit) {
+            if (ap.deposit.state === "waiting" && d.status !== "CANCELLED")
+              throw new Conflict(
+                "El cliente todavía debe simular su adelanto.",
+              );
+            if (
+              d.status === "COMPLETED" &&
+              (!demo() || ap.deposit.state !== "paid")
+            )
+              throw new Conflict("Revisa el adelanto de prueba.");
+            if (d.status === "CANCELLED" || d.status === "NO_SHOW") {
+              const state =
+                d.status === "NO_SHOW"
+                  ? "retained"
+                  : cancellationState(
+                      ap.deposit.state,
+                      ap.startAt,
+                      ap.deposit.freeHours,
+                      now,
+                      true,
+                    );
+              const result = await tx.appointmentDeposit.updateMany({
+                where: { appointmentId: ap.id, state: ap.deposit.state },
+                data: { state, resolvedAt: now },
+              });
+              if (!result.count) throw new Conflict("El adelanto ya cambió.");
+            }
+          }
           if (["COMPLETED", "NO_SHOW"].includes(d.status) && ap.startAt > now)
             throw new Conflict("La cita aún no empieza.");
           if (ap.arrivedAt && d.status === "NO_SHOW")
@@ -620,7 +655,13 @@ export async function POST(req: Request) {
               d.method,
               d.second || undefined,
               d.part?.times(100).toNumber(),
+              ap.deposit?.cents,
             );
+            if (ap.deposit)
+              await tx.appointmentDeposit.update({
+                where: { appointmentId: ap.id },
+                data: { state: "used", resolvedAt: now },
+              });
             const commissionAmt = new Prisma.Decimal(ticket.commission).div(
               100,
             );
@@ -634,24 +675,25 @@ export async function POST(req: Request) {
                 finishedAt: ap.finishedAt ?? now,
               },
             });
-            await tx.cashEntry.createMany({
-              data: ticket.payments.map((payment) => ({
-                ...scope,
-                date: now,
-                type: "INGRESO" as const,
-                method: payment.method,
-                amount: new Prisma.Decimal(payment.amount).div(100),
-                concept:
-                  ticket.items
-                    .map(
-                      (i) =>
-                        (i.quantity > 1 ? i.quantity + " × " : "") + i.name,
-                    )
-                    .join(" + ") +
-                  " · " +
-                  ap.id,
-              })),
-            });
+            if (ticket.payments.length)
+              await tx.cashEntry.createMany({
+                data: ticket.payments.map((payment) => ({
+                  ...scope,
+                  date: now,
+                  type: "INGRESO" as const,
+                  method: payment.method,
+                  amount: new Prisma.Decimal(payment.amount).div(100),
+                  concept:
+                    ticket.items
+                      .map(
+                        (i) =>
+                          (i.quantity > 1 ? i.quantity + " × " : "") + i.name,
+                      )
+                      .join(" + ") +
+                    " · " +
+                    ap.id,
+                })),
+              });
             const visits = (card?.visits ?? 0) + 1;
             const next = {
               visits,

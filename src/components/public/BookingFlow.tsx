@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 
 import {
   zone,
@@ -72,6 +73,7 @@ function formatAppointmentDate(dateString: string) {
 
 import { downloadCalendar } from "./CalendarLink";
 export function BookingFlow({
+  preferredDate,
   autoConfirm,
   slug,
   shopName,
@@ -84,8 +86,10 @@ export function BookingFlow({
   shopName: string;
   shopWhatsapp: string | null;
   initialServiceId: string;
+  preferredDate?: string;
   initialBarberId: string;
 }) {
+  const router = useRouter();
   const [step, setStep] = useState(1);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -109,7 +113,11 @@ export function BookingFlow({
   const [assignedBarberId, setAssignedBarberId] = useState(
     initialBarberId && initialBarberId !== "any" ? initialBarberId : "",
   );
-  const [selectedDate, setSelectedDate] = useState(localDateKey(new Date()));
+  const [selectedDate, setSelectedDate] = useState(
+    () =>
+      buildDates().find((d) => d.value === preferredDate)?.value ??
+      localDateKey(new Date()),
+  );
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -218,7 +226,7 @@ export function BookingFlow({
         );
         setBarbers(barberData);
         if (previous?.name && previous.whatsapp) {
-          autoDay.current = true;
+          autoDay.current = !preferredDate;
           setSaved(true);
           setRemember(true);
           setName(previous.name);
@@ -253,7 +261,7 @@ export function BookingFlow({
     return () => {
       active = false;
     };
-  }, [slug, initialServiceId, initialBarberId]);
+  }, [slug, initialServiceId, initialBarberId, preferredDate]);
 
   useEffect(() => {
     if (step !== 3 || !selectedService || !selectedDate || !barberId) return;
@@ -377,11 +385,18 @@ export function BookingFlow({
 
   const selectSlot = (slot: Slot) => {
     setMobileSummaryOpen(false);
+    setTerms(null);
     setSelectedSlot(slot);
     setAssignedBarberId(slot.barberId);
     setStep(4);
   };
 
+  const [terms, setTerms] = useState<{
+    offer: string;
+    cents: number;
+    minutes: number;
+    freeHours: number;
+  } | null>(null);
   const submitBooking = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -404,13 +419,19 @@ export function BookingFlow({
             serviceId: selectedService.id,
             startAt: selectedSlot.start,
             customerName: name.trim(),
+            accepted: terms?.offer,
             remember,
             customerWhatsapp: normalizedWhatsapp,
           }),
         });
         const data = await response.json();
         if (!response.ok) {
+          if (response.status === 428) {
+            setTerms(data);
+            return;
+          }
           if (response.status === 409) {
+            setTerms(null);
             setSelectedSlot(null);
             setSlots([]);
             setAssignedBarberId(barberId === "any" ? "" : barberId);
@@ -431,6 +452,10 @@ export function BookingFlow({
             "La cita se creó, pero no recibimos sus datos de confirmación. Contacta a la barbería.",
           );
         setMobileSummaryOpen(false);
+        if (data.depositRequired) {
+          router.push("/" + slug + "/mi-cita/" + data.publicToken);
+          return;
+        }
         setResult(data as AppointmentResult);
         setStep(5);
         toast.success(
@@ -451,6 +476,8 @@ export function BookingFlow({
     },
     [
       assignedBarberId,
+      terms,
+      router,
       name,
       selectedService,
       selectedSlot,
@@ -983,7 +1010,10 @@ export function BookingFlow({
                       required
                       minLength={6}
                       value={whatsapp}
-                      onChange={(event) => setWhatsapp(event.target.value)}
+                      onChange={(event) => {
+                        setTerms(null);
+                        setWhatsapp(event.target.value);
+                      }}
                       placeholder="Ej. +51 999 111 222"
                     />
                     <small>Incluye el código de país si corresponde.</small>
@@ -998,6 +1028,33 @@ export function BookingFlow({
                     Recordar mi nombre, WhatsApp y selección durante 30 días en
                     este dispositivo privado.
                   </label>
+                  {terms && (
+                    <aside
+                      className="mt-4 p-4 border border-[var(--public-accent)] rounded-md"
+                      role="status"
+                    >
+                      <strong>
+                        Prueba sin dinero real · S/{" "}
+                        {(terms.cents / 100).toFixed(2)}
+                      </strong>
+                      <p>
+                        Simula el adelanto en {terms.minutes} minutos o antes
+                        del inicio de la cita. Si vence el plazo, se libera la
+                        hora. Se devuelve al cancelar con al menos{" "}
+                        {terms.freeHours} horas de anticipación. Después se
+                        retiene.
+                      </p>
+                      <label className="flex gap-3 items-center py-3">
+                        <input
+                          required
+                          key={terms.offer}
+                          type="checkbox"
+                          className="size-5 shrink-0"
+                        />
+                        Acepto estas condiciones de prueba
+                      </label>
+                    </aside>
+                  )}
                   <div className="public-booking-confirm-summary mt-6">
                     <CheckCircle2
                       size={18}
@@ -1043,9 +1100,11 @@ export function BookingFlow({
                     >
                       {submitting
                         ? "Enviando…"
-                        : autoConfirm
-                          ? "Reservar cita"
-                          : "Solicitar cita"}{" "}
+                        : terms
+                          ? "Reservar y simular"
+                          : autoConfirm
+                            ? "Reservar cita"
+                            : "Solicitar cita"}{" "}
                       <ArrowRight size={16} />
                     </button>
                   </div>

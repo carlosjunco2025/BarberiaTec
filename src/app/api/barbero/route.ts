@@ -97,6 +97,7 @@ export async function POST(req: Request) {
           barbershopId,
           barberId,
           status: "PENDING",
+          deposit: null,
           startAt: { gt: now },
         },
         data: { status: "CONFIRMED" },

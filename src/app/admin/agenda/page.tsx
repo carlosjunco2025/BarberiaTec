@@ -1,6 +1,7 @@
 "use client";
 import { DaySwipe } from "@/components/DaySwipe";
 import { useSearchParams } from "next/navigation";
+import { depositLabels } from "@/lib/retention";
 import { Suspense, useCallback, useEffect, useState, useRef } from "react";
 import { AppointmentActions } from "../controls";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
@@ -15,6 +16,7 @@ const labels: Record<string, string> = {
 };
 
 type Appt = {
+  deposit: { state: string; cents: number } | null;
   stage: string;
   serviceId: string;
   ticket: import("@/lib/ticket").Ticket | null;
@@ -205,7 +207,8 @@ function Agenda({ requested }: { requested: string | null }) {
                     ).toFixed(2)}
                   </b>
                 </div>
-                {["PENDING", "CONFIRMED"].includes(a.status) &&
+                {a.deposit?.state !== "waiting" &&
+                  ["PENDING", "CONFIRMED"].includes(a.status) &&
                   !a.customer.whatsapp.startsWith("000") &&
                   a.customer.whatsapp.replace(/\D/g, "").length >= 7 && (
                     <a
@@ -267,7 +270,14 @@ function Agenda({ requested }: { requested: string | null }) {
                     ))}
                   </details>
                 )}
+                {a.deposit && (
+                  <p className="sub my-2">
+                    Prueba · {depositLabels[a.deposit.state]} · S/{" "}
+                    {(a.deposit.cents / 100).toFixed(2)}
+                  </p>
+                )}
                 <AppointmentActions
+                  deposit={a.deposit}
                   stage={a.stage}
                   serviceId={a.serviceId}
                   title={a.customer.name + " · " + a.service.name}

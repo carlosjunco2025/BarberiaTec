@@ -52,6 +52,7 @@ async function feed(auth: Admin) {
       where: {
         barbershopId,
         status: { in: ["PENDING", "CONFIRMED"] },
+        NOT: { deposit: { is: { state: "waiting" } } },
         startAt: { lte: new Date(now.getTime() + 24 * hour) },
         endAt: { gt: new Date(now.getTime() - 24 * hour) },
       },
@@ -113,6 +114,27 @@ async function feed(auth: Admin) {
       time: event.toISOString(),
       read: false,
     });
+  }
+  if (auth.role !== "RECEPTION") {
+    const pending = await prisma.recoveryJob.findMany({
+      where: {
+        barbershopId,
+        state: "ready",
+        customer: { marketing: { isNot: null } },
+      },
+      orderBy: { scheduledAt: "desc" },
+      select: { id: true, scheduledAt: true },
+    });
+    if (pending.length)
+      entries.push({
+        key: noticeKey("reminder", pending[0].id, pending[0].scheduledAt),
+        kind: "reminder",
+        title: "Recuperación de clientes",
+        detail: pending.length + " contactos por revisar",
+        time: pending[0].scheduledAt.toISOString(),
+        href: "/admin/seguimiento#cola",
+        read: false,
+      });
   }
   for (const p of products)
     entries.push({

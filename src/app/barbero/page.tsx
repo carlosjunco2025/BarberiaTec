@@ -116,6 +116,7 @@ export default async function BarberPage({
         endAt: true,
         status: true,
         priceFinal: true,
+        deposit: { select: { state: true } },
         commissionAmt: true,
         ticket: true,
         arrivedAt: true,
@@ -428,9 +429,12 @@ export default async function BarberPage({
                     </div>
                     <div>
                       <span data-status={a.status}>{statuses[a.status]}</span>
-                      {a.status === "PENDING" && a.startAt > now && (
-                        <Action data={{ id: a.id }} />
+                      {a.deposit?.state === "waiting" && (
+                        <small>Espera de adelanto</small>
                       )}
+                      {!a.deposit &&
+                        a.status === "PENDING" &&
+                        a.startAt > now && <Action data={{ id: a.id }} />}
                       {a.status === "CONFIRMED" && (
                         <Visit
                           key={
