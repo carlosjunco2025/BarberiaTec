@@ -1,3 +1,7 @@
+import { cache } from "react";
+import { getSite } from "@/lib/site";
+import "./atelier.css";
+import { publicAccess } from "@/server/saas";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicChrome } from "@/components/public/PublicChrome";
@@ -9,11 +13,13 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-async function getShop(slug: string) {
+const getShop = cache(async (slug: string) => {
+  if (!(await publicAccess(slug))) notFound();
   return prisma.barbershop.findUnique({
     where: { slug },
     select: {
       id: true,
+      site: { select: { published: true } },
       name: true,
       slug: true,
       logoUrl: true,
@@ -26,7 +32,7 @@ async function getShop(slug: string) {
       mapsUrl: true,
     },
   });
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -34,6 +40,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!shop) return { title: "Barbería no encontrada" };
 
   return {
+    ...(process.env.NEXT_PUBLIC_APP_URL
+      ? { metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL) }
+      : {}),
     title: {
       default: `${shop.name} | Barbería`,
       template: `%s | ${shop.name}`,
@@ -53,13 +62,20 @@ export default async function PublicLayout({ children, params }: Props) {
   const { slug } = await params;
   const shop = await getShop(slug);
   if (!shop) notFound();
+  const { site: edition, ...data } = shop;
+  const site = getSite(shop, edition?.published);
   const hours = await getPublicHours(shop.id);
 
   return (
     <PublicChrome
       shop={{
-        ...shop,
-        primaryColor: /^#[\da-f]{6}$/i.test(shop.primaryColor) ? shop.primaryColor : "#D4A853",
+        ...data,
+        theme: site.theme,
+        showGallery:
+          !site.hidden.includes("gallery") || !site.hidden.includes("compare"),
+        primaryColor: /^#[\da-f]{6}$/i.test(shop.primaryColor)
+          ? shop.primaryColor
+          : "#D4A853",
         todayHours: hours.todayLabel,
         weeklyHours: hours.weekly,
       }}

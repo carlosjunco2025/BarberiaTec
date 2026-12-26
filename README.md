@@ -1,3 +1,13 @@
+## BarberiaTec SaaS
+
+Para el piloto usa la revisión compartida en `feat/public-booking` que incluya [PILOTO.md](PILOTO.md). Revisa [la propuesta de integración](INTEGRACION-CARLOS.md) y [la activación](ACTIVACION.md). Las instrucciones antiguas de Don Filo solo describen el entorno demo. No ejecutes seed en una base con datos de clientes.
+
+Lee [SAAS.md](SAAS.md) para iniciar la plataforma, configurar el administrador central y operar las renovaciones. Este documento tiene prioridad sobre las instrucciones anteriores de demostración.
+
+## Actualización del panel
+
+Consulta [Operación y despliegue](OPERACION.md) antes de configurar producción o restaurar datos. Las cuentas y valores de demostración son solo para pruebas.
+
 # Barber SaaS (Don Filo demo)
 
 Sistema web SaaS para barberías (multi-tenant) construido con Next.js 16 (App Router) + TypeScript.

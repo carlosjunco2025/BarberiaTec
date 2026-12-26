@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { addMinutes, format, isBefore, parse, startOfDay } from "date-fns";
+import { isBefore } from "date-fns";
 
 export type Slot = { start: string; end: string };
 
@@ -20,22 +20,22 @@ export async function getAvailableSlots(params: {
   barberId: string;
   dateStr: string; // YYYY-MM-DD
   serviceDurationMin: number;
-}) {
+}, db: Pick<typeof prisma, "workSchedule" | "appointment" | "timeBlock"> = prisma) {
   const { barbershopId, barberId, dateStr, serviceDurationMin } = params;
   const date = new Date(dateStr + "T00:00:00");
   const dayOfWeek = date.getDay(); // 0 Sun
   const now = new Date();
 
-  const schedules = await prisma.workSchedule.findMany({ where: { barberId, dayOfWeek } });
+  const schedules = await db.workSchedule.findMany({ where: { barberId, dayOfWeek } });
   if (schedules.length === 0) return [];
 
   // fetch blocks and appointments for the day
   const dayStart = new Date(dateStr + "T00:00:00");
   const dayEnd = new Date(dateStr + "T23:59:59.999");
-  const blocks = await prisma.timeBlock.findMany({
+  const blocks = await db.timeBlock.findMany({
     where: { barberId, startAt: { lte: dayEnd }, endAt: { gte: dayStart } },
   });
-  const appts = await prisma.appointment.findMany({
+  const appts = await db.appointment.findMany({
     where: {
       barberId,
       barbershopId,
@@ -90,5 +90,5 @@ export async function getAvailableSlots(params: {
       cursor += 30;
     }
   }
-  return slots;
+  return Array.from(new Map(slots.map(slot => [slot.start, slot])).values());
 }

@@ -1,0 +1,433 @@
+"use client";
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { quote, price, type Checkout } from "@/lib/loyalty";
+import { Counter } from "./Notices";
+import { signOut } from "next-auth/react";
+import {
+  ListOrdered,
+  Rocket,
+  Bell,
+  Paintbrush,
+  Gift,
+  Menu,
+  X,
+  CreditCard,
+  Package,
+  FileChartColumn,
+  KeyRound,
+  Search,
+  ChevronRight,
+  Layers,
+  ChartColumn,
+  CalendarDays,
+  Users,
+  Contact,
+  Wallet,
+  Percent,
+  Clock,
+  Settings,
+  LogOut,
+  BookOpen,
+  ArrowUpRight,
+} from "lucide-react";
+
+const groups = [
+  [
+    "Operación",
+    [
+      ["", "Resumen", ChartColumn],
+      ["avisos", "Notificaciones", Bell],
+      ["agenda", "Agenda", CalendarDays],
+      ["cola", "Sin cita", ListOrdered],
+      ["clientes", "Clientes", Contact],
+      ["fidelizacion", "Fidelización", Gift],
+    ],
+  ],
+  [
+    "Negocio",
+    [
+      ["catalogo", "Catálogo", BookOpen],
+      ["inventario", "Inventario", Package],
+      ["barberos", "Barberos", Users],
+      ["horarios", "Horarios", Clock],
+    ],
+  ],
+  [
+    "Finanzas",
+    [
+      ["caja", "Caja", Wallet],
+      ["comisiones", "Comisiones", Percent],
+      ["informes", "Informes", FileChartColumn],
+    ],
+  ],
+  [
+    "Ajustes",
+    [
+      ["inicio", "Activación y QR", Rocket],
+      ["suscripcion", "Suscripción", CreditCard],
+      ["cuenta", "Mi cuenta", KeyRound],
+      ["diseno", "Diseño web", Paintbrush],
+      ["configuracion", "Configuración", Settings],
+    ],
+  ],
+] as const;
+const href = (p: string) =>
+  p === "suscripcion" ? "/suscripcion" : p ? "/admin/" + p : "/admin";
+const fold = (v: string) =>
+  v
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+export function Navigation({
+  shop,
+  slug,
+  owner,
+}: {
+  shop: string;
+  slug: string;
+  owner: boolean;
+}) {
+  const [exitError, setExitError] = useState(false);
+  const path = usePathname(),
+    [expanded, setExpanded] = useState(false),
+    [term, setTerm] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const allowed = (p: string) =>
+    owner ||
+    ["avisos", "", "agenda", "cola", "clientes", "caja", "cuenta"].includes(p);
+  const options = groups
+    .flatMap(
+      ([, items]) => [...items] as Array<(typeof groups)[number][1][number]>,
+    )
+    .filter(([p, title]) => allowed(p) && fold(title).includes(fold(term)));
+  function open() {
+    setTerm("");
+    dialog.current?.showModal();
+    dialog.current?.querySelector("input")?.focus();
+  }
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        open();
+      }
+      if (e.key === "Escape") setExpanded(false);
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, []);
+  return (
+    <aside className="rail">
+      <div className="identity">
+        <span className="logo-mark" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span>
+          Barberia<b>Tec</b>
+        </span>
+        <button
+          className="nav-toggle"
+          aria-controls="admin-nav"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <X /> : <Menu />} Menú
+        </button>
+      </div>
+      <div className="workspace">
+        <Layers size={17} />
+        <div>
+          <small>{owner ? "Administración" : "Recepción"}</small>
+          <strong>{shop}</strong>
+        </div>
+      </div>
+      <button className="find-section" onClick={open}>
+        <Search size={16} />
+        Buscar sección<kbd>Ctrl K</kbd>
+      </button>
+      <nav
+        id="admin-nav"
+        aria-label="Administración"
+        className={expanded ? "expanded" : ""}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("a")) setExpanded(false);
+        }}
+      >
+        {groups.map(([group, items]) => (
+          <div key={group} className="nav-set">
+            <small>{group}</small>
+            {items
+              .filter(([p]) => allowed(p))
+              .map(([p, title, Icon]) => (
+                <Link
+                  key={p}
+                  href={href(p)}
+                  aria-current={path === href(p) ? "page" : undefined}
+                >
+                  <Icon size={17} />
+                  {title}
+                  {p === "avisos" && <Counter />}
+                  {path === href(p) && <ChevronRight size={14} />}
+                </Link>
+              ))}
+          </div>
+        ))}
+        <div className="rail-foot">
+          <Link href={"/" + slug} target="_blank" rel="noopener noreferrer">
+            <ArrowUpRight size={17} />
+            Ver web
+          </Link>
+          <button
+            onClick={async () => {
+              try {
+                await signOut({ redirect: false });
+                window.location.replace("/login");
+              } catch {
+                setExitError(true);
+              }
+            }}
+          >
+            <LogOut size={16} />
+            Salir
+          </button>
+        </div>
+        {exitError && (
+          <small role="alert">
+            No se pudo cerrar la sesión. Inténtalo de nuevo.
+          </small>
+        )}
+      </nav>
+      <dialog ref={dialog} className="finder" aria-label="Ir a una sección">
+        <div>
+          <Search size={18} />
+          <input
+            type="search"
+            aria-label="Buscar sección"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder="¿A dónde quieres ir?"
+            onKeyDown={(e) => {
+              if (e.key === "Enter")
+                dialog.current?.querySelector("a")?.click();
+            }}
+          />
+          <button aria-label="Cerrar" onClick={() => dialog.current?.close()}>
+            <X size={19} />
+          </button>
+        </div>
+        {options.map(([p, title, Icon]) => (
+          <Link
+            key={p}
+            onClick={() => {
+              dialog.current?.close();
+              setExpanded(false);
+            }}
+            href={href(p)}
+          >
+            <Icon size={17} />
+            {title}
+            <ChevronRight size={15} />
+          </Link>
+        ))}
+        {!options.length && <p>Sin coincidencias. Prueba otra sección.</p>}
+      </dialog>
+    </aside>
+  );
+}
+export function Edit({
+  action,
+  id,
+  label,
+  ask,
+  children,
+  after,
+}: {
+  action: string;
+  id?: string;
+  label: string;
+  ask?: string;
+  children?: React.ReactNode;
+  after?: () => void;
+}) {
+  const [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
+  const router = useRouter();
+  return (
+    <form
+      className={children ? "fields" : "quick"}
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (busy || (ask && !window.confirm(ask))) return;
+        const form = event.currentTarget;
+        const body = { ...Object.fromEntries(new FormData(form)), action, id };
+        setBusy(true);
+        setMessage("");
+        try {
+          const r = await fetch("/api/admin/manage", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const data = await r.json();
+          if (!r.ok) return setMessage(data.error || "No se pudo guardar");
+          if (!id && !["shop", "automation", "rewardRate"].includes(action))
+            form.reset();
+          setMessage("Guardado");
+          after?.();
+          router.refresh();
+        } catch {
+          setMessage("Revisa la conexión y recarga antes de repetir.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {children}
+      <button
+        className={ask && label !== "Cobrar y finalizar" ? "outline" : "gold"}
+        disabled={busy}
+      >
+        {busy ? "Guardando…" : label}
+      </button>
+      {message && <small role="status">{message}</small>}
+    </form>
+  );
+}
+
+export function Method() {
+  return (
+    <label>
+      Pago
+      <select name="method">
+        {["EFECTIVO", "YAPE", "PLIN", "TARJETA"].map((m) => (
+          <option key={m}>{m}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+export function AppointmentActions({
+  id,
+  startAt,
+  gross,
+  club,
+  status,
+  after,
+}: {
+  id: string;
+  startAt: string;
+  gross: number;
+  club: import("@/lib/loyalty").Checkout;
+  status: string;
+  after: () => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  const start = Date.parse(startAt);
+  useEffect(() => {
+    if (start > now) {
+      const t = setTimeout(
+        () => setNow(Date.now()),
+        Math.min(start - now + 100, 86400000),
+      );
+      return () => clearTimeout(t);
+    }
+  }, [start, now]);
+  const future = start > now;
+  if (!["PENDING", "CONFIRMED"].includes(status)) return null;
+  const change = (value: string, label: string, ask?: string) => (
+    <Edit action="appointment" id={id} label={label} after={after} ask={ask}>
+      <input type="hidden" name="status" value={value} />
+      {value === "COMPLETED" && <Method />}
+    </Edit>
+  );
+  return (
+    <div className="actions booking-actions">
+      {status === "PENDING" ? (
+        change("CONFIRMED", "Confirmar")
+      ) : future ? (
+        <small>
+          Podrás cobrar desde las{" "}
+          {new Date(startAt).toLocaleTimeString("es-PE", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}{" "}
+          del {new Date(startAt).toLocaleDateString("es-PE")}.
+        </small>
+      ) : (
+        <Payment id={id} gross={gross} club={club} after={after} />
+      )}
+      {!future && change("NO_SHOW", "No asistió", "¿Marcar inasistencia?")}
+      {change("CANCELLED", "Cancelar", "¿Cancelar la cita y liberar la hora?")}
+    </div>
+  );
+}
+
+export function Payment({
+  id,
+  gross,
+  club,
+  after,
+}: {
+  id: string;
+  gross: number;
+  club: Checkout;
+  after: () => void;
+}) {
+  const [selected, choose] = useState("");
+  const offer = club.options.find((o) => o.id === selected);
+  const { net, discount, earned, spent } = quote(gross, club.rate, offer);
+  return (
+    <Edit
+      action="appointment"
+      id={id}
+      label="Cobrar y finalizar"
+      after={after}
+      ask={
+        "¿Cobrar " +
+        price(net) +
+        (offer
+          ? " con " +
+            offer.code +
+            (spent ? " y descontar " + spent + " puntos" : "")
+          : "") +
+        "? Se registrará la comisión y finalizará la cita." +
+        (spent ? " Confirma que el titular autorizó el canje." : "")
+      }
+    >
+      <input type="hidden" name="status" value="COMPLETED" />
+      <input type="hidden" name="expectedBalance" value={club.balance} />
+      <Method />
+      <label>
+        Beneficio · {club.balance} pts
+        <select
+          name="promotionId"
+          value={offer?.id ?? ""}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">Sin descuento</option>
+          {club.options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.code} · {o.name} · −{o.percent}%
+              {o.points ? " · " + o.points + " pts" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <input type="hidden" name="expected" value={net} />
+      <input type="hidden" name="expectedRate" value={club.rate} />
+      <div className="club-price">
+        <strong>Total {price(net)}</strong>
+        <small>
+          {discount ? "Ahorro " + price(discount) + " · " : ""}+{earned} pts
+          {spent ? " · −" + spent + " pts" : ""} · Saldo{" "}
+          {club.balance + earned - spent} pts
+        </small>
+      </div>
+    </Edit>
+  );
+}

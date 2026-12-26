@@ -1,11 +1,13 @@
 "use client";
 
+import {normalizeSearch as normalize} from "@/lib/public-booking";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowUpRight, Clock3, Search, Scissors, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PublicImage } from "@/components/public/PublicImage";
 import { publicImages } from "@/lib/images";
+import { categoryLabels } from "@/lib/categories";
 
 type Service = {
   id: string;
@@ -17,12 +19,6 @@ type Service = {
   imageUrl: string | null;
 };
 
-const categoryLabels: Record<string, string> = {
-  CORTE: "Cortes",
-  BARBA: "Barba",
-  COMBO: "Combos",
-  PEINADO: "Peinados",
-};
 
 export function ServiceCatalog({
   slug,
@@ -44,7 +40,7 @@ export function ServiceCatalog({
   const shownServices = useMemo(() => {
     const filtered = services.filter((service) => (
       (category === "TODOS" || service.category === category)
-      && `${service.name} ${service.description ?? ""}`.toLowerCase().includes(search.trim().toLowerCase())
+      && normalize(service.name+" "+(service.description||"")).includes(normalize(search))
     ));
     return filtered.sort((a, b) => {
       if (sort === "price-low") return a.price - b.price;
@@ -62,7 +58,7 @@ export function ServiceCatalog({
         <div className="absolute inset-0 bg-gradient-to-r from-[#0c0c0e]/95 via-[#0c0c0e]/75 to-transparent" />
         <div className="relative max-w-2xl">
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[var(--public-accent)]">Carta de servicios</p>
-          <h1 className="mt-3 font-display text-4xl sm:text-5xl">El detalle está en el oficio.</h1>
+          <h1 className="mt-3 font-display text-4xl sm:text-5xl">Servicios y precios</h1>
           <p className="mt-4 max-w-lg text-sm leading-6 text-white/70">Encuentra el servicio adecuado y reserva un horario con nuestro equipo.</p>
           <p className="mt-6 text-xs text-white/60">{services.length} servicios disponibles</p>
         </div>
@@ -75,7 +71,7 @@ export function ServiceCatalog({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <label className="public-booking-search sm:min-w-[220px]"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar servicio" aria-label="Buscar servicio" /></label>
-          <label className="public-sort-select"><SlidersHorizontal size={15} /><span className="sr-only">Ordenar servicios</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="recommended">Orden recomendado</option><option value="price-low">Precio: menor a mayor</option><option value="price-high">Precio: mayor a menor</option><option value="duration">Menor duración</option></select></label>
+          <label className="public-sort-select"><SlidersHorizontal size={15} /><span className="sr-only">Ordenar servicios</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="recommended">Nombre A–Z</option><option value="price-low">Precio: menor a mayor</option><option value="price-high">Precio: mayor a menor</option><option value="duration">Menor duración</option></select></label>
         </div>
       </div>
 

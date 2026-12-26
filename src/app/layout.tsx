@@ -1,3 +1,4 @@
+import { Register } from "@/components/Install";
 import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
@@ -13,14 +14,27 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Barbería SaaS",
-  description: "Sistema de reservas para barberías",
+  icons: { apple: "/bt-192.png", icon: "/bt-192.png" },
+  applicationName: "BarberiaTec",
+  title: "BarberiaTec · Reservas y gestión de barberías",
+  description:
+    "Agenda, ventas y comisiones para barberías. Crea tu página de reservas y prueba BarberiaTec durante 14 días.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="es" className={`${inter.variable} ${playfair.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html
+      lang="es"
+      className={`${inter.variable} ${playfair.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col">
+        <Register />
+        {children}
+      </body>
     </html>
   );
 }

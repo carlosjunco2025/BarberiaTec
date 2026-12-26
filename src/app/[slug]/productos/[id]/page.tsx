@@ -1,3 +1,4 @@
+import { publicAccess } from "@/server/saas";
 import { notFound } from "next/navigation";
 import { ProductDetail } from "@/components/public/ProductDetail";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +9,7 @@ export default async function ProductoDetallePage({
   params: Promise<{ slug: string; id: string }>;
 }) {
   const { slug, id } = await params;
+  if (!(await publicAccess(slug))) notFound();
   const shop = await prisma.barbershop.findUnique({
     where: { slug },
     select: { id: true, name: true, whatsapp: true },
@@ -18,7 +20,12 @@ export default async function ProductoDetallePage({
   });
   if (!product) notFound();
   const related = await prisma.product.findMany({
-    where: { barbershopId: shop.id, visible: true, stock: { gt: 0 }, id: { not: product.id } },
+    where: {
+      barbershopId: shop.id,
+      visible: true,
+      stock: { gt: 0 },
+      id: { not: product.id },
+    },
     orderBy: { createdAt: "desc" },
     take: 4,
   });

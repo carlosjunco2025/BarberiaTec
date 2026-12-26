@@ -1,0 +1,130 @@
+.startBT {
+  max-width: 1050px;
+  margin: 25px auto;
+  overflow-wrap: anywhere;
+}
+.startBT span,
+.startBT a {
+  font-size: 13px;
+  color: var(--accent);
+}
+.startBT a:hover {
+  text-decoration: underline;
+}
+.startBT ol,
+.startLinks,
+.startBT fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 18px 0;
+  align-items: center;
+}
+.startBT li {
+  flex: 1 1 145px;
+  border-top: 3px solid var(--line);
+  padding: 12px 0;
+  font-size: 14px;
+  color: var(--low);
+}
+.startBT li[data-done="true"] {
+  border-color: var(--accent);
+  color: var(--cream);
+}
+.startCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 34%);
+  align-items: center;
+  gap: 30px;
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--pool);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.startCard h2 {
+  font-size: clamp(22px, 3vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  margin: 12px 0;
+}
+.startCard p,
+.startCard label,
+.startCard legend,
+.startStats {
+  font-size: 14px;
+  color: var(--low);
+  line-height: 1.6;
+}
+.startCard p {
+  margin: 12px 0;
+}
+.startCard label {
+  display: block;
+  margin: 12px 0;
+}
+.startCard :is(input:not([type="checkbox"]), select) {
+  display: block;
+  background: var(--base);
+  border: 1px solid var(--line);
+  padding: 10px;
+  color: var(--cream);
+  width: 100%;
+  min-width: 0;
+  border-radius: 5px;
+}
+.startCard input[type="color"] {
+  height: 44px;
+}
+.startCard fieldset {
+  gap: 9px;
+}
+.startCard fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.startCard input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--accent);
+}
+.startLinks button[aria-pressed] {
+  height: 32px;
+  width: 32px;
+  border-radius: 5px;
+}
+.startLinks button[aria-pressed="true"] {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.startPreview,
+.startStats {
+  display: grid;
+  gap: 16px;
+  background: linear-gradient(135deg, #1c2637, #080e18);
+  padding: 24px;
+  border-top: 3px solid var(--accent);
+}
+.startPreview strong,
+.startStats strong {
+  font-size: 32px;
+  line-height: 1.15;
+  color: var(--cream);
+}
+.startBT svg {
+  max-width: 100%;
+  height: auto;
+}
+@media (max-width: 760px) {
+  .startCard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .startBT li {
+    flex-basis: 42%;
+  }
+  .startCard .startPreview {
+    grid-row: 1;
+  }
+}

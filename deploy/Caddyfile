@@ -1,0 +1,12 @@
+{$BARBER_DOMAIN} {
+  header Strict-Transport-Security "max-age=31536000"
+  request_body /api/admin/diseno {
+    max_size 8MiB
+  }
+  @small not path /api/admin/diseno
+  request_body @small {
+    max_size 1MB
+  }
+  reverse_proxy 127.0.0.1:3000
+  encode gzip
+}

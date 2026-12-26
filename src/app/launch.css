@@ -1,0 +1,115 @@
+.launch.bt .hero {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 6%;
+  align-items: center;
+  padding: 36px 0 55px;
+}
+.launch.bt .hero h1 {
+  font-size: clamp(40px, 5vw, 74px);
+  letter-spacing: -0.055em;
+  line-height: 1.03;
+  margin: 22px 0;
+}
+.launch .hero em {
+  color: var(--hi);
+  font-style: normal;
+}
+.launchCta,
+.sample > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.launchCta {
+  margin-top: 24px;
+}
+.launch .sample {
+  background: linear-gradient(135deg, #212327, #121316);
+  padding: clamp(15px, 2.4vw, 34px);
+  border: 1px solid #ffffff25;
+  border-radius: 10px;
+  box-shadow: 0 28px 70px #0005;
+}
+.sample > div {
+  justify-content: space-between;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.sample > div:first-child,
+.sample > div:last-child {
+  color: var(--hi);
+  border: 0;
+}
+.sample > div:last-child {
+  padding-bottom: 0;
+}
+.sample time {
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+.sample b {
+  margin-right: auto;
+}
+.sample > div:last-child b {
+  margin: 0;
+}
+.launch .sample strong {
+  display: block;
+  font-size: 26px;
+  margin: 6px 0 14px;
+}
+.launch .sample small {
+  color: #89dec5;
+  font-size: 12px;
+}
+.stepsSales {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block: 1px solid var(--line);
+  padding: 24px 0;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+.launch h3 {
+  font-size: 19px;
+  margin: 9px 0;
+  font-weight: 600;
+}
+.launch .btFields h3,
+.launch .btFields p {
+  flex-basis: 100%;
+}
+.launch .stepsSales svg,
+.launch .btFields h3,
+.launch .invited a {
+  color: var(--hi);
+}
+.launch .invited {
+  border-left: 3px solid var(--hi);
+  padding: 14px;
+  background: #ffffff08;
+  margin-bottom: 16px;
+}
+.launch .invited a {
+  text-decoration: underline;
+}
+@media (max-width: 800px) {
+  .launch.bt .hero,
+  .stepsSales {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .launch.bt .hero {
+    padding: 12px 0 24px;
+  }
+  .launch .sample > div {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .launch.bt .hero p {
+    font-size: 16px;
+  }
+}

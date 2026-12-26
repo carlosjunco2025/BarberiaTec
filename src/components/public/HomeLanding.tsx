@@ -4,7 +4,7 @@ import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { AnimatePresence, animate, motion, useInView } from "framer-motion";
 import {
-  ArrowDown,
+  CalendarDays,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -19,10 +19,10 @@ import {
   Sparkles,
   Star,
   UsersRound,
-  WalletCards,
+  Timer,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { publicImages } from "@/lib/images";
 import { PublicImage } from "@/components/public/PublicImage";
 import { MapEmbed } from "@/components/public/MapEmbed";
@@ -32,7 +32,7 @@ type Service = {
   name: string;
   description: string | null;
   category: string;
-  durationMin: number;
+  imageUrl:string|null;durationMin: number;
   price: number;
 };
 type Barber = {
@@ -55,34 +55,15 @@ type Shop = {
   mapsUrl: string | null;
 };
 
-const slides = [
-  {
-    eyebrow: "Una pausa para ti",
-    title: "El arte de un buen corte.",
-    description: "Técnica, calma y atención a cada detalle. Tu estilo empieza en la silla.",
-    image: publicImages.hero[0],
-  },
-  {
-    eyebrow: "Precisión que se nota",
-    title: "El fade que habla por ti.",
-    description: "Transiciones limpias, acabados definidos y un look hecho a tu medida.",
-    image: publicImages.hero[1],
-  },
-  {
-    eyebrow: "Tu momento, tu ritual",
-    title: "Una experiencia VIP, sin apuro.",
-    description: "Servicio personalizado, manos expertas y el espacio para salir renovado.",
-    image: publicImages.hero[2],
-  },
-];
+import type {Site} from "@/lib/site";
 
 const categories = [
-  { title: "Cortes", code: "CORTE", image: publicImages.categories.cortes, note: "Tu estilo, bien definido" },
-  { title: "Barba", code: "BARBA", image: publicImages.categories.barba, note: "Perfilado con precisión" },
-  { title: "Combos", code: "COMBO", image: publicImages.categories.combos, note: "El ritual completo" },
-  { title: "Peinados", code: "PEINADO", image: publicImages.categories.peinados, note: "Para cada ocasión" },
-  { title: "Color", code: "CORTE", image: publicImages.categories.color, note: "Un cambio con carácter" },
-  { title: "Niños", code: "CORTE", image: publicImages.categories.ninos, note: "Pequeños con gran estilo" },
+  { title: "Cortes", code: "CORTE", image: publicImages.categories.cortes, note: "Tu estilo, bien definido", id: "cortes" },
+  { title: "Barba", code: "BARBA", image: publicImages.categories.barba, note: "Perfilado con precisión", id: "barba" },
+  { title: "Combos", code: "COMBO", image: publicImages.categories.combos, note: "El ritual completo", id: "combos" },
+  { title: "Peinados", code: "PEINADO", image: publicImages.categories.peinados, note: "Para cada ocasión", id: "peinados" },
+  { title: "Color", code: "COLOR", image: publicImages.categories.color, note: "Un cambio con carácter", id: "color"},
+  { title: "Niños", code: "NINOS", image: publicImages.categories.ninos, note: "Pequeños con gran estilo", id: "ninos" },
 ];
 
 function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -140,7 +121,7 @@ function CountUp({ value, suffix = "", decimals = 0 }: { value: number; suffix?:
   return <span ref={ref}>{count.toFixed(decimals)}{suffix}</span>;
 }
 
-export function HomeLanding({
+export function HomeLanding({site,
   shop,
   services,
   barbers,
@@ -148,13 +129,14 @@ export function HomeLanding({
   reviews,
   stats,
 }: {
-  shop: Shop;
+  site:Site;shop: Shop;
   services: Service[];
   barbers: Barber[];
   products: Product[];
   reviews: Review[];
   stats: { completedAppointments: number; serviceCount: number; barberCount: number; rating: number | null };
 }) {
+  const slides=site.slides;
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [activeSlide, setActiveSlide] = useState(0);
   const [serviceTab, setServiceTab] = useState<"popular" | "new" | "combos">("popular");
@@ -163,18 +145,18 @@ export function HomeLanding({
   const [compare, setCompare] = useState(50);
   const [reviewIndex, setReviewIndex] = useState(0);
 
-  const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
-  const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
+  const [paused, setPaused] = useState(false);
+  const [holding, setHolding] = useState(false);
 
   useEffect(() => {
     if (!emblaApi) return;
     const onSelect = () => setActiveSlide(emblaApi.selectedScrollSnap());
-    emblaApi.on("select", onSelect);
+    const hold = () => setHolding(true);
+    const release = () => setHolding(false);
+    emblaApi.on("select", onSelect).on("pointerDown", hold).on("pointerUp", release);
     onSelect();
-    const timer = window.setInterval(() => emblaApi.scrollNext(), 6200);
     return () => {
-      window.clearInterval(timer);
-      emblaApi.off("select", onSelect);
+      emblaApi.off("select", onSelect).off("pointerDown", hold).off("pointerUp", release);
     };
   }, [emblaApi]);
 
@@ -191,87 +173,62 @@ export function HomeLanding({
 
   return (
     <div>
-      <section className="relative min-h-[650px] overflow-hidden border-b border-[var(--public-border)] sm:min-h-[690px] lg:min-h-[calc(100svh-112px)]">
-        <div className="absolute inset-0 overflow-hidden" ref={emblaRef}>
+      <section className="studio-hero" aria-label="Reservas">
+        <div className="hero-gallery" ref={emblaRef}>
           <div className="flex h-full touch-pan-y">
-            {slides.map((slide, index) => (
-              <div key={slide.title} className="relative min-w-0 flex-[0_0_100%]">
-                <PublicImage
-                  src={slide.image}
-                  alt=""
-                  sizes="100vw"
-                  className="absolute inset-0 h-full w-full"
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0f]/95 via-[#0d0d0f]/70 to-[#0d0d0f]/25" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0e0e10]/60 via-transparent to-[#0e0e10]/10" />
-                <div className="public-container relative flex min-h-[650px] items-center py-16 sm:min-h-[690px] lg:min-h-[calc(100svh-112px)]">
-                  <motion.div
-                    key={activeSlide === index ? `slide-${index}` : undefined}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={activeSlide === index ? { opacity: 1, y: 0 } : { opacity: 0, y: 0 }}
-                    transition={{ duration: 0.65, delay: 0.1 }}
-                    className="max-w-3xl"
-                  >
-                    <p className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[.25em] text-[var(--public-accent)]">
-                      <span className="h-px w-9 bg-[var(--public-accent)]" />{slide.eyebrow}
-                    </p>
-                    <h1 className="font-display text-5xl leading-[1.05] tracking-tight sm:text-6xl md:text-7xl lg:text-[88px]">
-                      {slide.title}
-                    </h1>
-                    <p className="mt-6 max-w-xl text-base leading-7 text-white/75 sm:text-lg">{slide.description}</p>
-                    <div className="mt-8 flex flex-wrap gap-3">
-                      <Link href={`/${shop.slug}/reservar`} className="public-button px-6 py-3.5">
-                        Reservar cita <ArrowUpRight size={17} />
-                      </Link>
-                      <Link href={`/${shop.slug}/servicios`} className="public-ghost-button px-6 py-3.5">
-                        Ver servicios
-                      </Link>
-                    </div>
-                    <div className="mt-12 flex items-center gap-4 text-xs text-white/65">
-                      <div className="flex -space-x-2">
-                        {barbers.slice(0, 3).map((barber, index) => (
-                          <span key={barber.id} className="relative size-9 overflow-hidden rounded-full border-2 border-[#111]">
-                            <PublicImage src={barber.photoUrl ?? publicImages.barbers[index]} alt="" className="size-full" />
-                          </span>
-                        ))}
-                        {barbers.length === 0 && <span className="grid size-9 place-items-center rounded-full border-2 border-[#111] bg-[#29292d]"><Scissors size={15} /></span>}
-                      </div>
-                      <span>Un equipo que entiende tu estilo</span>
-                    </div>
-                  </motion.div>
-                </div>
-              </div>
-            ))}
+            {slides.map((slide,i)=><div key={i} className="relative min-w-0 flex-[0_0_100%]">
+              <PublicImage src={slide.image} alt={slide.title} className="size-full" priority={i===0} sizes="(min-width: 960px) 65vw, 100vw"/>
+            </div>)}
           </div>
         </div>
-        <div className="absolute bottom-8 right-5 z-10 flex items-center gap-3 sm:right-10 lg:right-[max(calc((100vw-1280px)/2),40px)]">
-          <button type="button" className="public-slider-arrow" onClick={scrollPrev} aria-label="Slide anterior"><ArrowLeft size={18} /></button>
-          <div className="flex gap-2" aria-label="Seleccionar slide">
-            {slides.map((slide, index) => (
+        <div className="public-container hero-copy">
+          <p className="studio-kicker"><span/>{shop.name}</p>
+<h1>{site.title}<br/><em>{site.highlight}</em></h1>
+<p className="hero-intro">{site.intro}</p>
+          <div className="hero-actions">
+            <Link className="public-button" href={"/"+shop.slug+"/reservar"}><CalendarDays size={18}/>Reservar cita</Link>
+            <Link className="public-ghost-button" href={"/"+shop.slug+"/servicios"}>Ver servicios <ArrowUpRight size={16}/></Link>
+          </div>
+          <div className="hero-data">
+            {stats.rating!=null&&<span><Star size={15} fill="currentColor"/>{stats.rating.toFixed(1)} / 5</span>}
+            {!!services.length&&<span>Desde S/ {Math.min(...services.map(s=>s.price)).toFixed(2)}</span>}
+            <Link href={"/"+shop.slug+"/mi-cita"}>Consultar mi cita <ArrowRight size={14}/></Link>
+          </div>
+        </div>
+{slides.length>1&&        <div className="hero-pager" role="group" aria-label="Fotos de portada">
+          {slides.map((slide, index) => {
+            const current = index === activeSlide;
+            const action = current ? (paused ? "Reanudar" : "Pausar") : "Mostrar";
+            return (
               <button
+                key={index}
                 type="button"
-                key={slide.title}
-                onClick={() => emblaApi?.scrollTo(index)}
-                className={`public-slider-dot ${activeSlide === index ? "public-slider-dot-active" : ""}`}
-                aria-label={`Mostrar slide ${index + 1}`}
-                aria-current={activeSlide === index}
-              />
-            ))}
-          </div>
-          <button type="button" className="public-slider-arrow" onClick={scrollNext} aria-label="Siguiente slide"><ArrowRight size={18} /></button>
-        </div>
-        <a href="#beneficios" className="absolute bottom-9 left-6 z-10 hidden items-center gap-2 text-[10px] uppercase tracking-[.2em] text-white/60 lg:flex">
-          Descubre <ArrowDown size={14} />
-        </a>
+                aria-current={current || undefined}
+                aria-label={action + " · " + slide.title}
+                title={action + " · " + slide.title}
+                onClick={() => {
+                  if (current) setPaused(value => !value);
+                  else emblaApi?.scrollTo(index, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+                }}
+              >
+                {current && emblaApi && (
+                  <span
+                    style={{ animationPlayState: paused || holding ? "paused" : "running" }}
+                    onAnimationEnd={() => emblaApi.scrollNext()}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>}
       </section>
-
-      <section id="beneficios" className="border-b border-[var(--public-border)] bg-[#121214]">
+{!site.hidden.includes("benefits") && <>      <section id="beneficios" className="border-b border-[var(--public-border)] bg-[#121214]">
         <div className="public-container grid grid-cols-2 divide-x divide-y divide-[var(--public-border)] sm:grid-cols-4 sm:divide-y-0">
           {[
             { icon: CalendarCheck2, title: "Reserva online", detail: "A cualquier hora" },
-            { icon: WalletCards, title: "Yape y Plin", detail: "Pagos a tu manera" },
-            { icon: Award, title: "Manos expertas", detail: "Atención profesional" },
-            { icon: ShieldCheck, title: "Hecho para ti", detail: "Cuidamos los detalles" },
+            { icon: Timer, title: "Tiempo y precio", detail: "Antes de reservar" },
+            { icon: Award, title: "Elige profesional", detail: "O el primero disponible" },
+            { icon: ShieldCheck, title: "Código privado", detail: "Consulta tu reserva" },
           ].map(({ icon: Icon, title, detail }) => (
             <div key={title} className="flex items-center gap-3 px-3 py-5 sm:justify-center sm:px-5 sm:py-7">
               <span className="grid size-10 shrink-0 place-items-center rounded-full border border-[var(--public-accent)]/25 bg-[var(--public-accent)]/10 text-[var(--public-accent)]"><Icon size={18} /></span>
@@ -279,20 +236,20 @@ export function HomeLanding({
             </div>
           ))}
         </div>
-      </section>
+      </section></>}
 
-      <section className="public-container py-16 md:py-24">
+{!site.hidden.includes("styles") && <>      <section className="public-container py-16 md:py-24">
         <Reveal>
           <SectionHeading
             eyebrow="Encuentra tu look"
-            title="Cada estilo tiene su espacio."
-            copy="Elige el servicio que mejor acompaña tu forma de ser."
+            title={site.services.title}
+            copy={site.services.copy}
             action={<Link href={`/${shop.slug}/servicios`} className="public-text-link">Explorar servicios <ArrowUpRight size={16} /></Link>}
           />
         </Reveal>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-          {categories.map((category, index) => (
-            <Reveal key={category.code}>
+          {categories.filter(c=>services.some(s=>s.category===c.code)).map((category, index) => (
+            <Reveal key={category.id}>
               <Link
                 href={`/${shop.slug}/servicios?category=${category.code}`}
                 className={`public-category-card group ${index === 0 ? "row-span-2 min-h-[340px] sm:min-h-[450px]" : "min-h-[164px] sm:min-h-[215px]"}`}
@@ -308,21 +265,21 @@ export function HomeLanding({
             </Reveal>
           ))}
         </div>
-      </section>
+      </section></>}
 
-      <section className="bg-[#121214] py-16 md:py-24">
+{!site.hidden.includes("services") && <>      <section className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal>
             <SectionHeading
               eyebrow="La selección del barbero"
-              title="Servicios para salir distinto."
+              title="Servicios y precios"
               copy="Técnica actual, buen trato y resultados que se sienten tuyos."
               action={<Link href={`/${shop.slug}/servicios`} className="public-text-link">Ver carta completa <ArrowUpRight size={16} /></Link>}
             />
           </Reveal>
           <div className="mb-7 flex flex-wrap gap-2">
             {[
-              ["popular", "Populares"],
+              ["popular", "Selección"],
               ["new", "Novedades"],
               ["combos", "Combos"],
             ].map(([key, label]) => (
@@ -335,7 +292,7 @@ export function HomeLanding({
                 <Reveal key={service.id}>
                   <article className="public-service-card group">
                     <div className="relative">
-                      <PublicImage src={publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="h-52 w-full transition-transform duration-700 group-hover:scale-105" />
+                      <PublicImage src={service.imageUrl||publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="h-52 w-full transition-transform duration-700 group-hover:scale-105" />
                       <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-[10px] uppercase tracking-wider text-[var(--public-accent)] backdrop-blur">{service.category.toLowerCase()}</span>
                       <button type="button" onClick={() => setQuickService(service)} className="public-quick-view">Vista rápida</button>
                     </div>
@@ -362,9 +319,9 @@ export function HomeLanding({
             </div>
           )}
         </div>
-      </section>
+      </section></>}
 
-      <section className="public-container py-16 md:py-20">
+{!site.hidden.includes("stats") && <>      <section className="public-container py-16 md:py-20">
         <div className="grid grid-cols-2 gap-y-8 rounded-2xl border border-[var(--public-border)] bg-[var(--public-surface)] p-6 sm:grid-cols-4 sm:p-10">
           {[
             { value: stats.completedAppointments, suffix: "+", label: "Citas completadas", icon: CalendarCheck2, decimals: 0 },
@@ -379,25 +336,25 @@ export function HomeLanding({
             </div>
           ))}
         </div>
-      </section>
+      </section></>}
 
-      <section className="bg-[#121214] py-16 md:py-24">
+{!site.hidden.includes("team") && <>      <section className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal>
             <SectionHeading
               eyebrow="El equipo"
-              title="Buenas manos. Mejor conversación."
-              copy="Profesionales con criterio, experiencia y atención a tu medida."
+              title={site.team.title}
+              copy={site.team.copy}
               action={<Link href={`/${shop.slug}/barberos`} className="public-text-link">Conocer al equipo <ArrowUpRight size={16} /></Link>}
             />
           </Reveal>
           {barbers.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {barbers.slice(0, 4).map((barber, index) => (
+              {barbers.slice(0, 4).map((barber) => (
                 <Reveal key={barber.id}>
                   <article className="public-barber-card group">
                     <div className="relative">
-                      <PublicImage src={barber.photoUrl ?? publicImages.barbers[index % publicImages.barbers.length]} alt={`Retrato de ${barber.displayName}`} className="h-72 w-full grayscale transition duration-500 group-hover:grayscale-0 sm:h-80" />
+                      <PublicImage src={barber.photoUrl} initials={barber.displayName} alt={`Retrato de ${barber.displayName}`} className="h-72 w-full grayscale transition duration-500 group-hover:grayscale-0 sm:h-80" />
                       <span className="absolute inset-0 bg-gradient-to-t from-[#121214] via-transparent to-transparent" />
                       <div className="absolute bottom-4 left-4">
                         <p className="font-display text-2xl">{barber.displayName}</p>
@@ -415,36 +372,37 @@ export function HomeLanding({
             <div className="public-empty-card"><UsersRound size={28} className="text-[var(--public-accent)]" /><div><h3 className="font-display text-xl">Estamos formando un equipo a tu altura.</h3><p className="mt-1 text-sm text-[var(--public-muted)]">Consulta disponibilidad y te ayudaremos a reservar.</p></div></div>
           )}
         </div>
-      </section>
+      </section></>}
 
-      <section id="galeria" className="public-container py-16 md:py-24">
-        <Reveal>
-          <SectionHeading eyebrow="El detalle importa" title="Un vistazo al oficio." copy="Texturas, líneas y acabados creados con paciencia." />
+{(!site.hidden.includes("gallery")||!site.hidden.includes("compare"))&&      <section id="galeria" className="public-container py-16 md:py-24">
+{!site.hidden.includes("gallery") && <>        <Reveal>
+          <SectionHeading eyebrow="El detalle importa" title={site.work.title} copy={site.work.copy} />
         </Reveal>
-        <div className="grid gap-4 lg:grid-cols-[1.1fr_.9fr]">
+<div className={site.gallery.length>1?"grid gap-4 lg:grid-cols-[1.1fr_.9fr]":"grid"}>
           <div className="relative min-h-[320px] overflow-hidden rounded-2xl border border-[var(--public-border)] sm:min-h-[450px]">
-            <PublicImage src={publicImages.gallery[0]} alt="Textura de un corte barber" className="absolute inset-0 size-full" />
+<PublicImage src={site.gallery[0].image} alt={site.gallery[0].title} className="absolute inset-0 size-full" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
-            <span className="absolute bottom-5 left-5 text-xs uppercase tracking-[.2em] text-white/75">Textura · técnica · carácter</span>
-            <span className="absolute right-5 top-5 rounded-full border border-white/20 bg-black/30 px-3 py-1 text-[10px] text-white/80">Nuestro trabajo, sin filtros</span>
+            <span className="absolute bottom-5 left-5 text-xs uppercase tracking-[.2em] text-white/75">{site.gallery[0].title}</span>
+            <button type="button" className="absolute inset-0 cursor-zoom-in" aria-label={"Ampliar "+site.gallery[0].title} onClick={()=>setGalleryImage(site.gallery[0].image)} />
+
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {publicImages.gallery.slice(1, 5).map((image, index) => (
-              <button key={image} type="button" className="group relative min-h-[150px] overflow-hidden rounded-xl border border-[var(--public-border)] sm:min-h-[218px]" onClick={() => setGalleryImage(image)} aria-label={`Ampliar trabajo ${index + 1}`}>
-                <PublicImage src={image} alt={`Trabajo de barbería ${index + 1}`} className="absolute inset-0 size-full transition-transform duration-500 group-hover:scale-105" />
+{site.gallery.slice(1).map(({image,title}, index) => (
+              <button key={index} type="button" className="group relative min-h-[150px] overflow-hidden rounded-xl border border-[var(--public-border)] sm:min-h-[218px]" onClick={() => setGalleryImage(image)} aria-label={`Ampliar ${title}`}>
+                <PublicImage src={image} alt={title} className="absolute inset-0 size-full transition-transform duration-500 group-hover:scale-105" />
                 <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/20" />
                 <span className="absolute bottom-3 right-3 grid size-8 place-items-center rounded-full bg-black/40 text-white"><Plus size={16} /></span>
               </button>
             ))}
           </div>
-        </div>
-        <div className="public-compare mt-4">
-          <PublicImage src={publicImages.gallery[1]} alt="Referencia de estilo clásico" className="absolute inset-0 size-full" />
+        </div></>}
+{!site.hidden.includes("compare") && <>        <div className="public-compare mt-4">
+<PublicImage src={site.right.image} alt={site.right.title} className="absolute inset-0 size-full" />
           <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - compare}% 0 0)` }}>
-            <PublicImage src={publicImages.gallery[3]} alt="Referencia de estilo fade" className="absolute inset-0 size-full" />
+<PublicImage src={site.left.image} alt={site.left.title} className="absolute inset-0 size-full" />
           </div>
-          <span className="public-compare-label left-4">Fade</span>
-          <span className="public-compare-label right-4">Clásico</span>
+          <span className="public-compare-label left-4">{site.left.title}</span>
+          <span className="public-compare-label right-4">{site.right.title}</span>
           <span className="public-compare-handle" style={{ left: `${compare}%` }}><span /></span>
           <label className="sr-only" htmlFor="style-comparison">Desliza para comparar dos referencias de estilo</label>
           <input
@@ -456,13 +414,13 @@ export function HomeLanding({
             value={compare}
             onChange={(event) => setCompare(Number(event.target.value))}
           />
-        </div>
-      </section>
+        </div></>}
+      </section>}
 
-      <section className="bg-[#121214] py-16 md:py-24">
+{!site.hidden.includes("products") && <>      <section className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal>
-            <SectionHeading eyebrow="En casa también" title="Buenos hábitos, buen estilo." copy="Pequeños esenciales para mantener el corte y cuidar tu rutina." action={<Link href={`/${shop.slug}/productos`} className="public-text-link">Ver productos <ArrowUpRight size={16} /></Link>} />
+            <SectionHeading eyebrow="En casa también" title={site.products.title} copy={site.products.copy} action={<Link href={`/${shop.slug}/productos`} className="public-text-link">Ver productos <ArrowUpRight size={16} /></Link>} />
           </Reveal>
           {products.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
@@ -485,10 +443,10 @@ export function HomeLanding({
             <div className="public-empty-card"><ShoppingBag size={28} className="text-[var(--public-accent)]" /><div><h3 className="font-display text-xl">Pronto, tus esenciales favoritos.</h3><p className="mt-1 text-sm text-[var(--public-muted)]">Por ahora puedes consultarnos en tienda sobre nuestros productos de cuidado.</p></div>{whatsappUrl && <a className="public-button shrink-0 px-4 py-2.5 text-sm" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar</a>}</div>
           )}
         </div>
-      </section>
+      </section></>}
 
-      <section className="public-container py-16 md:py-24">
-        <Reveal><SectionHeading eyebrow="Así de simple" title="Tres pasos. Un gran resultado." /></Reveal>
+{!site.hidden.includes("steps") && <>      <section className="public-container py-16 md:py-24">
+        <Reveal><SectionHeading eyebrow="Así de simple" title="Cómo reservar" /></Reveal>
         <div className="grid gap-4 md:grid-cols-3">
           {[
             { n: "01", icon: Scissors, title: "Elige", text: "Encuentra el servicio y el profesional que van contigo." },
@@ -505,11 +463,11 @@ export function HomeLanding({
             </Reveal>
           ))}
         </div>
-      </section>
+      </section></>}
 
-      <section className="bg-[#121214] py-16 md:py-24">
+{!site.hidden.includes("reviews") && <>      <section className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
-          <Reveal><SectionHeading eyebrow="Lo que se siente" title="La experiencia se construye contigo." /></Reveal>
+          <Reveal><SectionHeading eyebrow="Lo que se siente" title="Opiniones de clientes" /></Reveal>
           {currentReview ? (
             <div className="public-review-card">
               <div className="flex items-center gap-1 text-[var(--public-accent)]" aria-label={`${currentReview.rating} de 5 estrellas`}>
@@ -525,18 +483,18 @@ export function HomeLanding({
             <div className="public-review-card"><div className="flex gap-1 text-[var(--public-accent)]">{Array.from({ length: 5 }).map((_, index) => <Star key={index} size={15} />)}</div><p className="mt-5 font-display text-2xl">Tu experiencia también puede ser la próxima recomendación.</p><p className="mt-3 text-sm text-[var(--public-muted)]">Ven a conocernos y cuéntanos qué te pareció.</p></div>
           )}
         </div>
-      </section>
+      </section></>}
 
-      <section className="overflow-hidden border-y border-[var(--public-border)] py-8">
+{!site.hidden.includes("strip") && <>      <section className="overflow-hidden border-y border-[var(--public-border)] py-8">
         <p className="mb-6 text-center text-[10px] font-bold uppercase tracking-[.25em] text-[var(--public-muted)]">Selección y cuidado profesional</p>
         <div className="public-brand-marquee" aria-label="Nuestras áreas de cuidado">
           <div className="public-brand-track">
             {["CUIDADO DIARIO", "RITUAL BARBERO", "ESTILO PRO", "FÓRMULAS DE AUTOR", "CUIDADO DIARIO", "RITUAL BARBERO", "ESTILO PRO", "FÓRMULAS DE AUTOR"].map((item, index) => <span key={`${item}-${index}`}><Sparkles size={14} />{item}</span>)}
           </div>
         </div>
-      </section>
+      </section></>}
 
-      <section className="public-container py-16 md:py-24">
+{!site.hidden.includes("location") && <>      <section className="public-container py-16 md:py-24">
         <div className="grid gap-5 lg:grid-cols-[1.1fr_.9fr]">
           <div className="public-location-card">
             <span className="grid size-11 place-items-center rounded-full bg-[var(--public-accent)]/10 text-[var(--public-accent)]"><MapPin size={21} /></span>
@@ -551,20 +509,20 @@ export function HomeLanding({
           </div>
           <div className="public-contact-map"><MapEmbed name={shop.name} address={shop.address} /></div>
         </div>
-      </section>
+      </section></>}
 
-      <section className="public-final-cta">
-        <PublicImage src={publicImages.hero[2]} alt="" className="absolute inset-0 size-full" />
+{!site.hidden.includes("final") && <>      <section className="public-final-cta">
+        <PublicImage src={slides[slides.length-1].image} alt="" className="absolute inset-0 size-full" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b0b0d]/95 via-[#0b0b0d]/80 to-[#0b0b0d]/45" />
         <div className="public-container relative py-16 md:py-24">
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[var(--public-accent)]">¿Listo para tu próxima versión?</p>
-          <h2 className="mt-4 max-w-3xl font-display text-4xl leading-tight sm:text-5xl md:text-6xl">Haz espacio para sentirte bien.</h2>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-white/70 sm:text-base">Reserva en minutos y deja los detalles en manos de nuestro equipo.</p>
+          <h2 className="mt-4 max-w-3xl font-display text-4xl leading-tight sm:text-5xl md:text-6xl">{site.final.title}</h2>
+          <p className="mt-4 max-w-xl text-sm leading-6 text-white/70 sm:text-base">{site.final.copy}</p>
           <Link href={`/${shop.slug}/reservar`} className="public-button mt-8 px-7 py-4">
             Reserva tu cita ahora <ArrowUpRight size={17} />
           </Link>
         </div>
-      </section>
+      </section></>}
 
       <AnimatePresence>
         {quickService && (
@@ -580,7 +538,7 @@ export function HomeLanding({
               onClick={(event) => event.stopPropagation()}
             >
               <button type="button" className="public-icon-link absolute right-3 top-3 z-10 bg-black/50" onClick={() => setQuickService(null)} aria-label="Cerrar"><X size={18} /></button>
-              <PublicImage src={publicImages.services[0]} alt="" className="h-56 w-full sm:h-64" />
+              <PublicImage src={quickService.imageUrl||publicImages.services[0]} alt="" className="h-56 w-full sm:h-64" />
               <div className="p-6 sm:p-8">
                 <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">{quickService.category}</p>
                 <div className="mt-2 flex items-start justify-between gap-3"><h2 id="quick-service-title" className="font-display text-3xl">{quickService.name}</h2><span className="shrink-0 font-semibold text-[var(--public-accent)]">S/ {quickService.price.toFixed(2)}</span></div>
