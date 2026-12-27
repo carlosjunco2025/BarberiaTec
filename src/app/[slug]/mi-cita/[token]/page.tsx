@@ -42,6 +42,7 @@ export default async function MiCitaPage({
   const appointment = await prisma.appointment.findUnique({
     where: { publicToken: token },
     include: {
+      redemption: { select: { covered: true } },
       deposit: true,
       service: true,
       barber: true,
@@ -145,6 +146,12 @@ export default async function MiCitaPage({
                 <small>
                   {appointment.ticket ? "Total del ticket" : "Total"}
                 </small>
+                {appointment.redemption && (
+                  <p>
+                    Canje de membresía · S/{" "}
+                    {(appointment.redemption.covered / 100).toFixed(2)}
+                  </p>
+                )}
                 {appointment.ticket &&
                   (
                     appointment.ticket as import("@/lib/ticket").Ticket

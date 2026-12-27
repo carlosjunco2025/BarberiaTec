@@ -1,0 +1,66 @@
+.members,
+.memberGrid,
+.members form,
+.members label {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.members .box {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.members p {
+  color: #b6c8da;
+  margin: 8px 0 14px;
+}
+.members form {
+  margin-block: 16px;
+}
+.members label {
+  gap: 5px;
+  font-size: 14px;
+}
+.members :is(input, select) {
+  padding: 11px;
+  border: 1px solid #31455d;
+  background: #0b1421;
+  color: white;
+  border-radius: 6px;
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.members fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.members input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #5ce0cc;
+}
+.members summary {
+  min-height: 48px;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.members small {
+  color: #62edd8;
+}
+@media (min-width: 990px) {
+  .memberGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .members details form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  .members fieldset {
+    grid-column: 1/-1;
+  }
+}

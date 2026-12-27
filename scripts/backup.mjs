@@ -29,7 +29,7 @@ const tables = [
   "noticeRead",
   "bookingPolicy",
   "barberGoal",
-  "rewardsPolicy","promotion","loyaltyEntry","marketingPermission","campaignContact","subscriptionCredit","testPolicy","testPayment","testEvent","activation","walkInDesk","walkIn","shopAutomation","appointmentDeposit","recoveryJob",
+  "rewardsPolicy","promotion","loyaltyEntry","marketingPermission","campaignContact","subscriptionCredit","testPolicy","testPayment","testEvent","activation","walkInDesk","walkIn","shopAutomation","appointmentDeposit","recoveryJob","memberPlan","memberPass","passPayment","passUsage","cutRecord","photoPermission","cutPhoto","leaveRequest",
 ];
 const header = Buffer.from("BT01");
 const key = Buffer.from(process.env.BACKUP_KEY || "", "base64");
@@ -61,7 +61,8 @@ async function backup() {
     const [growth] = await db.$queryRaw`SELECT to_regclass('"Activation"') IS NOT NULL AS ok`;
     const [walk] = await db.$queryRaw`SELECT to_regclass('"WalkIn"') IS NOT NULL AS ok`;
     const [automation]=await db.$queryRaw`SELECT to_regclass('"ShopAutomation"') IS NOT NULL AS ok`;
-    const included = tables.slice(0, !info.ok ? 14 : !studio.ok ? 18 : !policy.ok ? 21 : !goals.ok ? 22 : !club.ok ? 23 : !credit.ok ? 28 : !lab.ok ? 29 : !growth.ok ? 32 : !walk.ok ? 33 : !automation.ok ? 35 : tables.length);
+    const [membership]=await db.$queryRaw`SELECT to_regclass('"MemberPlan"') IS NOT NULL AS ok`;
+    const included = tables.slice(0, !info.ok ? 14 : !studio.ok ? 18 : !policy.ok ? 21 : !goals.ok ? 22 : !club.ok ? 23 : !credit.ok ? 28 : !lab.ok ? 29 : !growth.ok ? 32 : !walk.ok ? 33 : !automation.ok ? 35 : !membership.ok ? 38 : tables.length);
     const rows = await db.$transaction(
       // Antes de migrar, el cliente regenerado ya conoce autoCents pero la tabla aún no.
       included.map((t) => t === "appointment" ? db.$queryRaw`SELECT * FROM "Appointment"`
@@ -105,7 +106,7 @@ async function restore() {
     throw Error("destination");
   const data = open(await readFile(process.argv[3]));
   if (
-    [14, 18, 21, 22, 23, 28, 29, 32, 33, 35].includes(data.tables.length) &&
+    [14, 18, 21, 22, 23, 28, 29, 32, 33, 35, 38].includes(data.tables.length) &&
     JSON.stringify(data.tables) === JSON.stringify(tables.slice(0, data.tables.length))
   ) {
     data.tables = tables;
@@ -121,6 +122,7 @@ async function restore() {
           if (await tx[t].count()) throw Error("nonempty");
         for (const [i, t] of tables.entries()) {
           const items = data.rows[i];
+          if (t==="cutPhoto")for(const item of items)item.content=Buffer.from(item.content.data??item.content);
           if(t==="barber"||t==="appointment"){
               const column=t==="barber"?"serviceRates":"ticket";
               for(const item of items)if(item[column]===null)item[column]=Prisma.DbNull;

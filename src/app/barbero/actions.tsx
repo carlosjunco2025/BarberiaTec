@@ -6,7 +6,8 @@ export function Live() {
   const router = useRouter();
   useEffect(() => {
     const refresh = () => {
-      if (!document.hidden) router.refresh();
+      if (!document.hidden && !document.querySelector("dialog[open]"))
+        router.refresh();
     };
     const timer = setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);

@@ -14,6 +14,7 @@ export function buildTicket(
   second?: PaymentMethod,
   part = 0,
   deposit = 0,
+  membership = 0,
 ) {
   const items = lines.map((line) => {
     const amount = line.quantity * line.unit;
@@ -34,7 +35,13 @@ export function buildTicket(
   const total = items.reduce((sum, i) => sum + i.amount, 0);
   if (!Number.isSafeInteger(deposit) || deposit < 0 || deposit > total)
     throw new TicketError("El adelanto supera el total. Revisa el descuento.");
-  const due = total - deposit;
+  if (
+    !Number.isSafeInteger(membership) ||
+    membership < 0 ||
+    membership > Math.max(0, (items[0]?.amount ?? 0) - deposit)
+  )
+    throw new TicketError("Cobertura de membresía inválida.");
+  const due = total - deposit - membership;
   if (total > 9999999999)
     throw new TicketError("El importe supera el límite de caja.");
   if (
@@ -52,6 +59,7 @@ export function buildTicket(
     total,
     payments,
     deposit,
+    membership,
     due,
     commission: items.reduce((sum, i) => sum + i.commission, 0),
   };

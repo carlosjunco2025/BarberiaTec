@@ -62,6 +62,7 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  memberPlans MemberPlan[]
   automation ShopAutomation?
   recoveryJobs RecoveryJob[]
   walkInDesk WalkInDesk?
@@ -121,6 +122,7 @@ model User {
 }
 
 model Barber {
+  leaveRequests LeaveRequest[]
   productPercent Decimal @default(0) @db.Decimal(5,2)
   serviceRates Json?
   goals BarberGoal[]
@@ -205,6 +207,8 @@ model TimeBlock {
 }
 
 model Customer {
+  passes MemberPass[]
+  photoPermission PhotoPermission?
   recoveryJobs RecoveryJob[]
   marketing MarketingPermission?
   contacts CampaignContact[]
@@ -239,6 +243,8 @@ model RepeatBooking {
 }
 
 model Appointment {
+  redemption PassUsage?
+  cut CutRecord?
   deposit AppointmentDeposit?
   arrivedAt DateTime?
   startedAt DateTime?
@@ -635,4 +641,90 @@ model RecoveryJob {
   bookedId String? @unique
   @@unique([customerId,lastVisitId])
   @@index([barbershopId,state])
+}
+
+model MemberPlan {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ name String
+ services String[]
+ cents Int
+ allowance Int
+ active Boolean @default(true)
+ passes MemberPass[]
+ @@unique([barbershopId,name])
+}
+model MemberPass {
+ id String @id @default(cuid())
+ customerId String
+ customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+ planId String
+ plan MemberPlan @relation(fields:[planId],references:[id])
+ startsAt DateTime
+ endsAt DateTime
+ months Int
+ uses PassUsage[]
+ payments PassPayment[]
+ @@index([customerId,endsAt])
+}
+model PassPayment {
+ id String @id
+ passId String
+ pass MemberPass @relation(fields:[passId],references:[id],onDelete:Cascade)
+ amount Int
+ months Int
+ method PaymentMethod
+ createdAt DateTime @default(now())
+}
+model PassUsage {
+ appointmentId String @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+ passId String
+ pass MemberPass @relation(fields:[passId],references:[id],onDelete:Cascade)
+ cycle Int
+ covered Int
+ createdAt DateTime @default(now())
+ @@index([passId,cycle])
+}
+model CutRecord {
+ appointmentId String @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+ style String
+ guard String
+ fade String
+ top String
+ product String
+ notes String
+ updatedAt DateTime @updatedAt
+ photos CutPhoto[]
+}
+model PhotoPermission {
+ customerId String @id
+ customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+ grantedBy String
+ grantedAt DateTime @default(now())
+ photos CutPhoto[]
+}
+model CutPhoto {
+ id String @id @default(cuid())
+ appointmentId String
+ cut CutRecord @relation(fields:[appointmentId],references:[appointmentId],onDelete:Cascade)
+ customerId String
+ permission PhotoPermission @relation(fields:[customerId],references:[customerId],onDelete:Cascade)
+ angle String
+ content Bytes
+ createdAt DateTime @default(now())
+ @@unique([appointmentId,angle])
+}
+model LeaveRequest {
+ id String @id @default(cuid())
+ barberId String
+ barber Barber @relation(fields:[barberId],references:[id],onDelete:Cascade)
+ startAt DateTime
+ endAt DateTime
+ note String
+ state String @default("pending")
+ createdAt DateTime @default(now())
+ @@index([barberId,state])
 }

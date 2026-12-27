@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { publicAccess } from "@/server/saas";
 import { notFound } from "next/navigation";
 import { ServiceCatalog } from "@/components/public/ServiceCatalog";
@@ -22,15 +23,28 @@ export default async function ServiciosPage({
     orderBy: [{ category: "asc" }, { name: "asc" }],
   });
 
+  const plans = await prisma.memberPlan.count({
+    where: { barbershopId: shop.id, active: true },
+  });
   return (
-    <ServiceCatalog key={JSON.stringify([slug,query.q,query.category])}
-      slug={slug}
-      initialCategory={query.category ?? ""}
-      initialSearch={query.q ?? ""}
-      services={services.map((service) => ({
-        ...service,
-        price: Number(service.price),
-      }))}
-    />
+    <>
+      {plans > 0 && (
+        <div className="public-container pt-5">
+          <Link className="public-text-link" href={"/" + slug + "/membresias"}>
+            Ver membresías mensuales ↗
+          </Link>
+        </div>
+      )}
+      <ServiceCatalog
+        key={JSON.stringify([slug, query.q, query.category])}
+        slug={slug}
+        initialCategory={query.category ?? ""}
+        initialSearch={query.q ?? ""}
+        services={services.map((service) => ({
+          ...service,
+          price: Number(service.price),
+        }))}
+      />
+    </>
   );
 }

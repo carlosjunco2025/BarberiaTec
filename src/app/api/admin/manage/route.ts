@@ -1,3 +1,5 @@
+import { activePasses } from "@/server/passes";
+import { eligible } from "@/lib/memberships";
 import { demo } from "@/server/retention";
 import { cancellationState } from "@/lib/retention";
 import { buildTicket, TicketError, type Line } from "@/lib/ticket";
@@ -159,6 +161,8 @@ const schema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("appointment"),
+    passId: id.optional(),
+    passCycle: z.coerce.number().int().nonnegative().optional(),
     basket: basket.optional(),
     second: z.union([method, z.literal("")]).optional(),
     part: amount.optional(),
@@ -400,6 +404,14 @@ export async function POST(req: Request) {
         }
         case "remove": {
           if (
+            await tx.memberPlan.count({
+              where: { ...scope, services: { has: d.id } },
+            })
+          )
+            throw new Conflict(
+              "Este servicio pertenece a un plan. Puedes ocultarlo.",
+            );
+          if (
             await tx.appointment.count({ where: { ...scope, serviceId: d.id } })
           )
             throw new Conflict(
@@ -470,7 +482,14 @@ export async function POST(req: Request) {
           };
           if (d.id) {
             await tx.customer.update({ where: { ...scope, id: d.id }, data });
-            await tx.recoveryJob.deleteMany({where:{...scope,customerId:d.id,state:"ready",customer:{marketing:{whatsapp:{not:d.whatsapp}}}}})
+            await tx.recoveryJob.deleteMany({
+              where: {
+                ...scope,
+                customerId: d.id,
+                state: "ready",
+                customer: { marketing: { whatsapp: { not: d.whatsapp } } },
+              },
+            });
             await tx.marketingPermission.deleteMany({
               where: { customerId: d.id, whatsapp: { not: d.whatsapp } },
             });
@@ -584,9 +603,35 @@ export async function POST(req: Request) {
               throw new Conflict(
                 "Beneficio agotado, vencido o no disponible. Actualiza la agenda.",
               );
+            let covered = 0;
+            if (d.passId) {
+              const member = (
+                await activePasses(barbershopId, [ap.customerId], now, tx)
+              ).get(ap.customerId);
+              const benefit = eligible(member, ap.serviceId, now);
+              covered = gross - (ap.deposit?.cents ?? 0);
+              if (
+                !benefit ||
+                benefit.id !== d.passId ||
+                benefit.cycle !== d.passCycle ||
+                d.promotionId ||
+                covered <= 0
+              )
+                throw new Conflict(
+                  "El cupo o periodo cambió. Actualiza la agenda y revisa el plan.",
+                );
+              await tx.passUsage.create({
+                data: {
+                  appointmentId: ap.id,
+                  passId: benefit.id,
+                  cycle: benefit.cycle,
+                  covered,
+                },
+              });
+            }
             const { net, spent, earned, discount } = quote(
               gross,
-              rules.rate,
+              covered ? 0 : rules.rate,
               offer,
             );
             if (
@@ -656,6 +701,7 @@ export async function POST(req: Request) {
               d.second || undefined,
               d.part?.times(100).toNumber(),
               ap.deposit?.cents,
+              covered,
             );
             if (ap.deposit)
               await tx.appointmentDeposit.update({

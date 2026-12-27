@@ -86,6 +86,7 @@ export async function report(barbershopId: string, month: string) {
             "Barbero",
             "Estado",
             "Total ticket S/",
+            "Cubierto por membresía S/",
             "Comisión S/",
           ],
           ...appointments.map((a) => [
@@ -96,6 +97,9 @@ export async function report(barbershopId: string, month: string) {
             a.ticket
               ? (a.ticket as { total: number }).total / 100
               : Number(a.priceFinal),
+            (a.ticket as { membership?: number } | null)?.membership
+              ? (a.ticket as { membership: number }).membership / 100
+              : 0,
             Number(a.commissionAmt),
           ]),
         ],

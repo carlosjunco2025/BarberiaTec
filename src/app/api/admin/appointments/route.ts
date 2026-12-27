@@ -1,3 +1,5 @@
+import { activePasses } from "@/server/passes";
+import { eligible } from "@/lib/memberships";
 import { expire } from "@/server/retention";
 import { catalog, choices } from "@/server/loyalty";
 import { assertBookable } from "@/server/booking";
@@ -37,6 +39,7 @@ export async function GET(req: Request) {
       status: true,
       priceFinal: true,
       deposit: { select: { state: true, cents: true } },
+      redemption: { select: { covered: true } },
       ticket: true,
       arrivedAt: true,
       startedAt: true,
@@ -73,6 +76,12 @@ export async function GET(req: Request) {
     },
     select: { customerId: true, promotionId: true },
   });
+  const now = new Date(),
+    passes = await activePasses(
+      authz.barbershopId,
+      appts.map((a) => a.customerId),
+      now,
+    );
   return NextResponse.json(
     appts.map((a) => ({
       id: a.id,
@@ -81,6 +90,8 @@ export async function GET(req: Request) {
       priceFinal: a.priceFinal,
       serviceId: a.serviceId,
       deposit: a.deposit,
+      benefit: eligible(passes.get(a.customerId), a.serviceId, now),
+      covered: a.redemption?.covered,
       stage: a.finishedAt
         ? "Pendiente de cobro"
         : a.startedAt
@@ -212,7 +223,13 @@ export async function POST(req: Request) {
           service: { select: { name: true } },
         },
       });
-      await tx.recoveryJob.deleteMany({where:{barbershopId:authz.barbershopId!,customerId:customer.id,state:"ready"}})
+      await tx.recoveryJob.deleteMany({
+        where: {
+          barbershopId: authz.barbershopId!,
+          customerId: customer.id,
+          state: "ready",
+        },
+      });
       return appt;
     });
     return NextResponse.json(result, { status: 201 });

@@ -43,6 +43,7 @@ const groups = [
       ["cola", "Sin cita", ListOrdered],
       ["clientes", "Clientes", Contact],
       ["fidelizacion", "Fidelización", Gift],
+      ["membresias", "Membresías", CreditCard],
       ["seguimiento", "Adelantos y retorno", Clock],
     ],
   ],
@@ -313,6 +314,7 @@ export function Method() {
   );
 }
 export function AppointmentActions({
+  benefit,
   deposit,
   stage,
   serviceId,
@@ -325,6 +327,7 @@ export function AppointmentActions({
   after,
 }: {
   deposit: { state: string; cents: number } | null;
+  benefit: import("@/lib/memberships").Benefit;
   stage: string;
   serviceId: string;
   title: string;
@@ -369,6 +372,7 @@ export function AppointmentActions({
         </small>
       ) : (
         <Payment
+          benefit={benefit}
           credit={deposit?.state === "paid" ? deposit.cents : 0}
           serviceId={serviceId}
           title={title}
@@ -396,6 +400,7 @@ type Item = {
   quantity: number;
 };
 export function Payment({
+  benefit,
   credit,
   serviceId,
   title,
@@ -407,6 +412,7 @@ export function Payment({
   serviceId: string;
   title: string;
   id: string;
+  benefit: import("@/lib/memberships").Benefit;
   credit: number;
   gross: number;
   club: Checkout;
@@ -421,10 +427,16 @@ export function Payment({
   const [part, setPart] = useState("");
   const methods = ["EFECTIVO", "YAPE", "PLIN", "TARJETA"];
   const [selected, choose] = useState("");
+  const redeem = selected === "member" && !!benefit;
   const offer = club.options.find((o) => o.id === selected);
-  const { net, discount, earned, spent } = quote(gross, club.rate, offer);
+  const { net, discount, earned, spent } = quote(
+    gross,
+    redeem ? 0 : club.rate,
+    offer,
+  );
   const total =
-    net - credit + items.reduce((sum, i) => sum + i.unit * i.quantity, 0);
+    (redeem ? 0 : net - credit) +
+    items.reduce((sum, i) => sum + i.unit * i.quantity, 0);
   const partial = second ? Math.round(Number(part) * 100) : 0;
   return (
     <>
@@ -475,7 +487,9 @@ export function Payment({
           label="Cobrar y finalizar"
           after={after}
           ask={
-            "¿Cobrar " +
+            (redeem
+              ? "¿Confirmas la identidad del socio y autorizas un canje? Saldo a cobrar "
+              : "¿Cobrar ") +
             price(total) +
             (offer
               ? " con " +
@@ -579,11 +593,17 @@ export function Payment({
           <label>
             Beneficio · {club.balance} pts
             <select
-              name="promotionId"
-              value={offer?.id ?? ""}
-              onChange={(e) => choose(e.target.value)}
+              value={selected}
+              onChange={(e) => {
+                choose(e.target.value);
+                setSecond("");
+                setPart("");
+              }}
             >
               <option value="">Sin descuento</option>
+              {benefit && credit < gross && (
+                <option value="member">Usar membresía · {benefit.label}</option>
+              )}
               {club.options.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.code} · {o.name} · −{o.percent}%
@@ -592,13 +612,28 @@ export function Payment({
               ))}
             </select>
           </label>
+          {redeem && benefit ? (
+            <>
+              <input type="hidden" name="passId" value={benefit.id} />
+              <input type="hidden" name="passCycle" value={benefit.cycle} />
+              <div className="posLine">
+                <span>Canje · {benefit.name}</span>
+                <b>− {price(net - credit)}</b>
+              </div>
+            </>
+          ) : (
+            <input type="hidden" name="promotionId" value={offer?.id ?? ""} />
+          )}
           {credit > 0 && (
             <div className="posLine">
               <span>Adelanto simulado</span>
               <b>− {price(credit)}</b>
             </div>
           )}
-          <div className="posMethods">
+          <div
+            className="posMethods"
+            style={total === 0 ? { display: "none" } : undefined}
+          >
             <label>
               Pago · {price(total - partial)}
               <select
@@ -618,6 +653,7 @@ export function Payment({
               Dividir pago
               <select
                 name="second"
+                disabled={total === 0}
                 value={second}
                 onChange={(e) => setSecond(e.target.value)}
               >
@@ -630,7 +666,7 @@ export function Payment({
               </select>
             </label>
           </div>
-          {second && (
+          {second && total > 0 && (
             <label>
               Importe en {second} (S/)
               <input
@@ -653,7 +689,7 @@ export function Payment({
           <input type="hidden" name="expectedRate" value={club.rate} />
           <div className="club-price">
             <strong>
-              {credit ? "Saldo" : "Total"} {price(total)}
+              {credit || redeem ? "Saldo" : "Total"} {price(total)}
             </strong>
             <small>
               {discount ? "Ahorro " + price(discount) + " · " : ""}+{earned} pts

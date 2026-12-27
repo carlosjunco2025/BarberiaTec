@@ -17,6 +17,8 @@ const labels: Record<string, string> = {
 
 type Appt = {
   deposit: { state: string; cents: number } | null;
+  benefit: import("@/lib/memberships").Benefit;
+  covered?: number;
   stage: string;
   serviceId: string;
   ticket: import("@/lib/ticket").Ticket | null;
@@ -276,7 +278,14 @@ function Agenda({ requested }: { requested: string | null }) {
                     {(a.deposit.cents / 100).toFixed(2)}
                   </p>
                 )}
+                {a.covered && (
+                  <p>Canje de membresía · S/ {(a.covered / 100).toFixed(2)}</p>
+                )}
+                {a.benefit && a.status === "CONFIRMED" && (
+                  <p className="sub">{a.benefit.label}</p>
+                )}
                 <AppointmentActions
+                  benefit={a.benefit}
                   deposit={a.deposit}
                   stage={a.stage}
                   serviceId={a.serviceId}

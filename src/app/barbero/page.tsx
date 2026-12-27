@@ -32,6 +32,12 @@ import { Exit } from "../cuenta/password";
 import Visit from "./Visit";
 import { Action, Live, Export } from "./actions";
 import "./barber.css";
+import "./studio.css";
+import Personal from "./Personal";
+import Cut from "./Cut";
+import { activePasses } from "@/server/passes";
+import { eligible } from "@/lib/memberships";
+import { ArrowDownRight, BadgeCheck, ScanLine } from "lucide-react";
 
 const tabs = [
   ["agenda", "Agenda", CalendarDays],
@@ -115,6 +121,7 @@ export default async function BarberPage({
         startAt: true,
         endAt: true,
         status: true,
+        redemption: { select: { covered: true } },
         priceFinal: true,
         deposit: { select: { state: true } },
         commissionAmt: true,
@@ -170,7 +177,67 @@ export default async function BarberPage({
   const active = daily.filter(
     (a) => ["CONFIRMED", "PENDING"].includes(a.status) && a.endAt > now,
   );
-  const next = active[0];
+  const next =
+    daily.find(
+      (a) => a.startedAt && !a.finishedAt && a.status === "CONFIRMED",
+    ) ??
+    active[0] ??
+    daily.find((a) => a.status === "CONFIRMED");
+  const scheduled = daily.filter(
+    (a) => a.status !== "CANCELLED" && a.status !== "NO_SHOW",
+  ).length;
+  const [passes, changes, leaves] = await Promise.all([
+    activePasses(
+      b.barbershopId,
+      daily.map((a) => a.customerId),
+      now,
+    ),
+    prisma.appointment.findMany({
+      where: {
+        ...where,
+        customer: { barbershopId: b.barbershopId },
+        updatedAt: { gte: new Date(+now - 7 * 86400000) },
+        status: { in: ["CANCELLED", "PENDING", "CONFIRMED"] },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 15,
+      select: {
+        startAt: true,
+        status: true,
+        updatedAt: true,
+        customer: { select: { name: true } },
+      },
+    }),
+    prisma.leaveRequest.findMany({
+      where: { barberId: b.id },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    }),
+  ]);
+  const events = [
+    ...changes.map((a) => ({
+      time: a.updatedAt.toISOString(),
+      date: limaDay(a.startAt),
+      title: statuses[a.status] + " · " + a.customer.name,
+      detail:
+        dateLabel(limaDay(a.startAt), { day: "numeric", month: "long" }) +
+        " · " +
+        clock(a.startAt),
+    })),
+    ...leaves.map((r) => ({
+      time: r.createdAt.toISOString(),
+      date: limaDay(r.startAt),
+      title:
+        "Descanso · " +
+        (r.state === "approved"
+          ? "Aprobado"
+          : r.state === "denied"
+            ? "Rechazado"
+            : "Pendiente"),
+      detail:
+        limaDay(r.startAt) + " · " + clock(r.startAt) + " – " + clock(r.endAt),
+    })),
+  ].sort((a, b) => b.time.localeCompare(a.time));
   const options = [
     ["all", "Todas"],
     ["CONFIRMED", "Confirmadas"],
@@ -180,7 +247,11 @@ export default async function BarberPage({
     ["NO_SHOW", "Ausencias"],
   ];
   const state = options.find(([key]) => key === q.state)?.[0] ?? "all";
-  const visible = daily.filter((a) => state === "all" || state === a.status);
+  const rank = (a: (typeof daily)[number]) =>
+    a.id === next?.id ? 0 : ["PENDING", "CONFIRMED"].includes(a.status) ? 1 : 2;
+  const visible = daily
+    .filter((a) => state === "all" || state === a.status)
+    .sort((a, b) => rank(a) - rank(b));
   const prefs =
     tab === "agenda" && daily.length
       ? await prisma.customer.findMany({
@@ -258,6 +329,7 @@ export default async function BarberPage({
             BarberiaTec <span>{b.barbershop.name}</span>
           </div>
           <div className="bp-user">
+            <Personal day={day} today={today} events={events} ownerKey={b.id} />
             <Link href="/cuenta">
               <UserRound size={15} />
               Mi cuenta
@@ -269,7 +341,12 @@ export default async function BarberPage({
       <main>
         <div className="bp-flex bp-heading">
           <div>
-            <small>ESPACIO PERSONAL</small>
+            <small>
+              <i /> {b.barbershop.name} ·{" "}
+              {tab === "agenda"
+                ? "MI AGENDA"
+                : tabs.find((t) => t[0] === tab)?.[1]}
+            </small>
             <h1>{b.displayName}</h1>
           </div>
           <Live />
@@ -286,6 +363,96 @@ export default async function BarberPage({
             </Link>
           ))}
         </nav>
+        {tab === "agenda" && (
+          <div className="shiftFocus">
+            <div className="focusText">
+              <small>
+                <ScanLine size={16} />
+                {next
+                  ? next.finishedAt
+                    ? "EN CAJA"
+                    : next.startedAt
+                      ? "EN ATENCIÓN"
+                      : next.arrivedAt
+                        ? "EN EL LOCAL"
+                        : next.startAt < now
+                          ? "POR ATENDER"
+                          : "SIGUIENTE CITA"
+                  : "AGENDA DEL DÍA"}
+              </small>
+              <h2>
+                {next
+                  ? next.customer.name
+                  : scheduled
+                    ? "Jornada completada"
+                    : "Sin citas pendientes"}
+              </h2>
+              <p>
+                {next ? (
+                  <>
+                    {clock(next.startAt)} · {next.service} ·{" "}
+                    {Math.round((+next.endAt - +next.startAt) / 60000)} min
+                  </>
+                ) : (
+                  dateLabel(day, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })
+                )}
+              </p>
+              {next && (
+                <Link
+                  href={state === "all" ? "#turno" : link(tab, day) + "#turno"}
+                >
+                  Ver cita <ArrowDownRight size={16} />
+                </Link>
+              )}
+            </div>
+            <div className="focusDial">
+              <svg viewBox="0 0 120 120" aria-hidden>
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="54"
+                  fill="none"
+                  stroke="#344759"
+                  strokeWidth="5"
+                  strokeDasharray="2 5.07"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="45"
+                  stroke="#2b434e"
+                  strokeWidth="6"
+                  fill="none"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="45"
+                  stroke="currentColor"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  fill="none"
+                  pathLength="100"
+                  strokeDasharray={
+                    (scheduled ? (done.services * 100) / scheduled : 0) + " 100"
+                  }
+                  transform="rotate(-90 60 60)"
+                />
+              </svg>
+              <div>
+                <strong>
+                  {done.services}
+                  <span>/{scheduled}</span>
+                </strong>
+                <small>Atendidas</small>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="bp-flex bp-period">
           <h2>
             {tab === "agenda"
@@ -296,28 +463,38 @@ export default async function BarberPage({
                 })
               : monthName}
           </h2>
-          <form key={tab + anchor}>
-            <input type="hidden" name="tab" value={tab} />
-            <input
-              type={tab === "agenda" ? "date" : "month"}
-              name={tab === "agenda" ? "date" : "month"}
-              aria-label={tab === "agenda" ? "Fecha" : "Mes"}
-              defaultValue={tab === "agenda" ? day : month}
-              min={tab === "agenda" ? "2000-01-01" : "2000-01"}
-              max={tab === "agenda" ? "2099-12-31" : "2099-12"}
-            />
-            <button>Consultar</button>
-            <Link href={link(tab, today)}>
-              {tab === "agenda" ? "Hoy" : "Este mes"}
-            </Link>
-          </form>
+          <details className="bpPicker">
+            <summary>
+              {tab === "agenda" ? "Cambiar día" : "Cambiar mes"}{" "}
+              <CalendarDays size={16} />
+            </summary>
+            <form key={tab + anchor}>
+              <input type="hidden" name="tab" value={tab} />
+              <input
+                type={tab === "agenda" ? "date" : "month"}
+                name={tab === "agenda" ? "date" : "month"}
+                aria-label={tab === "agenda" ? "Fecha" : "Mes"}
+                defaultValue={tab === "agenda" ? day : month}
+                min={tab === "agenda" ? "2000-01-01" : "2000-01"}
+                max={tab === "agenda" ? "2099-12-31" : "2099-12"}
+              />
+              <button>Consultar</button>
+              <Link href={link(tab, today)}>
+                {tab === "agenda" ? "Hoy" : "Este mes"}
+              </Link>
+            </form>
+          </details>
         </div>
         <div className="bp-metrics">
           {(tab === "agenda"
             ? [
-                ["Citas del día", daily.length],
-                ["Completadas", done.services],
-                ["Ventas del día", soles(done.sales)],
+                [
+                  "Pendientes",
+                  daily.filter((a) =>
+                    ["PENDING", "CONFIRMED"].includes(a.status),
+                  ).length,
+                ],
+                ["Ventas", soles(done.sales)],
                 ["Mi comisión", soles(done.commission)],
               ]
             : [
@@ -377,7 +554,9 @@ export default async function BarberPage({
             >
               <section>
                 <div className="bp-flex">
-                  <h2>Agenda de {b.displayName}</h2>
+                  <h2>
+                    Turnos <span className="dayCount">{visible.length}</span>
+                  </h2>
                   <form>
                     <input type="hidden" name="date" value={day} />
                     <select
@@ -403,7 +582,12 @@ export default async function BarberPage({
                   </p>
                 )}
                 {visible.map((a) => (
-                  <article className="bp-slot" key={a.id}>
+                  <article
+                    className="bp-slot"
+                    data-current={a.id === next?.id}
+                    id={a.id === next?.id ? "turno" : undefined}
+                    key={a.id}
+                  >
                     <time>
                       {clock(a.startAt)}
                       <small>{clock(a.endAt)}</small>
@@ -413,14 +597,41 @@ export default async function BarberPage({
                       <p>
                         {a.service} · {soles(a.sales)}
                       </p>
-                      {profile.get(a.customerId)?.appointments.map((last) => (
-                        <p className="bp-pref" key={last.startAt.toISOString()}>
-                          Último servicio contigo · {last.service.name} ·{" "}
-                          {last.startAt.toLocaleDateString("es-PE", {
-                            timeZone: "America/Lima",
-                          })}
+                      {a.redemption ? (
+                        <p className="bpPass">
+                          <BadgeCheck size={15} />
+                          Canje · {soles(a.redemption.covered)}
                         </p>
-                      ))}
+                      ) : (
+                        eligible(
+                          passes.get(a.customerId),
+                          a.serviceId,
+                          now,
+                        ) && (
+                          <p className="bpPass">
+                            <BadgeCheck size={15} />
+                            {
+                              eligible(
+                                passes.get(a.customerId),
+                                a.serviceId,
+                                now,
+                              )?.label
+                            }
+                          </p>
+                        )
+                      )}
+                      {a.status !== "COMPLETED" &&
+                        profile.get(a.customerId)?.appointments.map((last) => (
+                          <p
+                            className="bp-pref"
+                            key={last.startAt.toISOString()}
+                          >
+                            Último servicio contigo · {last.service.name} ·{" "}
+                            {last.startAt.toLocaleDateString("es-PE", {
+                              timeZone: "America/Lima",
+                            })}
+                          </p>
+                        ))}
                       {profile.get(a.customerId)?.preferences && (
                         <p className="bp-pref">
                           {profile.get(a.customerId)?.preferences}
@@ -428,6 +639,13 @@ export default async function BarberPage({
                       )}
                     </div>
                     <div>
+                      {["CONFIRMED", "COMPLETED"].includes(a.status) && (
+                        <Cut
+                          id={a.id}
+                          name={a.customer.name}
+                          service={a.service}
+                        />
+                      )}
                       <span data-status={a.status}>{statuses[a.status]}</span>
                       {a.deposit?.state === "waiting" && (
                         <small>Espera de adelanto</small>
@@ -494,18 +712,7 @@ export default async function BarberPage({
                       {t.reason.replaceAll("_", " ").toLowerCase()}
                     </p>
                   ))}
-                  {next && (
-                    <div className="bp-next">
-                      <small>
-                        {next.startAt <= now ? "En horario" : "Próxima cita"} ·{" "}
-                        {statuses[next.status]}
-                      </small>
-                      <strong>
-                        {clock(next.startAt)} · {next.customer.name}
-                      </strong>
-                      <p>{next.service}</p>
-                    </div>
-                  )}
+                  <p>Para pedir un descanso abre la campana de avisos.</p>
                 </section>
                 <section>
                   <h3>
