@@ -1,6 +1,7 @@
 "use client";
 
 import {siteAccent} from "@/lib/site-color";
+import { GuestHelp } from "./GuestHelp";
 import Image from "next/image";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
@@ -420,6 +421,7 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
         </a>
       )}
 
+      {!menuOpen && <GuestHelp key={shop.slug} shop={shop} whatsapp={whatsappUrl} />}
       <nav className="public-mobile-bar" aria-label="Accesos rápidos">
         <Link href={`/${shop.slug}`}>
           <Scissors size={18} />

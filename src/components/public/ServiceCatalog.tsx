@@ -60,7 +60,7 @@ export function ServiceCatalog({
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[var(--public-accent)]">Carta de servicios</p>
           <h1 className="mt-3 font-display text-4xl sm:text-5xl">Servicios y precios</h1>
           <p className="mt-4 max-w-lg text-sm leading-6 text-white/70">Encuentra el servicio adecuado y reserva un horario con nuestro equipo.</p>
-          <p className="mt-6 text-xs text-white/60">{services.length} servicios disponibles</p>
+          <p className="mt-6 text-xs text-white/60">{services.length === 1 ? "1 servicio disponible" : services.length + " servicios disponibles"}</p>
         </div>
       </section>
 

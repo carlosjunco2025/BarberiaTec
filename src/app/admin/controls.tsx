@@ -6,6 +6,7 @@ import { quote, price, type Checkout } from "@/lib/loyalty";
 import { Counter } from "./Notices";
 import { signOut } from "next-auth/react";
 import {
+  Sparkles,
   ListOrdered,
   Rocket,
   Bell,
@@ -38,6 +39,7 @@ const groups = [
     "Operación",
     [
       ["", "Resumen", ChartColumn],
+      ["asistente", "Asistente", Sparkles],
       ["avisos", "Notificaciones", Bell],
       ["agenda", "Agenda", CalendarDays],
       ["cola", "Sin cita", ListOrdered],

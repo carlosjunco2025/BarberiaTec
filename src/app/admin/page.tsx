@@ -1,5 +1,6 @@
 import { Trend } from "./trend";
 import {
+  Sparkles,
   CalendarPlus,
   Wallet,
   ArrowUpRight,
@@ -115,6 +116,11 @@ export default async function Home() {
             ["/admin/caja", "Revisar caja", Wallet],
             ...(owner
               ? [
+                  [
+                    "/admin/asistente",
+                    "Consultar asistente",
+                    Sparkles,
+                  ] as const,
                   [
                     "/admin/informes",
                     "Informe mensual",
