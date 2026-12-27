@@ -1,0 +1,770 @@
+/* Controles de agenda y ajustes del local */
+.desk
+  :is(.agenda-wrap, .setupBox, .subscription-studio)
+  :is(button, a, input, select, textarea, summary) {
+  touch-action: manipulation;
+}
+.desk
+  :is(.agenda-tools, .day-switch, .setupBox, .booking-actions, .page-heading)
+  :is(button, input, select, .gold),
+.subscription-studio :is(.btButton, .btSoft, select, summary) {
+  min-height: 44px;
+}
+.desk .day-switch button {
+  min-width: 44px;
+}
+.desk .setupBox,
+.desk .subscription-studio .btCard {
+  background: linear-gradient(115deg, #142235, #101a29);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.desk .setupBox .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+  margin: 18px 0 0;
+}
+.desk .setupBox.shopBox .fields {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.desk .shopBox .fields label {
+  grid-column: span 2;
+}
+.desk .shopBox .fields label:has(textarea) {
+  grid-column: span 3;
+}
+.desk .setupBox .fields label {
+  min-width: 0;
+  align-content: start;
+  font-size: 14px;
+  color: var(--cream);
+}
+.desk .setupBox .fields :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.desk .setupBox .fields textarea {
+  resize: vertical;
+  min-height: 120px;
+  field-sizing: content;
+}
+.desk .setupBox .fields small {
+  color: var(--low);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.desk .setupBox .fields > button,
+.desk .setupBox .fields > small {
+  grid-column: 1/-1;
+  justify-self: end;
+}
+.desk .setupBox .fields > small {
+  color: var(--accent);
+  font-weight: 600;
+}
+.desk .setupBox h2,
+.setupHead,
+.setupHead a,
+.subHead,
+.subLinks,
+.desk .subLinks a,
+.bookingResult {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.desk .setupBox h2 svg,
+.setupHead a,
+.bookingResult {
+  color: var(--accent);
+}
+.setupHead,
+.subHead,
+.bookingResult {
+  justify-content: space-between;
+}
+.setupHead a,
+.desk .subLinks a {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.subHead {
+  margin-bottom: 20px;
+  gap: 16px;
+}
+.desk .subHead h1 {
+  margin: 6px 0 0;
+}
+.desk .subLinks {
+  gap: 14px;
+}
+.desk .subLinks a {
+  justify-content: center;
+  padding: 9px 13px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: #111e2c;
+}
+.desk .subLinks .return-panel {
+  color: var(--accent);
+}
+.subscription-studio .balancePanel {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+  align-items: start;
+}
+.balanceAmount {
+  padding: 20px;
+  border: 1px solid #2d555e;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at right top, #15505b88, transparent 70%),
+    linear-gradient(135deg, #102933, #0a1522);
+}
+.balanceAmount > .btRow:first-child {
+  display: grid;
+  gap: 6px;
+  justify-content: start;
+}
+.balanceAmount > .btRow:first-child strong {
+  font-size: clamp(28px, 3vw, 38px) !important;
+  color: var(--cream) !important;
+  font-variant-numeric: tabular-nums;
+}
+.subscription-studio .balancePanel p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #b9c8da;
+  margin: 10px 0;
+}
+.subscription-studio .balancePanel .balanceAmount p {
+  margin-bottom: 0;
+}
+.desk .renewPanel h2 {
+  font-size: 21px;
+}
+.desk .subscription-studio .btCard,
+.desk .subscription-studio .btCard * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk .subscription-studio .btCard :is(button, select, input) {
+  max-width: 100%;
+  white-space: normal;
+}
+.desk .bookingResult {
+  width: 100%;
+  background: #123038;
+  padding: 12px 16px;
+  border: 1px solid #28645d;
+  margin-bottom: 15px;
+  border-radius: 6px;
+}
+html:has(.newVisit[open]) {
+  overflow: hidden;
+}
+.desk dialog.newVisit {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(820px, 94vw);
+  max-width: none;
+  max-height: none;
+  background: #0e1929;
+  color: #eff6ff;
+  border: 1px solid #30435a;
+  border-radius: 13px;
+  padding: 0;
+  box-shadow: 0 28px 100px #0008;
+  overflow: hidden;
+  --pad: 26px;
+  --mint: #5ce5ce;
+}
+.newVisit::backdrop {
+  background: #020711c9;
+  backdrop-filter: blur(5px);
+}
+.newVisit form {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+.newVisit :is(header, footer, .visitSummary, .visitMonth, .visitWhen) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.newVisit header {
+  padding: 20px var(--pad) 10px;
+}
+.desk .newVisit h2 {
+  font-size: 25px;
+  margin: 2px 0 0;
+}
+.desk .newVisit small,
+.newVisit h3,
+.newVisit .visitGrid label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.desk .newVisit small {
+  font-size: 13px;
+  font-weight: 450;
+  color: #adbed0;
+}
+.newVisit header small {
+  font:
+    600 11px/1.4 ui-monospace,
+    monospace;
+  color: var(--mint);
+  letter-spacing: 0.14em;
+}
+.newVisit button,
+.visitMonth label {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-width: 44px;
+  min-height: 46px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  border: 1px solid #2e4056;
+  border-radius: 7px;
+  background: #152337;
+  color: #deeafa;
+  padding: 8px;
+  cursor: pointer;
+  transition:
+    background 0.14s,
+    border-color 0.14s,
+    transform 0.14s;
+}
+.newVisit button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.newVisit button:active:enabled {
+  transform: scale(0.98);
+}
+.desk .newVisit .visitSteps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0 var(--pad);
+}
+.newVisit .visitSteps button {
+  border: 0;
+  background: none;
+  border-radius: 0;
+  border-bottom: 2px solid #304056;
+  justify-content: start;
+  padding: 0 2px;
+}
+.newVisit .visitSteps b {
+  font:
+    600 13px ui-monospace,
+    monospace;
+}
+.newVisit .visitSteps button:enabled {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.visitContent {
+  padding: 20px var(--pad);
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #476179 transparent;
+  outline: none !important;
+}
+.visitGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  gap: 24px;
+}
+.newVisit h3,
+.newVisit .visitGrid label {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.newVisit h3 svg,
+.visitGrid label svg,
+.visitWhen svg {
+  width: 18px;
+  color: var(--mint);
+}
+.newVisit .visitOption {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  min-height: 64px;
+  margin: 8px 0;
+  padding: 11px 13px;
+  gap: 12px;
+}
+.visitOption strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.visitOption small {
+  margin-top: 3px;
+}
+.visitOption i {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #65809a;
+  border-radius: 50%;
+}
+.visitOption[aria-pressed="true"] i {
+  border: 4px solid #174740;
+  background: var(--mint);
+  outline: 1px solid var(--mint);
+}
+.newVisit button[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: #dffffa;
+  background: #113934;
+}
+.visitOption .monogram {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #82f2dc;
+  background: #16474b;
+  border-radius: 7px;
+}
+.visitOption .tone1 {
+  background: #32365a;
+  color: #c6beff;
+}
+.visitOption .tone2 {
+  background: #49392e;
+  color: #ffd8a2;
+}
+.newVisit footer {
+  padding: 14px var(--pad) max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid #28374c;
+  background: #101d2e;
+  color: #b5c5d8;
+  font-size: 14px;
+}
+.newVisit footer button {
+  padding: 10px 16px;
+}
+.newVisit button[type="submit"] {
+  background: var(--mint);
+  color: #06231f;
+  font-weight: 700;
+  border-color: transparent;
+}
+.visitSummary {
+  flex-wrap: wrap;
+  color: #bdd0e4;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.visitSummary strong {
+  font-weight: 550;
+  color: #edf5ff;
+}
+.visitMonth {
+  margin: 14px 0 9px;
+}
+.visitMonth label {
+  position: relative;
+  text-transform: none;
+  border-color: transparent;
+  background: none;
+}
+.visitMonth input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.visitMonth input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.visitMonth label:focus-within {
+  outline: 2px solid var(--mint);
+}
+.visitDays,
+.visitHours {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 20px;
+}
+.visitDays button {
+  flex-direction: column;
+  gap: 1px;
+  text-transform: capitalize;
+  color: #acbed5;
+  font-size: 13px;
+}
+.visitDays strong {
+  font-size: 19px;
+  color: white;
+}
+.visitHours {
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+}
+.visitHours button {
+  font-variant-numeric: tabular-nums;
+}
+.visitWhen {
+  margin: 14px 0 22px;
+  justify-content: start;
+  color: var(--mint);
+  font-weight: 600;
+}
+.newVisit .visitGrid input {
+  width: 100%;
+  padding: 12px;
+  background: #091321;
+  border: 1px solid #36495f;
+  font-weight: 400;
+  font-size: 16px;
+  border-radius: 7px;
+}
+.visitError {
+  color: #ffd394;
+  font-size: 14px;
+  padding: 8px var(--pad);
+}
+@media (hover: hover) {
+  .newVisit button:enabled:hover,
+  .desk .subLinks a:hover,
+  .visitMonth label:hover {
+    border-color: var(--mint);
+    filter: brightness(1.14);
+  }
+}
+@media (max-width: 1150px) {
+  .subscription-studio .balancePanel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .desk .shopBox .fields label {
+    grid-column: span 3;
+  }
+  .desk .shopBox .fields label:has([name="whatsapp"]) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 660px) {
+  .desk .setupBox .fields,
+  .desk .setupBox.shopBox .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .desk .shopBox .fields label {
+    grid-column: 1/-1;
+  }
+  .desk .setupBox .fields > button,
+  .desk .subLinks,
+  .desk .renewPanel button {
+    width: 100%;
+  }
+  .desk .subLinks {
+    gap: 8px;
+  }
+  .desk .subLinks a {
+    flex: auto;
+    padding: 9px 7px;
+    font-size: 13px;
+  }
+  .desk .balanceAmount {
+    padding: 14px;
+  }
+  .desk .agenda-wrap :is(input, select) {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .desk .agenda-tools .day-switch {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+    gap: 5px;
+    width: 100%;
+  }
+  .desk .day-switch input {
+    width: 100%;
+    padding: 5px;
+  }
+  .desk dialog.newVisit {
+    width: 100vw;
+    inset: auto 0 0;
+    border-radius: 14px 14px 0 0;
+    --pad: 16px;
+  }
+  .newVisit form {
+    height: min(94dvh, 850px);
+    max-height: 100dvh;
+  }
+  .newVisit header {
+    padding-top: 14px;
+  }
+  .newVisit .visitSteps button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .visitGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .visitContent {
+    flex: 1;
+    padding-top: 14px;
+  }
+  .newVisit .visitOption {
+    min-height: 52px;
+    padding: 9px 11px;
+  }
+  .visitDays {
+    gap: 5px;
+  }
+  .visitHours {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .newVisit footer button {
+    padding: 9px 12px;
+  }
+  .newVisit footer {
+    font-size: 13px;
+  }
+  .visitSummary {
+    gap: 3px;
+  }
+}
+@media (max-height: 520px) {
+  .newVisit form {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+  .newVisit header,
+  .newVisit footer {
+    padding-block: 4px;
+  }
+  .newVisit header small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .newVisit button {
+    transition: none;
+  }
+  .newVisit button:active:enabled {
+    transform: none;
+  }
+}
+.desk .setupBox .fields label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk .newVisit .visitWhen {
+  justify-content: flex-start;
+}
+.desk .newVisit header {
+  background:
+    radial-gradient(ellipse at 80% 0%, #18545766, transparent 70%),
+    linear-gradient(90deg, transparent 95%, #72dec70a 95%) 0 0/22px 22px,
+    linear-gradient(0deg, transparent 95%, #72dec70a 95%) 0 0/22px 22px;
+}
+.newVisit .visitSteps button:disabled {
+  opacity: 1;
+  color: #92a4bc;
+}
+.newVisit .visitSteps button[aria-current] {
+  background: linear-gradient(0deg, #5ce5ce12, transparent 95%);
+}
+@media (max-width: 660px) {
+  .desk .setupBox.shopBox .fields > label {
+    grid-column: 1/-1;
+  }
+  .desk .newVisit .visitSteps button {
+    justify-content: center;
+  }
+  .desk .newVisit footer span {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .newVisit[open] .visitContent {
+    animation: showVisit 0.16s ease-out;
+  }
+  @keyframes showVisit {
+    from {
+      opacity: 0.5;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+dialog.btTicket {
+  margin: auto;
+  width: min(550px, 96vw);
+  max-height: 92dvh;
+  background: #101b2a;
+  color: #eef5ff;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid #354963;
+  border-radius: 10px;
+  overscroll-behavior: contain;
+}
+.btTicket::backdrop {
+  background: #020811bf;
+  backdrop-filter: blur(5px);
+}
+dialog.btTicket header,
+.btTicket .posLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-block: 8px;
+  border-bottom: 1px solid #31445e;
+}
+.btTicket header small,
+.btTicket .club-price strong {
+  color: #60e5cc;
+  letter-spacing: 0.06em;
+}
+.btTicket header h2 {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.desk .booking-actions dialog.btTicket .fields:has([name="promotionId"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  align-items: stretch;
+}
+.desk dialog.btTicket header {
+  flex-wrap: nowrap;
+  align-items: start;
+}
+.desk dialog.btTicket header button {
+  flex: none;
+}
+.desk dialog.btTicket .posLine {
+  width: 100%;
+  font-size: 15px;
+}
+.desk dialog.btTicket .posLine b {
+  white-space: nowrap;
+}
+.desk dialog.btTicket .fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.desk dialog.btTicket .fields :is(select, input) {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  padding: 6px 9px;
+}
+.desk dialog.btTicket .club-price {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-block: 6px;
+}
+.desk dialog.btTicket .fields > small {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.desk dialog.btTicket .fields > button {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 12px 0 12px #101b2a;
+}
+.btTicket .posLine span {
+  flex: 1;
+  min-width: 84px;
+  overflow-wrap: anywhere;
+}
+.btTicket small {
+  display: block;
+  color: #acbfd5;
+}
+dialog.btTicket button {
+  min-width: 44px;
+  min-height: 44px;
+}
+dialog.btTicket button[type="button"] {
+  background: #20334a;
+  border-radius: 6px;
+  font-size: 20px;
+}
+.btTicket .posMethods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+dialog.btTicket :is(label, input, select) {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+}
+dialog.btTicket .club-price {
+  display: grid;
+  gap: 6px;
+}
+dialog.btTicket .club-price strong {
+  font-size: 23px;
+}
+@media (max-width: 365px) {
+  .btTicket .posMethods {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .btTicket .posLine:has(button) span {
+    flex-basis: 100%;
+    display: flex;
+    justify-content: space-between;
+  }
+  .desk dialog.btTicket {
+    max-height: 96dvh;
+    padding: 14px;
+  }
+  .desk dialog.btTicket header h2 {
+    font-size: 16px;
+  }
+}

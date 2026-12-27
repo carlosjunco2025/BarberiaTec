@@ -1,5 +1,6 @@
+import { limaBounds } from "@/lib/public-booking";
 import { prisma } from "@/lib/prisma";
-import { addMinutes, format, isBefore, parse, startOfDay } from "date-fns";
+import { isBefore } from "date-fns";
 
 export type Slot = { start: string; end: string };
 
@@ -15,33 +16,44 @@ function minutesToTime(min: number) {
   return `${h}:${m}`;
 }
 
-export async function getAvailableSlots(params: {
-  barbershopId: string;
-  barberId: string;
-  dateStr: string; // YYYY-MM-DD
-  serviceDurationMin: number;
-}) {
+export async function getAvailableSlots(
+  params: {
+    barbershopId: string;
+    barberId: string;
+    dateStr: string; // YYYY-MM-DD
+    serviceDurationMin: number;
+  },
+  db: Pick<
+    typeof prisma,
+    "workSchedule" | "appointment" | "timeBlock"
+  > = prisma,
+) {
   const { barbershopId, barberId, dateStr, serviceDurationMin } = params;
-  const date = new Date(dateStr + "T00:00:00");
-  const dayOfWeek = date.getDay(); // 0 Sun
+  const date = new Date(dateStr + "T00:00:00Z");
+  const dayOfWeek = date.getUTCDay(); // 0 Sun
   const now = new Date();
 
-  const schedules = await prisma.workSchedule.findMany({ where: { barberId, dayOfWeek } });
+  const schedules = await db.workSchedule.findMany({
+    where: { barberId, dayOfWeek, barber: { barbershopId, active: true } },
+    orderBy: { startTime: "asc" },
+  });
   if (schedules.length === 0) return [];
 
   // fetch blocks and appointments for the day
-  const dayStart = new Date(dateStr + "T00:00:00");
-  const dayEnd = new Date(dateStr + "T23:59:59.999");
-  const blocks = await prisma.timeBlock.findMany({
-    where: { barberId, startAt: { lte: dayEnd }, endAt: { gte: dayStart } },
+  const { gte: dayStart, lt: dayEnd } = limaBounds(dateStr);
+  const blocks = await db.timeBlock.findMany({
+    select: { startAt: true, endAt: true },
+    where: { barberId, startAt: { lt: dayEnd }, endAt: { gt: dayStart } },
   });
-  const appts = await prisma.appointment.findMany({
+  const appts = await db.appointment.findMany({
+    select: { startAt: true, endAt: true },
     where: {
       barberId,
       barbershopId,
       status: { notIn: ["CANCELLED"] },
-      startAt: { lte: dayEnd },
-      endAt: { gte: dayStart },
+      NOT: { deposit: { is: { state: "waiting", expiresAt: { lte: now } } } },
+      startAt: { lt: dayEnd },
+      endAt: { gt: dayStart },
     },
   });
 
@@ -64,8 +76,12 @@ export async function getAvailableSlots(params: {
         }
       }
 
-      const slotStart = new Date(dateStr + "T" + minutesToTime(slotStartMin) + ":00");
-      const slotEnd = new Date(dateStr + "T" + minutesToTime(slotEndMin) + ":00");
+      const slotStart = new Date(
+        dateStr + "T" + minutesToTime(slotStartMin) + ":00-05:00",
+      );
+      const slotEnd = new Date(
+        dateStr + "T" + minutesToTime(slotEndMin) + ":00-05:00",
+      );
 
       // no past slots today
       if (isBefore(slotStart, now)) {
@@ -74,21 +90,28 @@ export async function getAvailableSlots(params: {
       }
 
       // check overlap with blocks
-      const blocked = blocks.some((b) => slotStart < b.endAt && slotEnd > b.startAt);
+      const blocked = blocks.some(
+        (b) => slotStart < b.endAt && slotEnd > b.startAt,
+      );
       if (blocked) {
         cursor += 30;
         continue;
       }
       // check overlap with appointments
-      const taken = appts.some((a) => slotStart < a.endAt && slotEnd > a.startAt);
+      const taken = appts.some(
+        (a) => slotStart < a.endAt && slotEnd > a.startAt,
+      );
       if (taken) {
         cursor += 30;
         continue;
       }
 
-      slots.push({ start: slotStart.toISOString(), end: slotEnd.toISOString() });
+      slots.push({
+        start: slotStart.toISOString(),
+        end: slotEnd.toISOString(),
+      });
       cursor += 30;
     }
   }
-  return slots;
+  return Array.from(new Map(slots.map((slot) => [slot.start, slot])).values());
 }

@@ -20,6 +20,8 @@ enum ServiceCategory {
   PEINADO
   BARBA
   COMBO
+  COLOR
+  NINOS
 }
 
 enum AppointmentStatus {
@@ -60,6 +62,24 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  memberPlans MemberPlan[]
+  automation ShopAutomation?
+  recoveryJobs RecoveryJob[]
+  supplies Supply[]
+  walkInDesk WalkInDesk?
+  walkIns WalkIn[]
+  activation Activation? @relation("Started")
+  invitations Activation[] @relation("Invited")
+  testPolicy TestPolicy?
+  testPayments TestPayment[]
+  rewards RewardsPolicy?
+  promotions Promotion[]
+  loyaltyEntries LoyaltyEntry[]
+  bookingPolicy BookingPolicy?
+  site SiteEdition?
+  images SiteAsset[]
+  reads NoticeRead[]
+  subscription Subscription?
   id               String   @id @default(cuid())
   name             String
   slug             String   @unique
@@ -89,6 +109,7 @@ model Barbershop {
 }
 
 model User {
+  reads NoticeRead[]
   id           String     @id @default(cuid())
   email        String     @unique
   passwordHash String
@@ -102,6 +123,10 @@ model User {
 }
 
 model Barber {
+  leaveRequests LeaveRequest[]
+  productPercent Decimal @default(0) @db.Decimal(5,2)
+  serviceRates Json?
+  goals BarberGoal[]
   id               String   @id @default(cuid())
   userId           String   @unique
   user             User     @relation(fields: [userId], references: [id])
@@ -123,6 +148,7 @@ model Barber {
 }
 
 model Service {
+  doses SupplyDose[]
   id           String          @id @default(cuid())
   barbershopId String
   barbershop   Barbershop      @relation(fields: [barbershopId], references: [id])
@@ -183,6 +209,12 @@ model TimeBlock {
 }
 
 model Customer {
+  passes MemberPass[]
+  photoPermission PhotoPermission?
+  recoveryJobs RecoveryJob[]
+  marketing MarketingPermission?
+  contacts CampaignContact[]
+  loyaltyEntries LoyaltyEntry[]
   id           String     @id @default(cuid())
   barbershopId String
   barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
@@ -201,7 +233,26 @@ model Customer {
   @@index([barbershopId, whatsapp])
 }
 
+model RepeatBooking {
+  hash String @id
+  barbershopId String
+  serviceId String
+  barberId String
+  name String
+  whatsapp String
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
 model Appointment {
+  redemption PassUsage?
+  cut CutRecord?
+  deposit AppointmentDeposit?
+  arrivedAt DateTime?
+  startedAt DateTime?
+  finishedAt DateTime?
+  ticket Json?
+  loyaltyEntry LoyaltyEntry?
   id            String            @id @default(cuid())
   barbershopId  String
   barbershop    Barbershop        @relation(fields: [barbershopId], references: [id])
@@ -290,4 +341,432 @@ model WaitlistEntry {
   preferredDate DateTime?
   note         String?
   createdAt    DateTime   @default(now())
+}
+
+model CommercialPlan {
+ id String @id @default(cuid())
+ name String @unique
+ cents Int
+ seats Int
+ active Boolean @default(true)
+ subscriptions Subscription[]
+ createdAt DateTime @default(now())
+}
+
+model Subscription {
+ barbershopId String @id
+ barbershop Barbershop @relation(fields:[barbershopId],references:[id])
+ planId String
+ plan CommercialPlan @relation(fields:[planId],references:[id])
+ seats Int
+ cents Int
+ trial Boolean @default(true)
+ suspended Boolean @default(false)
+ cancelAtEnd Boolean @default(false)
+ endsAt DateTime
+ autoCents Int?
+ credits SubscriptionCredit[]
+ orders BillingOrder[]
+ createdAt DateTime @default(now())
+ @@index([endsAt])
+}
+
+enum OrderState {
+ OPEN
+ REVIEW
+ PAID
+ VOID
+}
+
+model BillingOrder {
+ id String @id @default(cuid())
+ barbershopId String
+ subscription Subscription @relation(fields:[barbershopId],references:[barbershopId])
+ planId String
+ planName String
+ seats Int
+ cents Int
+ state OrderState @default(OPEN)
+ reference String?
+ receipt String? @unique
+ paidAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([barbershopId,state])
+}
+
+model PlatformEvent {
+ id String @id @default(cuid())
+ actor String
+ shopId String?
+ detail String
+ createdAt DateTime @default(now())
+ @@index([createdAt])
+}
+
+// Contadores temporales de protección. No contienen registros de negocio.
+model RequestQuota {
+ key String @id
+ bucket BigInt
+ hits Int
+ expires DateTime @db.Timestamptz(6)
+}
+
+model SiteEdition {
+  barbershopId String @id
+  shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  version Int @default(0)
+  published String?
+  draft String?
+}
+
+model SiteAsset {
+  id String @id @default(cuid())
+  barbershopId String
+  shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  published Boolean @default(false)
+  webp String
+  @@index([barbershopId])
+}
+
+model NoticeRead {
+  barbershopId String
+  userId String
+  event String
+  shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([barbershopId, userId, event])
+}
+
+model BookingPolicy {
+  barbershopId String @id
+  shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  autoConfirm Boolean @default(false)
+  reminders String @default("both")
+}
+
+model BarberGoal {
+  barberId String
+  barber Barber @relation(fields:[barberId],references:[id],onDelete:Cascade)
+  month String
+  services Int
+  salesCents Int
+  commissionCents Int
+  updatedAt DateTime @updatedAt
+  @@id([barberId,month])
+}
+
+model RewardsPolicy {
+ barbershopId String @id
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ rate Int @default(1)
+}
+model Promotion {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ name String
+ code String
+ starts String
+ ends String
+ percent Int
+ points Int
+ minimum Int
+ limit Int
+ active Boolean @default(true)
+ message String
+ createdAt DateTime @default(now())
+ entries LoyaltyEntry[]
+ contacts CampaignContact[]
+ @@unique([barbershopId,code])
+}
+model LoyaltyEntry {
+ appointmentId String @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id])
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id])
+ customerId String
+ customer Customer @relation(fields:[customerId],references:[id])
+ promotionId String?
+ promotion Promotion? @relation(fields:[promotionId],references:[id])
+ gross Decimal @db.Decimal(10,2)
+ discount Decimal @db.Decimal(10,2)
+ earned Int
+ spent Int
+ balance Int
+ createdAt DateTime @default(now())
+ @@unique([promotionId,customerId])
+ @@index([barbershopId,createdAt])
+}
+model MarketingPermission {
+ customerId String @id
+ customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+ whatsapp String
+ grantedAt DateTime @default(now())
+}
+model CampaignContact {
+ promotionId String
+ customerId String
+ promotion Promotion @relation(fields:[promotionId],references:[id])
+ customer Customer @relation(fields:[customerId],references:[id])
+ createdAt DateTime @default(now())
+ @@id([promotionId,customerId])
+}
+
+model SubscriptionCredit {
+ id String @id @default(cuid())
+ barbershopId String
+ subscription Subscription @relation(fields:[barbershopId],references:[barbershopId])
+ cents Int
+ reference String @unique
+ createdAt DateTime @default(now())
+ @@index([barbershopId,createdAt])
+}
+
+model TestPolicy {
+ barbershopId String @id
+ shop Barbershop @relation(fields:[barbershopId],references:[id])
+ bps Int @default(0)
+ enabled String[]
+}
+
+model TestPayment {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id])
+ attempt String
+ provider String
+ mode String
+ item String
+ serviceId String?
+ cents Int
+ bps Int
+ externalId String?
+ reference String?
+ status String
+ duplicates Int @default(0)
+ refunded Int @default(0)
+ reported Int?
+ revision Int @default(0)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ events TestEvent[]
+ @@unique([barbershopId,attempt])
+ @@index([barbershopId,createdAt])
+}
+model TestEvent {
+ id String @id @default(cuid())
+ paymentId String
+ payment TestPayment @relation(fields:[paymentId],references:[id])
+ detail String
+ actor String
+ createdAt DateTime @default(now())
+ @@index([paymentId])
+}
+
+model Activation {
+ barbershopId String @id
+ shop Barbershop @relation("Started",fields:[barbershopId],references:[id],onDelete:Cascade)
+ referredBy String?
+ inviter Barbershop? @relation("Invited",fields:[referredBy],references:[id],onDelete:SetNull)
+ channel String
+ brandAt DateTime?
+ readyAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([referredBy])
+}
+
+model WalkInDesk {
+ chairs Int @default(1)
+ barbershopId String @id
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ code String @unique @default(uuid())
+ open Boolean @default(false)
+}
+
+model WalkIn {
+ serviceId String?
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ day String
+ number Int
+ token String
+ service String
+ duration Int
+ state String @default("waiting")
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([barbershopId,day,number])
+ @@index([barbershopId,day,token])
+}
+
+model ShopAutomation {
+  barbershopId String @id
+  shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+  audience String @default("off")
+  amount Int @default(30)
+  fixed Boolean @default(false)
+  minutes Int @default(15)
+  freeHours Int @default(4)
+  recovery Boolean @default(false)
+  days Int @default(18)
+  adaptive Boolean @default(true)
+  cooldown Int @default(14)
+  message String @default("")
+  updatedAt DateTime @updatedAt
+}
+
+model AppointmentDeposit {
+  appointmentId String @id
+  appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+  cents Int
+  freeHours Int
+  state String @default("waiting")
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  paidAt DateTime?
+  resolvedAt DateTime?
+  @@index([state,expiresAt])
+}
+
+model RecoveryJob {
+  id String @id @default(cuid())
+  barbershopId String
+  shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+  customerId String
+  customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+  lastVisitId String
+  barberId String
+  serviceId String
+  scheduledAt DateTime
+  state String @default("ready")
+  preparedAt DateTime?
+  sentAt DateTime?
+  bookedId String? @unique
+  @@unique([customerId,lastVisitId])
+  @@index([barbershopId,state])
+}
+
+model MemberPlan {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ name String
+ services String[]
+ cents Int
+ allowance Int
+ active Boolean @default(true)
+ passes MemberPass[]
+ @@unique([barbershopId,name])
+}
+model MemberPass {
+ id String @id @default(cuid())
+ customerId String
+ customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+ planId String
+ plan MemberPlan @relation(fields:[planId],references:[id])
+ startsAt DateTime
+ endsAt DateTime
+ months Int
+ uses PassUsage[]
+ payments PassPayment[]
+ @@index([customerId,endsAt])
+}
+model PassPayment {
+ id String @id
+ passId String
+ pass MemberPass @relation(fields:[passId],references:[id],onDelete:Cascade)
+ amount Int
+ months Int
+ method PaymentMethod
+ createdAt DateTime @default(now())
+}
+model PassUsage {
+ appointmentId String @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+ passId String
+ pass MemberPass @relation(fields:[passId],references:[id],onDelete:Cascade)
+ cycle Int
+ covered Int
+ createdAt DateTime @default(now())
+ @@index([passId,cycle])
+}
+model CutRecord {
+ appointmentId String @id
+ appointment Appointment @relation(fields:[appointmentId],references:[id],onDelete:Cascade)
+ style String
+ guard String
+ fade String
+ top String
+ product String
+ notes String
+ updatedAt DateTime @updatedAt
+ photos CutPhoto[]
+}
+model PhotoPermission {
+ customerId String @id
+ customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade)
+ grantedBy String
+ grantedAt DateTime @default(now())
+ photos CutPhoto[]
+}
+model CutPhoto {
+ id String @id @default(cuid())
+ appointmentId String
+ cut CutRecord @relation(fields:[appointmentId],references:[appointmentId],onDelete:Cascade)
+ customerId String
+ permission PhotoPermission @relation(fields:[customerId],references:[customerId],onDelete:Cascade)
+ angle String
+ content Bytes
+ createdAt DateTime @default(now())
+ @@unique([appointmentId,angle])
+}
+model LeaveRequest {
+ id String @id @default(cuid())
+ barberId String
+ barber Barber @relation(fields:[barberId],references:[id],onDelete:Cascade)
+ startAt DateTime
+ endAt DateTime
+ note String
+ state String @default("pending")
+ createdAt DateTime @default(now())
+ @@index([barberId,state])
+}
+
+model Supply {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ name String
+ unit String
+ stock Int
+ minimum Int
+ version Int @default(0)
+ updatedAt DateTime @updatedAt
+ doses SupplyDose[]
+ moves SupplyMove[]
+ @@unique([barbershopId,name])
+}
+
+model SupplyDose {
+ supplyId String
+ supply Supply @relation(fields:[supplyId], references:[id],onDelete:Cascade)
+ serviceId String
+ service Service @relation(fields:[serviceId],references:[id],onDelete:Cascade)
+ amount Int
+ @@id([supplyId,serviceId])
+ @@index([serviceId])
+}
+
+model SupplyMove {
+ id String @id @default(cuid())
+ supplyId String
+ supply Supply @relation(fields:[supplyId], references:[id],onDelete:Cascade)
+ delta Int
+ balance Int
+ missing Int @default(0)
+ reason String
+ actor String
+ createdAt DateTime @default(now())
+ @@index([supplyId,createdAt])
 }

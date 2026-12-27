@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-PE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>BarberiaTec · Prueba una reserva</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 77% 15%,#153733,transparent 49%),#090e14;color:#f6f4ef;font:16px/1.5 system-ui;min-height:100vh}
+main,header,footer{max-width:1160px;margin:auto;padding:25px clamp(18px,4vw,52px)}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #ffffff21}header b{font-size:22px;letter-spacing:-1px;color:#edc781}
+small{font-size:12px;color:#77e3cc;text-transform:uppercase;letter-spacing:1.5px}
+h1{font-size:clamp(38px,6vw,78px);line-height:1.02;letter-spacing:-.06em;margin:18px 0}em{color:#edc781;font-style:normal}p,footer,output{color:#bac4cd}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center;margin:32px 0}
+section{padding:clamp(14px,3vw,30px);border-radius:10px;background:#111c27;border:1px solid #2d3e4c}
+h2{font-size:24px;letter-spacing:-.04em;margin:0 0 18px}
+label{display:block;margin:16px 0 5px;color:#c7d2dd;font-size:14px}
+button,select,input{font:inherit;background:#0a131d;color:white;border:1px solid #415265;padding:12px;border-radius:6px;max-width:100%}
+select,input,.cta{width:100%}button{cursor:pointer}button[aria-pressed=true]{color:#7ee9cf;border-color:#7ee9cf;background:#123133}
+.cta{color:#08141b;background:#7ee9cf;margin:20px 0 10px;font-weight:700;border:0}
+button:disabled{opacity:.45;cursor:default}
+#agenda div{padding:13px 0;border-top:1px solid #33424e}#agenda strong{color:#7ee9cf}#shop{overflow-wrap:anywhere}
+#agenda span{color:#b8c6d1}footer{font-size:13px;border-top:1px solid #33424e}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr);margin:5px 0 24px;gap:16px}button{padding:10px}header,main,footer{padding:16px}}
+</style></head>
+<body><header><b>BarberiaTec</b><small>Demostración interactiva</small></header>
+<main><div class="grid"><div><small>La experiencia de tu cliente</small><h1>Una reserva.<br><em>Un turno en tu agenda.</em></h1>
+<p>Personaliza el ejemplo con el nombre de tu barbería. Elige un servicio y una hora para ver cómo se actualiza tu agenda.</p>
+<label for="name">Nombre de ejemplo</label><input id="name" maxlength="48" value="Estudio Norte" autocomplete="off"></div>
+<section><small>Hoy · Alex</small><h2 id="shop">Estudio Norte</h2>
+<label for="service">Servicio</label><select id="service"><option>Corte clásico · S/ 30</option><option>Perfilado de barba · S/ 20</option><option>Corte y barba · S/ 45</option></select>
+<label>Horarios disponibles</label><div class="row" id="hours"><button aria-pressed="true">10:00</button><button aria-pressed="false">11:00</button><button aria-pressed="false">12:00</button></div>
+<button id="book" class="cta">Simular reserva</button><output aria-live="polite" id="result">Solo una prueba. No se envían datos ni se cobra.</output></section></div>
+<section><div class="row"><h2>Agenda del negocio</h2><button id="reset">Reiniciar demo</button></div><div id="agenda" aria-live="polite"></div></section></main>
+<footer>Ejemplo independiente sin conexión a clientes, pagos ni citas reales. Los cambios se borran al recargar.</footer>
+<script>
+const el=id=>document.getElementById(id)
+const slots=Array.from(el("hours").children)
+function choose(b){slots.forEach(s=>s.setAttribute("aria-pressed",String(s===b)));el("book").disabled=!b}
+function render(){el("agenda").replaceChildren();for(const s of slots){
+ const div=document.createElement("div"),time=document.createElement("b"),label=document.createElement(s.disabled?"strong":"span")
+ div.className="row";time.textContent=s.textContent;label.textContent=s.dataset.service||"Disponible";div.append(time,label);el("agenda").append(div)
+}}
+slots.forEach(b=>b.onclick=()=>choose(b))
+el("name").oninput=e=>el("shop").textContent=e.target.value.trim()||"Mi barbería"
+el("book").onclick=()=>{
+ const s=slots.find(b=>b.getAttribute("aria-pressed")==="true")
+ if(!s||s.disabled)return
+ s.disabled=true;s.dataset.service=el("service").value;el("result").textContent="Reserva simulada a las "+s.textContent+". Revisa la agenda de abajo."
+ choose(slots.find(b=>!b.disabled));render()
+}
+el("reset").onclick=()=>{slots.forEach(b=>{b.disabled=false;delete b.dataset.service});choose(slots[0]);render();el("result").textContent="Agenda de ejemplo reiniciada."}
+render()
+</script></body></html>

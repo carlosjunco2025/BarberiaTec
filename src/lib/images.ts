@@ -12,7 +12,7 @@ export const publicImages = {
     barba: unsplash("photo-1503951914875-452162b0f3f1", 900),
     combos: unsplash("photo-1599351431202-1e0f0137899a", 900),
     peinados: unsplash("photo-1622286342621-4bd786c2447c", 900),
-    color: unsplash("photo-1593702295094-aea639a3c005", 900),
+    color: unsplash("photo-1506794778202-cad84cf45f1d", 900),
     ninos: unsplash("photo-1517832606299-7ae9b720a186", 900),
   },
   services: [
@@ -37,7 +37,7 @@ export const publicImages = {
     unsplash("photo-1503951914875-452162b0f3f1", 900),
     unsplash("photo-1599351431202-1e0f0137899a", 900),
     unsplash("photo-1622286342621-4bd786c2447c", 900),
-    unsplash("photo-1593702295094-aea639a3c005", 900),
+    unsplash("photo-1506794778202-cad84cf45f1d", 900),
     unsplash("photo-1517832606299-7ae9b720a186", 900),
   ],
 };

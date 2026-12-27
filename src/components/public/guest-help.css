@@ -1,0 +1,230 @@
+body:has(dialog.guestHelp[open]) {
+  overflow: hidden;
+}
+.atelier .guestLauncher,
+.atelier dialog.guestHelp {
+  --ink: #101317;
+  --tone: var(--public-accent);
+  --paper: #10151b;
+  --edge: #34404c;
+  --answer: #f1f5fa;
+}
+.atelier[data-theme="nordic"] :is(.guestLauncher, dialog.guestHelp) {
+  --ink: white;
+  --paper: #f8f8f2;
+  --edge: #bbc9bf;
+  --answer: #132019;
+}
+.atelier .guestLauncher {
+  position: fixed;
+  z-index: 35;
+  bottom: 24px;
+  left: 20px;
+  border: 1px solid var(--tone);
+  background: var(--paper);
+  color: var(--tone);
+  min-height: 50px;
+  border-radius: 25px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  box-shadow: 0 6px 25px #0004;
+  font: 600 14px system-ui;
+  cursor: pointer;
+}
+.atelier .guestLauncher:hover {
+  background: var(--tone);
+  color: var(--ink);
+}
+.atelier dialog.guestHelp {
+  margin: 0;
+  position: fixed;
+  inset: auto auto max(16px, env(safe-area-inset-bottom)) 16px;
+  width: min(396px, calc(100vw - 32px));
+  max-width: none;
+  max-height: none;
+  color: var(--answer);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: 0 16px 80px #0007;
+  font: 14px/1.45 system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow: hidden;
+  text-align: left;
+}
+.guestHelp::backdrop {
+  background: #03071280;
+}
+.guestFrame {
+  display: flex;
+  flex-direction: column;
+  height: min(610px, calc(100dvh - 44px));
+  overflow-wrap: anywhere;
+}
+.guestFrame :is(button, a, form, header, .guestFoot, .guestPrompts) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guestFrame :is(button, a) {
+  min-height: 44px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+.guestFrame :is(button, a):focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: -2px;
+}
+.guestFrame button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.guestFrame svg {
+  flex: none;
+}
+.guestFrame header {
+  padding: 10px 14px 10px 18px;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--tone) 15%, var(--paper)),
+    var(--paper)
+  );
+  border-bottom: 1px solid var(--edge);
+  gap: 12px;
+}
+.guestFrame header strong {
+  font-size: 16px;
+  display: block;
+  max-width: 230px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.guestFrame header div {
+  min-width: 0;
+}
+.guestFrame header small,
+.guestFrame header > svg,
+.guestFrame .guestChoice,
+.guestFrame .guestFoot a {
+  color: var(--tone);
+}
+.guestFrame header button {
+  margin-left: auto;
+  min-width: 44px;
+  justify-content: center;
+}
+.guestFrame .guestLog {
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+}
+.guestLog p {
+  white-space: pre-wrap;
+  padding: 11px 13px;
+  background: color-mix(in srgb, var(--answer) 7%, var(--paper));
+  width: fit-content;
+  max-width: 95%;
+  margin: 0 0 8px;
+  border-radius: 3px 10px 10px;
+}
+.guestLog .guestQuestion {
+  margin: 16px 0 10px auto;
+  background: var(--tone);
+  color: var(--ink);
+  border-radius: 10px 3px 10px 10px;
+}
+.guestFrame .guestChoice {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+  padding: 9px 4px;
+  font-weight: 600;
+}
+.guestFrame .guestPrompts {
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  gap: 6px;
+}
+.guestFrame .guestPrompts button {
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.guestFrame :is(.guestChoice, .guestPrompts button):hover {
+  border-color: var(--tone);
+}
+.guestFrame form {
+  margin: 6px 14px 0;
+  border: 1px solid var(--edge);
+  padding: 4px;
+  border-radius: 8px;
+}
+.guestFrame form:focus-within {
+  border-color: var(--tone);
+}
+.guestFrame input {
+  color: inherit;
+  outline: none;
+  background: none;
+  font-size: 16px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 8px;
+}
+.guestFrame form button {
+  background: var(--tone);
+  color: var(--ink);
+  width: 44px;
+  justify-content: center;
+  border-radius: 5px;
+}
+.guestFrame .guestFoot {
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 13px;
+}
+@media (max-width: 1023px) {
+  .atelier[data-booking="true"] .guestLauncher {
+    bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 639px) {
+  .atelier .guestLauncher {
+    bottom: calc(89px + env(safe-area-inset-bottom));
+    left: 15px;
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+  .guestLauncher span {
+    display: none;
+  }
+  .atelier dialog.guestHelp {
+    left: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+  }
+}
+@media (max-height: 540px) {
+  .guestFrame .guestPrompts {
+    display: none;
+  }
+  .guestFrame header {
+    padding-block: 1px;
+  }
+  .guestFrame {
+    height: calc(100dvh - 34px);
+  }
+}

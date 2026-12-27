@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!prisma
+!prisma/**
+!scripts
+!scripts/**
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!src
+!src/**
+!public
+!public/**
+.env*
+**/.env*
+**/*.btbackup

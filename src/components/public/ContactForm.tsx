@@ -28,7 +28,7 @@ export function ContactForm({
 
   return (
     <div className="rounded-2xl border border-[var(--public-border)] bg-[var(--public-surface)] p-5 sm:p-7">
-      <div className="mb-6 flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--public-accent)]/10 text-[var(--public-accent)]"><MessageCircle size={19} /></span><div><h2 className="font-display text-2xl">Cuéntanos qué necesitas.</h2><p className="mt-1 text-xs text-[var(--public-muted)]">Te responderemos directamente por WhatsApp.</p></div></div>
+      <div className="mb-6 flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--public-accent)]/10 text-[var(--public-accent)]"><MessageCircle size={19} /></span><div><h2 className="font-display text-2xl">Cuéntanos qué necesitas.</h2><p className="mt-1 text-xs text-[var(--public-muted)]">{whatsappNumber?"Revisa el mensaje en WhatsApp antes de enviarlo.":phone?"Consulta tus dudas por teléfono.":"Consulta la dirección y los horarios de atención del local."}</p></div></div>
       {whatsappNumber ? (
         <form onSubmit={handleSubmit} className="space-y-4">
           <label className="public-booking-field"><span>Tu nombre</span><input required minLength={2} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Nombre completo" /></label>
@@ -37,7 +37,7 @@ export function ContactForm({
           <button type="submit" className="public-button w-full py-3.5">Preparar mensaje <Send size={15} /></button>
         </form>
       ) : (
-        <div className="rounded-xl border border-[var(--public-border)] bg-[#111113] p-5"><p className="text-sm text-[var(--public-muted)]">El contacto por formulario no está habilitado para esta barbería.</p>{phone && <a className="public-button mt-4 px-5 py-3 text-sm" href={`tel:${phone}`}>Llamar ahora <ArrowUpRight size={15} /></a>}</div>
+        <div className="rounded-xl border border-[var(--public-border)] bg-[#111113] p-5"><p className="text-sm text-[var(--public-muted)]">Este local todavía no tiene WhatsApp configurado.</p>{phone && <a className="public-button mt-4 px-5 py-3 text-sm" href={`tel:${phone}`}>Llamar ahora <ArrowUpRight size={15} /></a>}</div>
       )}
     </div>
   );

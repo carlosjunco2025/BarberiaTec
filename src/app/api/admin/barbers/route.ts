@@ -8,7 +8,7 @@ export async function GET() {
   if (!authz.barbershopId) return NextResponse.json({ error: "No barbershop" }, { status: 400 });
   const barbers = await prisma.barber.findMany({
     where: { barbershopId: authz.barbershopId },
-    include: { user: { select: { name: true, email: true } } },
+    select: { id: true, displayName: true, active: true },
     orderBy: { displayName: "asc" },
   });
   return NextResponse.json(barbers);

@@ -1,0 +1,184 @@
+.desk .stockTabs {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid #304257;
+  margin-bottom: 20px;
+}
+.desk .stockTabs a {
+  color: #b6c9dc;
+  padding: 12px 0;
+  font-size: clamp(13px, 3vw, 16px);
+  text-decoration: none;
+}
+.desk .stockTabs [aria-current] {
+  color: #71efda;
+  border-bottom: 2px solid;
+}
+.desk .opsHero,
+.desk .ops summary,
+.desk .stockLog {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: nowrap;
+  overflow-wrap: anywhere;
+}
+.desk .opsHero {
+  padding: 22px;
+  background: linear-gradient(105deg, #143638, #0f222d 72%, #11333b);
+  border: 1px solid #275458;
+  border-radius: 8px;
+  color: #76f1d9;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.desk .opsHero small {
+  letter-spacing: 0.15em;
+  font-size: 11px;
+  font-weight: 700;
+}
+.desk .opsHero h2 {
+  margin: 4px 0;
+  color: white;
+  font-size: 25px;
+}
+.desk .opsHero button {
+  margin-left: auto;
+  background: #123139;
+  color: #87f2d9;
+  border: 1px solid #49857b;
+}
+.desk .opsHero button[aria-pressed="true"] {
+  background: #82ecd7;
+  color: #101920;
+}
+.desk .ops summary {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 48px;
+}
+.desk .ops summary:after,
+.desk .ops summary:before {
+  display: none;
+}
+.desk .ops summary svg {
+  flex: none;
+}
+.desk .ops summary small,
+.desk .ops p,
+.desk .stockLog p {
+  display: block;
+  color: #adc1d4;
+  font-size: 13px;
+  font-weight: 400;
+  margin: 4px 0;
+}
+.desk .opsAmount {
+  text-align: right;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: #76efd7;
+  flex-shrink: 0;
+}
+.desk .opsAmount[data-low="true"],
+.desk .stockLog b {
+  color: #ffcb79;
+}
+.desk .ops h3 {
+  margin: 16px 0 8px;
+}
+.desk .ops form.opsForm {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+  align-items: end;
+  margin: 14px 0 22px;
+}
+.desk .ops form.opsForm label {
+  display: grid;
+  gap: 6px;
+  color: #bcd1e1;
+  font-size: 14px;
+  min-width: 0;
+}
+.desk .ops form.opsForm :is(input, select, button) {
+  min-width: 0;
+  width: 100%;
+  min-height: 46px;
+  font-size: 16px;
+}
+.desk .stockLog {
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #243648;
+}
+.desk .stockLog > div:last-child {
+  flex: none;
+  text-align: right;
+  color: #80eed6;
+}
+@media (max-width: 540px) {
+  .desk .opsHero {
+    padding: 14px;
+    gap: 10px;
+  }
+  .desk .opsHero button {
+    width: 100%;
+  }
+  .desk .ops summary small {
+    font-size: 11px;
+  }
+  .desk .ops details {
+    padding: 12px;
+  }
+  .desk .ops summary {
+    font-size: 14px;
+  }
+  .desk .opsHero svg {
+    display: none;
+  }
+}
+
+.desk nav.stockTabs a[aria-current="page"] {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  color: #85f9df;
+}
+.desk .ops button,
+.desk .ops form.opsForm :is(input, select) {
+  padding: 10px 13px;
+  border-radius: 6px;
+  min-height: 46px;
+  border: 1px solid #3b526b;
+}
+.desk .ops form.opsForm :is(input, select) {
+  background: #091421;
+  color: #e6f1ff;
+}
+.desk .ops form.opsForm button {
+  background: #6ae4ce;
+  color: #061722;
+  font-weight: 650;
+  cursor: pointer;
+  border-color: transparent;
+}
+.desk .ops :is(input, select, button):focus-visible {
+  outline: 2px solid #7df1d9;
+  outline-offset: 2px;
+}
+.desk .ops button:hover {
+  filter: brightness(1.1);
+  cursor: pointer;
+}
+.desk .ops form.opsForm button:disabled {
+  opacity: 0.65;
+}
+.desk .ops form.opsForm {
+  padding: 0 0 18px;
+  border-bottom: 1px solid #283b51;
+}
+.desk .ops details:target {
+  border-color: #79ead0;
+  scroll-margin-top: 125px;
+}

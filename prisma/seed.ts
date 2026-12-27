@@ -1,6 +1,7 @@
+import type { Barber, Service, Customer } from "@prisma/client";
 import { PrismaClient, Role, ServiceCategory, AppointmentStatus, AppointmentOrigin, PaymentMethod, CashEntryType } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { addDays, setHours, setMinutes, subDays } from "date-fns";
+import { setHours, setMinutes, subDays } from "date-fns";
 
 const prisma = new PrismaClient();
 
@@ -31,7 +32,7 @@ async function main() {
   const pass = await bcrypt.hash("Barber123!", 10);
 
   // Users + barbers
-  const ownerUser = await prisma.user.create({
+  await prisma.user.create({
     data: {
       email: "owner@donfilo.pe",
       passwordHash: pass,
@@ -48,7 +49,7 @@ async function main() {
     { email: "jose@donfilo.pe", name: "José Peña", displayName: "José", specialty: "Kids & Fade", commissionPercent: 42, schedule: [{ day: 3, start: "09:00", end: "15:00", bStart: null, bEnd: null }, { day: 4, start: "09:00", end: "15:00", bStart: null, bEnd: null }, { day: 5, start: "09:00", end: "15:00", bStart: null, bEnd: null }, { day: 6, start: "09:00", end: "18:00", bStart: "13:00", bEnd: "14:00" }, { day: 0, start: "10:00", end: "14:00", bStart: null, bEnd: null }] },
   ];
 
-  const barbers: any[] = [];
+  const barbers: Barber[] = [];
   for (const b of barberData) {
     const u = await prisma.user.create({
       data: {
@@ -91,11 +92,12 @@ async function main() {
     { name: "Corte + Barba", desc: "Combo completo", durationMin: 60, price: 50, category: ServiceCategory.COMBO },
     { name: "Barba Premium", desc: "Perfilado y toalla caliente", durationMin: 30, price: 30, category: ServiceCategory.BARBA },
     { name: "Peinado Evento", desc: "Peinado para ocasión", durationMin: 40, price: 40, category: ServiceCategory.PEINADO },
-    { name: "Kids Cut", desc: "Corte infantil", durationMin: 30, price: 20, category: ServiceCategory.CORTE },
+    { name: "Kids Cut", desc: "Corte infantil", durationMin: 30, price: 20, category: ServiceCategory.NINOS },
     { name: "Afeitado Clásico", desc: "Navaja y espuma", durationMin: 30, price: 28, category: ServiceCategory.BARBA },
     { name: "Combo VIP", desc: "Corte + Barba + Mascarilla", durationMin: 75, price: 70, category: ServiceCategory.COMBO },
+    { name: "Coloración completa", desc: "Tinte profesional de cabello", durationMin: 90, price: 80, category: ServiceCategory.COLOR },
   ];
-  const services: any[] = [];
+  const services: Service[] = [];
   for (const s of servicesData) {
     const svc = await prisma.service.create({
       data: {
@@ -134,7 +136,7 @@ async function main() {
   }
 
   // Customers
-  const customers: any[] = [];
+  const customers: Customer[] = [];
   for (let i = 1; i <= 20; i++) {
     const c = await prisma.customer.create({
       data: {

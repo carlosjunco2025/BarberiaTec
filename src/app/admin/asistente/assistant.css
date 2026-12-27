@@ -1,0 +1,246 @@
+.desk .localAI {
+  max-width: 1160px;
+  margin: auto;
+  --mint: #71f0d6;
+  --line: #2a3c50;
+  overflow-wrap: anywhere;
+}
+.localAI header,
+.localAI header span,
+.localAI .aiLinks,
+.localAI .aiChips,
+.localAI button,
+.localAI .aiRow,
+.localAI .aiQuestion,
+.localAI form,
+.localAI .aiLinks a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.desk .localAI header {
+  margin: 12px 0 22px;
+}
+.desk .localAI h1,
+.desk .localAI h2,
+.desk .localAI h3 {
+  margin: 0;
+}
+.localAI header span {
+  font-size: 13px;
+  color: var(--mint);
+  margin-left: auto;
+}
+.localAI header i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 12px #55ffcd;
+}
+.localAI .aiGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(315px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.localAI .aiFront,
+.localAI article,
+.localAI .aiTools {
+  padding: clamp(16px, 2.1vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #101c2b;
+}
+.localAI .aiFront {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(115deg, #103537, #0c202e 66%, #164448);
+  border-color: #29605f;
+}
+.localAI .aiFront > svg {
+  position: absolute;
+  top: -15%;
+  right: -6%;
+  width: 70%;
+  height: 100%;
+  color: #54ffde;
+  opacity: 0.23;
+  z-index: -1;
+}
+.desk .localAI small {
+  font-size: 11px;
+  color: var(--mint);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 650;
+}
+.desk .localAI h2 {
+  font-size: clamp(22px, 2.25vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin: 8px 0 15px;
+}
+.desk .localAI h3 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+.desk .localAI p {
+  font-size: 14px;
+  color: #b6c9db;
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+.desk .localAI .aiFront p {
+  font-size: 12px;
+}
+.desk .localAI form {
+  background: #081621;
+  padding: 6px;
+  border-radius: 7px;
+  border: 1px solid #416267;
+  gap: 2px;
+}
+.desk .localAI input {
+  background: none;
+  outline: none;
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  color: white;
+  font-size: 16px;
+}
+.localAI form:focus-within,
+.localAI button:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.localAI input::placeholder {
+  color: #a9becc;
+}
+.desk .localAI button,
+.desk .localAI .aiLinks a {
+  font-size: 14px;
+  color: #e9f5ff;
+  padding: 10px 12px;
+  cursor: pointer;
+  border: 1px solid #31465c;
+  border-radius: 6px;
+  background: #122233;
+  min-height: 44px;
+  text-align: left;
+}
+.localAI button svg {
+  color: var(--mint);
+  flex: none;
+}
+.desk .localAI form button {
+  background: var(--mint);
+  border: 0;
+}
+.desk .localAI form button svg {
+  color: #06212a;
+}
+.desk .localAI button:hover,
+.desk .localAI .aiLinks a:hover {
+  border-color: var(--mint);
+  filter: brightness(1.13);
+}
+.desk .localAI button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.localAI .aiTools > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.desk .localAI .aiTools > div button {
+  min-height: 66px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.localAI article,
+.localAI .aiChips,
+.localAI .aiLinks {
+  margin-top: 14px;
+}
+.localAI .aiChips,
+.localAI .aiLinks {
+  flex-wrap: wrap;
+}
+.localAI .aiRow,
+.localAI .aiQuestion {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 15px;
+  color: #c3d4e5;
+}
+.localAI .aiRow b {
+  max-width: 60%;
+  text-align: right;
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.localAI .aiQuestion {
+  border: 0;
+  padding: 0 0 16px;
+}
+.localAI time {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #9cb6ca;
+}
+.desk .localAI article p,
+.desk .localAI .aiTools p {
+  margin: 0 0 15px;
+}
+.desk .localAI .aiTools p {
+  margin: 15px 0;
+  font-size: 13px;
+}
+.desk .localAI article h2,
+.desk .localAI .aiLinks a {
+  color: var(--mint);
+}
+.desk .localAI .aiHistory {
+  width: 100%;
+  justify-content: space-between;
+  margin: 6px 0;
+  background: transparent;
+}
+@media (max-width: 1110px) {
+  .localAI .aiGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .localAI .aiTools > div {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .localAI .aiTools > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .desk .localAI .aiFront p {
+    font-size: 11px;
+  }
+  .desk .localAI header {
+    margin: 10px 0 14px;
+  }
+  .desk .localAI .aiChips button {
+    font-size: 13px;
+  }
+  .localAI .aiRow {
+    font-size: 14px;
+  }
+  .desk .localAI .aiTools > div button {
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+}
