@@ -111,10 +111,20 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
   const nav = (mobile = false) => (
     <>
       {orderedLinks.filter(link=>shop.showGallery!==false||link.href!=="#galeria").map((link) => (
-        <Link
+        link.href === "#galeria" && path === "/" + shop.slug ? (
+          <a
+            key={link.label}
+            href="#galeria"
+            onClick={() => mobile && setMenuOpen(false)}
+            className={mobile ? "public-drawer-link" : "public-nav-link"}
+          >
+            {link.label}
+          </a>
+        ) : <Link
           key={link.label}
           aria-current={path === "/" + shop.slug + link.href ? "page" : undefined}
           href={`/${shop.slug}${link.href}`}
+          scroll={link.href !== "#galeria"}
           onClick={() => mobile && setMenuOpen(false)}
           className={mobile ? "public-drawer-link" : "public-nav-link"}
         >

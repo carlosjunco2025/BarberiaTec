@@ -45,7 +45,6 @@ export function ProductDetail({
     try {
       addItem(slug, product, quantity);
       setAdded(true);
-      toast.success(`${quantity} × ${product.name} añadido al carrito.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo añadir al carrito.");
     }
@@ -66,7 +65,7 @@ export function ProductDetail({
           <p className="mt-6 border-y border-[var(--public-border)] py-5 font-display text-3xl text-[var(--public-accent)]">S/ {product.price.toFixed(2)}</p>
           <div className="mt-6"><h2 className="text-sm font-semibold">Sobre este producto</h2><p className="mt-2 text-sm leading-6 text-[var(--public-muted)]">Un esencial seleccionado para acompañar tu cuidado diario. El equipo de {shopName} puede recomendarte cómo integrarlo a tu rutina y resolver cualquier duda sobre sus características.</p></div>
           <div className="mt-5 flex items-center gap-2 text-xs"><span className={`size-2 rounded-full ${product.stock ? "bg-emerald-400" : "bg-red-400"}`} />{stockLabel}</div>
-          {product.stock > 0 && <div className="mt-6 flex flex-wrap items-center gap-3"><div className="flex h-11 items-center gap-4 rounded-lg border border-[var(--public-border)] px-3"><button type="button" onClick={() => setQuantity((amount) => Math.max(1, amount - 1))} aria-label="Reducir cantidad"><Minus size={14} /></button><span className="min-w-4 text-center text-sm">{quantity}</span><button type="button" onClick={() => setQuantity((amount) => Math.min(product.stock, amount + 1))} aria-label="Aumentar cantidad"><Plus size={14} /></button></div><button type="button" className="public-button min-h-11 flex-1 px-5" onClick={handleAdd}>{added ? <>Añadido <Check size={15} /></> : <>Añadir al carrito <ShoppingBag size={15} /></>}</button></div>}
+          {product.stock > 0 && <div className="mt-6 flex flex-wrap items-center gap-3"><div className="flex h-11 items-center gap-4 rounded-lg border border-[var(--public-border)] px-3"><button type="button" onClick={() => setQuantity((amount) => Math.max(1, amount - 1))} aria-label="Reducir cantidad"><Minus size={14} /></button><span className="min-w-4 text-center text-sm">{quantity}</span><button type="button" onClick={() => setQuantity((amount) => Math.min(product.stock, amount + 1))} aria-label="Aumentar cantidad"><Plus size={14} /></button></div><button type="button" className="public-button min-h-11 flex-1 px-5" aria-live="polite" onClick={handleAdd}>{added ? <>Añadido <Check size={15} /></> : <>Añadir al carrito <ShoppingBag size={15} /></>}</button></div>}
           {added && <Link href={`/${slug}/productos?cart=1`} className="public-text-link mt-4 text-sm">Ir al carrito y coordinar pedido <ArrowUpRight size={15} /></Link>}
           {whatsappNumber && <a className="public-ghost-button mt-4 w-full px-5 py-3 text-sm" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hola, quisiera consultar sobre ${product.name} (S/ ${product.price.toFixed(2)}).`)}`} target="_blank" rel="noreferrer">Consultar a la barbería</a>}
         </div>

@@ -3,6 +3,7 @@ import {isTemplate} from "@/lib/site";import {Cover} from "./Cover";import {Frag
 
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import useEmblaCarousel from "embla-carousel-react";
 import { AnimatePresence, animate, motion, useInView } from "framer-motion";
 import {
@@ -137,6 +138,19 @@ export function HomeLanding({site,
   reviews: Review[];
   stats: { completedAppointments: number; serviceCount: number; barberCount: number; rating: number | null };
 }) {
+  const path = usePathname();
+  useEffect(() => {
+    // Al volver desde otra ruta, Next puede buscar el ancla antes de montar la portada.
+    if (path !== "/" + shop.slug || window.location.hash !== "#galeria") return;
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash !== "#galeria") return;
+      const target = document.getElementById("galeria");
+      target?.scrollIntoView({ block: "start" });
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [path, shop.slug]);
+
   const slides=site.slides;
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true });
   const [activeSlide, setActiveSlide] = useState(0);
@@ -161,11 +175,22 @@ export function HomeLanding({site,
     };
   }, [emblaApi]);
 
-  const displayedServices = serviceTab === "combos"
-    ? services.filter((service) => service.category === "COMBO")
-    : serviceTab === "new"
-      ? services.slice(0, 4)
-      : services.filter((service) => service.category !== "COMBO").slice(0, 4);
+  const combos = services.filter((service) => service.category === "COMBO");
+  const individual = services.filter((service) => service.category !== "COMBO");
+  const tabs = [
+    { key: "popular", label: "Selección", items: individual.slice(0, 4) },
+    { key: "new", label: "Novedades", items: services.slice(0, 4) },
+    { key: "combos", label: "Combos", items: combos },
+  ] as const;
+  const availableTabs = tabs.filter(({ key, items }) => {
+    if (!items.length) return false;
+    if (key !== "new") return true;
+    return ![tabs[0], tabs[2]].some((tab) =>
+      tab.items.length === items.length && items.every((item, i) => item.id === tab.items[i].id)
+    );
+  });
+  const activeTab = availableTabs.find((tab) => tab.key === serviceTab) ?? availableTabs[0];
+  const displayedServices = activeTab?.items ?? [];
   const whatsappUrl = shop.whatsapp
     ? `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola, quisiera hacer una consulta a ${shop.name}.`)}`
     : null;
@@ -225,15 +250,13 @@ services:(!site.hidden.includes("services") && <>      <section data-block="serv
               action={<Link href={`/${shop.slug}/servicios`} className="public-text-link">Ver carta completa <ArrowUpRight size={16} /></Link>}
             />
           </Reveal>
-          <div className="mb-7 flex flex-wrap gap-2">
-            {[
-              ["popular", "Selección"],
-              ["new", "Novedades"],
-              ["combos", "Combos"],
-            ].map(([key, label]) => (
-              <button key={key} type="button" onClick={() => setServiceTab(key as typeof serviceTab)} className={`public-chip ${serviceTab === key ? "public-chip-active" : ""}`}>{label}</button>
-            ))}
-          </div>
+          {availableTabs.length > 1 && (
+            <div className="mb-7 flex flex-wrap gap-2">
+              {availableTabs.map(({ key, label }) => (
+                <button key={key} type="button" aria-pressed={activeTab.key === key} onClick={() => setServiceTab(key)} className={`public-chip ${activeTab.key === key ? "public-chip-active" : ""}`}>{label}</button>
+              ))}
+            </div>
+          )}
           {displayedServices.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {displayedServices.map((service, index) => (
@@ -319,7 +342,7 @@ team:(!site.hidden.includes("team") && <>      <section data-block="team" classN
           )}
         </div>
       </section></>),
-gallery:(!site.hidden.includes("gallery") && <><section data-block="gallery" id="galeria" className="public-container py-16 md:py-24">        <Reveal>
+gallery:(!site.hidden.includes("gallery") && <><section data-block="gallery" id="galeria" tabIndex={-1} className="public-container py-16 md:py-24">        <Reveal>
           <SectionHeading eyebrow="El detalle importa" title={site.work.title} copy={site.work.copy} />
         </Reveal>
 <div className={site.gallery.length>1?"grid gap-4 lg:grid-cols-[1.1fr_.9fr]":"grid"}>
@@ -340,7 +363,7 @@ gallery:(!site.hidden.includes("gallery") && <><section data-block="gallery" id=
             ))}
           </div>
         </div></section></>),
-compare:(!site.hidden.includes("compare") && <><section data-block="compare" id={site.hidden.includes("gallery")?"galeria":"comparador"} className="public-container py-8">        <div className="public-compare mt-4">
+compare:(!site.hidden.includes("compare") && <><section data-block="compare" id={site.hidden.includes("gallery")?"galeria":"comparador"} tabIndex={-1} className="public-container py-8">        <div className="public-compare mt-4">
 <PublicImage src={site.right.image} alt={site.right.title} className="absolute inset-0 size-full" />
           <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - compare}% 0 0)` }}>
 <PublicImage src={site.left.image} alt={site.left.title} className="absolute inset-0 size-full" />

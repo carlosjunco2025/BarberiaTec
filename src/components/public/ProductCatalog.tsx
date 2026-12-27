@@ -80,8 +80,10 @@ export function ProductCatalog({
   const persist = (nextCart: PublicCartItem[]) => {
     try {
       savePublicCart(slug, nextCart);
+      return true;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar el carrito.");
+      return false;
     }
   };
 
@@ -92,10 +94,9 @@ export function ProductCatalog({
     const next = existing
       ? cart.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
       : [...cart, { id: product.id, name: product.name, price: product.price, quantity: 1, imageUrl: product.imageUrl, stock: product.stock }];
-    persist(next);
+    if (!persist(next)) return;
     setQuickProduct(null);
     setCartOpen(true);
-    toast.success(`${product.name} añadido al carrito.`);
   };
 
   const setQuantity = (itemId: string, quantity: number) => {
