@@ -1,5 +1,5 @@
 import { context } from "../common";
-import { dayInLima } from "@/lib/walk";
+import { dayInLima, forecast } from "@/lib/walk";
 import { prisma } from "@/lib/prisma";
 import { Desk } from "@/components/Walk";
 export default async function Queue() {
@@ -21,10 +21,13 @@ export default async function Queue() {
         duration: true,
         number: true,
         state: true,
+        updatedAt: true,
       },
       orderBy: { number: "asc" },
     }),
   ]);
+  const chairs = shop.walkInDesk?.chairs ?? 1;
+  const { waits, next } = forecast(rows, chairs);
   const base = (
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.NEXTAUTH_URL ||
@@ -33,7 +36,16 @@ export default async function Queue() {
   return (
     <Desk
       owner={owner}
-      rows={rows}
+      rows={rows.map(({ id, number, service, duration, state }) => ({
+        id,
+        number,
+        service,
+        duration,
+        state,
+        eta: waits.get(id),
+      }))}
+      chairs={chairs}
+      next={next}
       services={shop._count.services}
       open={!!shop.walkInDesk?.open}
       link={

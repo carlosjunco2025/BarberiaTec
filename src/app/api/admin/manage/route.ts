@@ -1,3 +1,4 @@
+import { consume } from "@/server/consume";
 import { activePasses } from "@/server/passes";
 import { eligible } from "@/lib/memberships";
 import { demo } from "@/server/retention";
@@ -578,6 +579,13 @@ export async function POST(req: Request) {
           if (d.status === "COMPLETED") {
             if (!d.method || ap.status !== "CONFIRMED")
               throw new Conflict("Confirma la cita y elige el método de pago.");
+            await consume(
+              tx,
+              barbershopId,
+              ap.serviceId,
+              "Cita · " + ap.service.name,
+              auth.session.user!.id!,
+            );
             const card = await tx.loyaltyCard.findUnique({
               where: { customerId: ap.customerId },
             });

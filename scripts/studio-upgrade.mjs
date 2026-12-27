@@ -91,6 +91,11 @@ try {
     execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
     execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/memberships.sql"],{stdio:"inherit",windowsHide:true});
   }
+  const [ops]=await db.$queryRaw`SELECT to_regclass('"Supply"') IS NOT NULL AS ok`;
+  if(!ops.ok){
+    execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
+    execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/operations.sql"],{stdio:"inherit",windowsHide:true});
+  }
 } finally {
   await db.$disconnect();
 }

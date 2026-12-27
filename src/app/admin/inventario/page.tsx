@@ -48,8 +48,107 @@ function ProductForm({ p }: { p?: Product }) {
   );
 }
 
-export default async function Inventory() {
+import Link from "next/link";
+import { Supplies } from "./Supplies";
+import "./stock.css";
+export default async function Inventory({
+  searchParams,
+}: {
+  searchParams: Promise<{ tipo?: string }>;
+}) {
   const { barbershopId } = await context(true);
+  const internal = (await searchParams).tipo === "insumos";
+  const nav = (
+    <>
+      <h1>Inventario</h1>
+      <nav className="stockTabs">
+        <Link
+          aria-current={!internal ? "page" : undefined}
+          href="/admin/inventario"
+        >
+          Productos de venta
+        </Link>
+        <Link
+          aria-current={internal ? "page" : undefined}
+          href="/admin/inventario?tipo=insumos"
+        >
+          Insumos internos
+        </Link>
+      </nav>
+    </>
+  );
+  if (internal) {
+    const [items, services, moves] = await Promise.all([
+      prisma.supply.findMany({
+        where: { barbershopId },
+        include: {
+          doses: { include: { service: { select: { name: true } } } },
+        },
+        orderBy: { name: "asc" },
+      }),
+      prisma.service.findMany({
+        where: { barbershopId },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.supplyMove.findMany({
+        where: { supply: { barbershopId } },
+        include: { supply: { select: { name: true, unit: true } } },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      }),
+    ]);
+    return (
+      <>
+        {nav}
+        <Supplies
+          services={services}
+          items={items.map(
+            ({ id, name, stock, minimum, unit, doses, version }) => ({
+              id,
+              name,
+              stock,
+              minimum,
+              unit,
+              version,
+              doses: doses.map((d) => ({
+                id: d.serviceId,
+                name: d.service.name,
+                amount: d.amount,
+              })),
+            }),
+          )}
+        />
+        <h2>Últimos movimientos</h2>
+        {moves.map((m) => (
+          <div key={m.id} className="stockLog">
+            <div>
+              <strong>{m.supply.name}</strong>
+              <p>
+                {m.reason} ·{" "}
+                {m.createdAt.toLocaleString("es-PE", {
+                  timeZone: "America/Lima",
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
+              </p>
+              {m.missing > 0 && (
+                <b>
+                  Faltaron {m.missing} {m.supply.unit} en el registro. Revisa el
+                  conteo.
+                </b>
+              )}
+            </div>
+            <div>
+              {m.delta > 0 ? "+" : ""}
+              {m.delta} {m.supply.unit}
+              <p>Saldo {m.balance}</p>
+            </div>
+          </div>
+        ))}
+      </>
+    );
+  }
   const rows = await prisma.product.findMany({
     where: { barbershopId },
     orderBy: { name: "asc" },
@@ -57,7 +156,7 @@ export default async function Inventory() {
   const low = rows.filter((p) => p.stock <= p.lowStockAlert);
   return (
     <>
-      <h1>Inventario</h1>
+      {nav}
       <div className="stats">
         <Stat title="Productos" value={rows.length} />
         <Stat title="Unidades" value={rows.reduce((n, p) => n + p.stock, 0)} />

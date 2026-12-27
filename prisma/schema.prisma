@@ -65,6 +65,7 @@ model Barbershop {
   memberPlans MemberPlan[]
   automation ShopAutomation?
   recoveryJobs RecoveryJob[]
+  supplies Supply[]
   walkInDesk WalkInDesk?
   walkIns WalkIn[]
   activation Activation? @relation("Started")
@@ -147,6 +148,7 @@ model Barber {
 }
 
 model Service {
+  doses SupplyDose[]
   id           String          @id @default(cuid())
   barbershopId String
   barbershop   Barbershop      @relation(fields: [barbershopId], references: [id])
@@ -574,6 +576,7 @@ model Activation {
 }
 
 model WalkInDesk {
+ chairs Int @default(1)
  barbershopId String @id
  shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
  code String @unique @default(uuid())
@@ -581,6 +584,7 @@ model WalkInDesk {
 }
 
 model WalkIn {
+ serviceId String?
  id String @id @default(cuid())
  barbershopId String
  shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
@@ -727,4 +731,42 @@ model LeaveRequest {
  state String @default("pending")
  createdAt DateTime @default(now())
  @@index([barberId,state])
+}
+
+model Supply {
+ id String @id @default(cuid())
+ barbershopId String
+ shop Barbershop @relation(fields:[barbershopId],references:[id],onDelete:Cascade)
+ name String
+ unit String
+ stock Int
+ minimum Int
+ version Int @default(0)
+ updatedAt DateTime @updatedAt
+ doses SupplyDose[]
+ moves SupplyMove[]
+ @@unique([barbershopId,name])
+}
+
+model SupplyDose {
+ supplyId String
+ supply Supply @relation(fields:[supplyId], references:[id],onDelete:Cascade)
+ serviceId String
+ service Service @relation(fields:[serviceId],references:[id],onDelete:Cascade)
+ amount Int
+ @@id([supplyId,serviceId])
+ @@index([serviceId])
+}
+
+model SupplyMove {
+ id String @id @default(cuid())
+ supplyId String
+ supply Supply @relation(fields:[supplyId], references:[id],onDelete:Cascade)
+ delta Int
+ balance Int
+ missing Int @default(0)
+ reason String
+ actor String
+ createdAt DateTime @default(now())
+ @@index([supplyId,createdAt])
 }

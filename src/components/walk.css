@@ -93,3 +93,46 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.walkGuest article {
+  background:
+    radial-gradient(ellipse at 100% 0, #123e42, transparent 57%), #0d1926;
+  border-top: 2px solid #62e0c6;
+}
+.walkGuest .walkTicket {
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  font-size: 68px;
+}
+.walkGuest .eta {
+  display: flex;
+  flex-direction: column;
+  color: #b8cdde;
+  padding: 12px 16px;
+  border-left: 3px solid #65e3c6;
+  background: linear-gradient(90deg, #163337aa, transparent);
+  margin: 14px 0;
+}
+.walkGuest .eta b {
+  color: #84f3da;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+.walkGuest button {
+  width: 100%;
+  font-weight: 600;
+}
+.walkGuest button[aria-pressed] {
+  background: #77eed5;
+  color: #0d1a22;
+}
+.walkGuest button[aria-pressed="true"] {
+  background: #163f41;
+  color: #86f9e2;
+}
+.walkGuest {
+  margin: 0 auto;
+}
+.walkGuest h1 {
+  margin-bottom: 14px;
+}

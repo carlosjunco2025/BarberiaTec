@@ -116,8 +116,24 @@ async function feed(auth: Admin) {
     });
   }
   if (auth.role !== "RECEPTION") {
-    const leave=await prisma.leaveRequest.findMany({where:{barber:{barbershopId},state:"pending"},select:{id:true,createdAt:true,barber:{select:{displayName:true}}}})
-    for(const l of leave)entries.push({key:noticeKey("reminder",l.id,l.createdAt),kind:"reminder",title:"Solicitud de descanso",detail:l.barber.displayName,href:"/admin/membresias#equipo",time:l.createdAt.toISOString(),read:false})
+    const leave = await prisma.leaveRequest.findMany({
+      where: { barber: { barbershopId }, state: "pending" },
+      select: {
+        id: true,
+        createdAt: true,
+        barber: { select: { displayName: true } },
+      },
+    });
+    for (const l of leave)
+      entries.push({
+        key: noticeKey("reminder", l.id, l.createdAt),
+        kind: "reminder",
+        title: "Solicitud de descanso",
+        detail: l.barber.displayName,
+        href: "/admin/membresias#equipo",
+        time: l.createdAt.toISOString(),
+        read: false,
+      });
     const pending = await prisma.recoveryJob.findMany({
       where: {
         barbershopId,
@@ -135,6 +151,21 @@ async function feed(auth: Admin) {
         detail: pending.length + " contactos por revisar",
         time: pending[0].scheduledAt.toISOString(),
         href: "/admin/seguimiento#cola",
+        read: false,
+      });
+  }
+  if (auth.role !== "RECEPTION") {
+    const supplies = await prisma.supply.findMany({
+      where: { barbershopId, stock: { lte: prisma.supply.fields.minimum } },
+    });
+    for (const p of supplies)
+      entries.push({
+        key: noticeKey("stock", p.id, p.updatedAt),
+        kind: "stock",
+        title: (p.stock ? "Reponer insumo" : "Insumo agotado") + " · " + p.name,
+        detail: p.stock + " " + p.unit + " · Mínimo " + p.minimum,
+        href: "/admin/inventario?tipo=insumos#insumo-" + p.id,
+        time: p.updatedAt.toISOString(),
         read: false,
       });
   }

@@ -21,12 +21,16 @@ const message = (e: unknown) =>
 const number = (n: number) => "#" + String(n).padStart(2, "0");
 export function Desk({
   rows,
+  chairs,
+  next,
   owner,
   open,
   link,
   services,
 }: {
-  rows: Ticket[];
+  rows: (Ticket & { eta?: number })[];
+  chairs: number;
+  next: number;
   owner: boolean;
   open: boolean;
   link: string;
@@ -42,7 +46,7 @@ export function Desk({
     }, 15000);
     return () => clearInterval(timer);
   }, [router]);
-  async function act(action: string, id?: string) {
+  async function act(action: string, id?: string, chairs?: number) {
     if (busy) return;
     if (
       action === "rotate" &&
@@ -52,7 +56,7 @@ export function Desk({
     set(true);
     show("");
     try {
-      await post({ action, id });
+      await post({ action, id, chairs });
       router.refresh();
     } catch (e) {
       show(message(e));
@@ -85,15 +89,19 @@ export function Desk({
               </button>
             </div>
             <p>
-              {waiting.length} en espera · {called.length} llamados ·{" "}
+              {called.length} de {chairs} {chairs === 1 ? "silla" : "sillas"} en
+              uso · {waiting.length} en espera ·{" "}
               {rows.filter((t) => t.state === "done").length} atendidos
             </p>
             <button
               className="walkMain"
-              disabled={busy || !waiting.length}
+              disabled={busy || !waiting.length || called.length >= chairs}
               onClick={() => act("call", waiting[0].id)}
             >
-              Llamar siguiente {waiting[0] && number(waiting[0].number)}
+              {called.length >= chairs
+                ? "Sillas ocupadas"
+                : "Llamar siguiente " +
+                  (waiting[0] ? number(waiting[0].number) : "")}
             </button>
             <p role="status">{msg}</p>
             {[...called, ...waiting].map((t) => (
@@ -104,7 +112,11 @@ export function Desk({
                   </strong>
                   <p>
                     {t.duration} min ·{" "}
-                    {t.state === "called" ? "Llamado" : "En espera"}
+                    {t.state === "called"
+                      ? "En atención"
+                      : t.eta
+                        ? "Espera ≈ " + t.eta + " min"
+                        : "Listo para llamar"}
                   </p>
                 </div>
                 <div className="walkRow">
@@ -136,6 +148,24 @@ export function Desk({
           </p>
         </div>
         <article>
+          <small>ESPERA PARA UN NUEVO TURNO</small>
+          <h2>{next ? "≈ " + next + " min" : "Sin espera estimada"}</h2>
+          {owner && (
+            <label>
+              Sillas para turnos sin cita
+              <select
+                value={chairs}
+                disabled={busy}
+                onChange={(e) =>
+                  act("capacity", undefined, Number(e.target.value))
+                }
+              >
+                {Array.from({ length: 30 }, (_, i) => (
+                  <option key={i}>{i + 1}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <h2>QR de recepción</h2>
           {!services && <p>Publica un servicio para poder recibir clientes.</p>}
           {owner && (
@@ -188,6 +218,7 @@ type Snapshot = {
   open: boolean;
   ticket: Ticket | null;
   ahead: number;
+  eta: number;
 };
 export function Guest({
   slug,
@@ -243,16 +274,46 @@ export function Guest({
     };
     read();
     window.addEventListener("hashchange", read);
+    document.addEventListener("visibilitychange", read);
     const timer = setInterval(() => {
       if (!document.hidden) void refresh();
     }, 15000);
     return () => {
       clearInterval(timer);
       window.removeEventListener("hashchange", read);
+      document.removeEventListener("visibilitychange", read);
     };
   }, [refresh]);
   const t = info?.ticket,
     active = t && ["waiting", "called"].includes(t.state);
+  const [sound, enable] = useState(false);
+  const audio = useRef<AudioContext | null>(null);
+  const stage =
+    t?.state === "called"
+      ? "Pasa a recepción"
+      : t?.state === "waiting" && info && info.eta <= 5
+        ? "Prepárate para tu turno"
+        : "";
+  useEffect(
+    () => () => {
+      void audio.current?.close();
+    },
+    [],
+  );
+  useEffect(() => {
+    const ctx = audio.current;
+    if (!stage || !sound || !ctx) return;
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    gain.gain.value = 0.1;
+    osc.frequency.value = 660;
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.7);
+  }, [stage, sound, t?.id]);
   return (
     <section className="walk walkGuest">
       <small>{name}</small>
@@ -262,16 +323,47 @@ export function Guest({
         {t && (
           <>
             <strong className="walkTicket">{number(t.number)}</strong>
-            <h2>{ticketLabels[t.state]}</h2>
+            <h2>{stage || ticketLabels[t.state]}</h2>
             <p>
               {t.service} · {t.duration} min
             </p>
             {t.state === "waiting" && (
               <p>
+                <span className="eta">
+                  <b>{info.eta ? "≈ " + info.eta + " min" : "En breve"}</b>
+                  Espera estimada
+                </span>
                 {info.ahead
                   ? "Turnos antes del tuyo · " + info.ahead
                   : "Eres el siguiente. Espera el llamado."}
               </p>
+            )}
+            {active && (
+              <>
+                <button
+                  aria-pressed={sound}
+                  disabled={busy}
+                  onClick={async () => {
+                    if (sound) {
+                      enable(false);
+                      return;
+                    }
+                    try {
+                      const ctx = (audio.current ??= new AudioContext());
+                      await ctx.resume();
+                      enable(true);
+                    } catch {
+                      show("Sonido no disponible en este navegador.");
+                    }
+                  }}
+                >
+                  {sound ? "✓ Sonido activado" : "Activar aviso sonoro"}
+                </button>
+                <p>
+                  Deja esta pantalla abierta. Te avisaremos cuando falten unos 5
+                  minutos y al llamarte.
+                </p>
+              </>
             )}
             {active && (
               <button
@@ -305,6 +397,10 @@ export function Guest({
               }}
             >
               <label>
+                <span className="eta">
+                  <b>{info.eta ? "≈ " + info.eta + " min" : "Sin espera"}</b>
+                  Espera estimada
+                </span>
                 Elige tu servicio
                 <select name="service" required>
                   {services.map((s) => (

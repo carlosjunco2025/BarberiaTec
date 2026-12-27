@@ -1,3 +1,4 @@
+import { consume } from "@/server/consume";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -5,11 +6,17 @@ import { requireAdmin } from "@/lib/admin";
 import { version } from "@/server/access";
 import { quota } from "@/server/guard";
 import { accessible, Rule, lockShop } from "@/server/saas";
-import { dayInLima, transition } from "@/lib/walk";
+import { dayInLima, transition, forecast } from "@/lib/walk";
 
 const id = z.string().min(1).max(80);
 const publicFields = { slug: id, token: z.string().uuid() };
 const schema = z.union([
+  z
+    .object({
+      action: z.literal("capacity"),
+      chairs: z.number().int().min(1).max(30),
+    })
+    .strict(),
   z
     .object({
       ...publicFields,
@@ -61,7 +68,10 @@ export async function POST(req: Request) {
     if (d.action === "status") {
       const shop = await prisma.barbershop.findUniqueOrThrow({
         where: { id: barbershopId },
-        select: { walkInDesk: { select: { open: true } }, subscription: true },
+        select: {
+          walkInDesk: { select: { open: true, chairs: true } },
+          subscription: true,
+        },
       });
       if (!accessible(shop.subscription))
         return fail("Local no disponible.", 403);
@@ -70,18 +80,30 @@ export async function POST(req: Request) {
         select: fields,
         orderBy: { number: "desc" },
       });
+      const rows = await prisma.walkIn.findMany({
+        where: { ...scope, state: { in: ["waiting", "called"] } },
+        select: {
+          id: true,
+          state: true,
+          number: true,
+          duration: true,
+          updatedAt: true,
+        },
+      });
+      const { waits, next } = forecast(rows, shop.walkInDesk?.chairs ?? 1);
       const ahead =
         ticket?.state === "waiting"
-          ? await prisma.walkIn.count({
-              where: {
-                ...scope,
-                state: "waiting",
-                number: { lt: ticket.number },
-              },
-            })
+          ? rows.filter(
+              (r) => r.state === "waiting" && r.number < ticket.number,
+            ).length
           : 0;
       return Response.json(
-        { ticket, ahead, open: !!shop.walkInDesk?.open },
+        {
+          ticket,
+          ahead,
+          eta: ticket?.state === "waiting" ? waits.get(ticket.id) : next,
+          open: !!shop.walkInDesk?.open,
+        },
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }
@@ -93,6 +115,23 @@ export async function POST(req: Request) {
       const sub = await tx.subscription.findUnique({ where });
       if (!accessible(sub)) throw new Rule("Local no disponible.");
       const desk = await tx.walkInDesk.findUnique({ where });
+      if (d.action === "capacity") {
+        if (!account || account.role !== "OWNER")
+          throw new Rule("Solo el propietario puede ajustar las sillas.");
+        if (
+          (await tx.walkIn.count({ where: { ...scope, state: "called" } })) >
+          d.chairs
+        )
+          throw new Rule(
+            "Termina los turnos activos antes de reducir las sillas.",
+          );
+        await tx.walkInDesk.upsert({
+          where,
+          create: { barbershopId, chairs: d.chairs },
+          update: { chairs: d.chairs },
+        });
+        return null;
+      }
       if (d.action === "join") {
         if (!desk?.open || desk.code !== d.code)
           throw new Rule(
@@ -128,6 +167,7 @@ export async function POST(req: Request) {
             number: (last._max.number ?? 0) + 1,
             token: token!,
             service: service.name,
+            serviceId: service.id,
             duration: service.durationMin,
           },
           select: fields,
@@ -146,6 +186,20 @@ export async function POST(req: Request) {
           }))
         )
           throw new Rule("Llama primero al siguiente turno.");
+        if (
+          d.action === "call" &&
+          (await tx.walkIn.count({ where: { ...scope, state: "called" } })) >=
+            (desk?.chairs ?? 1)
+        )
+          throw new Rule("Todas las sillas están ocupadas.");
+        if (d.action === "finish" && row.serviceId)
+          await consume(
+            tx,
+            barbershopId,
+            row.serviceId,
+            "Turno #" + row.number,
+            account!.session.user!.id!,
+          );
         return tx.walkIn.update({
           where: { id: row.id },
           data: { state },
