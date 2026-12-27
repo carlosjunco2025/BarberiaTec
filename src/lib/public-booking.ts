@@ -12,6 +12,11 @@ export const normalizeSearch = (v: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+// En Lima el día comercial empieza a las 05:00 UTC. El límite final es exclusivo.
+export function limaBounds(day: string) {
+  const gte = new Date(day + "T00:00:00-05:00");
+  return { gte, lt: new Date(gte.getTime() + 86400000) };
+}
 export function buildDates(base = Date.now()) {
   return Array.from({ length: 14 }, (_, i) => {
     const d = new Date(base + i * 86400000);

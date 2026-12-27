@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 import { getAvailableSlots } from "@/server/availability";
-import { format } from "date-fns";
+import { formatTime } from "@/lib/public-booking";
 
 describe("getAvailableSlots", () => {
   beforeEach(() => {
@@ -30,7 +30,7 @@ describe("getAvailableSlots", () => {
       serviceDurationMin: 30,
     });
     // 09:00-09:30 ok, 09:30-10:00 ok, 10:00 would overlap break => skipped, 10:30-11:00 ok etc.
-    const starts = slots.map((s) => format(new Date(s.start), "HH:mm"));
+    const starts = slots.map((s) => formatTime(s.start));
     expect(starts).toContain("10:30");
     expect(starts).not.toContain("10:00");
   });
@@ -40,7 +40,7 @@ describe("getAvailableSlots", () => {
       { startTime: "09:00", endTime: "11:00", breakStart: null, breakEnd: null, dayOfWeek: 1 },
     ]);
     db.timeBlock.findMany.mockResolvedValue([
-      { startAt: new Date("2099-01-06T09:30:00"), endAt: new Date("2099-01-06T10:00:00") },
+      { startAt: new Date("2099-01-06T09:30:00-05:00"), endAt: new Date("2099-01-06T10:00:00-05:00") },
     ]);
     db.appointment.findMany.mockResolvedValue([]);
 
@@ -50,7 +50,7 @@ describe("getAvailableSlots", () => {
       dateStr: "2099-01-06",
       serviceDurationMin: 30,
     });
-    const starts = slots.map((s) => format(new Date(s.start), "HH:mm"));
+    const starts = slots.map((s) => formatTime(s.start));
     expect(starts).toContain("10:30");
     expect(starts).not.toContain("09:30");
   });
@@ -69,7 +69,7 @@ describe("getAvailableSlots", () => {
       dateStr: "2099-01-06",
       serviceDurationMin: 60,
     });
-    const starts = slots.map((s) => format(new Date(s.start), "HH:mm"));
+    const starts = slots.map((s) => formatTime(s.start));
     expect(starts).toContain("10:30");
     expect(starts).not.toContain("09:30"); // 09:30-10:30 overlaps break
   });
@@ -80,7 +80,7 @@ describe("getAvailableSlots", () => {
     ]);
     db.timeBlock.findMany.mockResolvedValue([]);
     db.appointment.findMany.mockResolvedValue([
-      { startAt: new Date("2099-01-06T09:00:00"), endAt: new Date("2099-01-06T09:30:00") },
+      { startAt: new Date("2099-01-06T09:00:00-05:00"), endAt: new Date("2099-01-06T09:30:00-05:00") },
     ]);
 
     const slots = await getAvailableSlots({
@@ -89,7 +89,7 @@ describe("getAvailableSlots", () => {
       dateStr: "2099-01-06",
       serviceDurationMin: 30,
     });
-    const starts = slots.map((s) => format(new Date(s.start), "HH:mm"));
+    const starts = slots.map((s) => formatTime(s.start));
     expect(starts).toContain("10:30");
     expect(starts).not.toContain("09:00");
   });
@@ -101,7 +101,8 @@ describe("getAvailableSlots", () => {
     db.appointment.findMany.mockResolvedValue([]);
     const args = { barbershopId: "b1", barberId: "bar1", dateStr: "2099-01-06", serviceDurationMin: 45 };
     const slots = await getAvailableSlots(args);
-    expect(slots.map(s => format(new Date(s.start), "HH:mm"))).toEqual(["09:00"]);
+    expect(slots[0].start).toBe("2099-01-06T14:00:00.000Z");
+    expect(slots.map(s => formatTime(s.start))).toEqual(["09:00"]);
     expect(await getAvailableSlots({ ...args, dateStr: "2000-01-01" })).toEqual([]);
     db.workSchedule.findMany.mockResolvedValue([]);
     expect(await getAvailableSlots(args)).toEqual([]);

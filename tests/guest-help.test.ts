@@ -8,7 +8,9 @@ const shop = {
   todayHours: "",
   weeklyHours: [],
 };
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 it("interpreta días y fechas en hora de Lima", () => {
   const now = new Date("2027-01-01T04:10:00Z");
   expect(guestDay("hoy", now)).toBe("2026-12-31");
@@ -59,4 +61,14 @@ it("conserva fecha y profesional al elegir entre dos servicios", async () => {
     ),
   ).toBe(true);
   expect(requests.filter((u) => u.includes("availability"))).toHaveLength(1);
+});
+
+it("no ofrece citas que el calendario no pueda seleccionar", async () => {
+  const read = vi.fn(async () =>
+    Response.json([{ id: "c", name: "Corte", price: 10, durationMin: 30 }]),
+  );
+  vi.stubGlobal("fetch", read);
+  const result = await publicReply(shop, "Cupos el 10/10/2099");
+  expect(result.body).toContain("14 días");
+  expect(read).toHaveBeenCalledTimes(1);
 });

@@ -1,3 +1,4 @@
+import { limaBounds } from "@/lib/public-booking";
 import { activePasses } from "@/server/passes";
 import { eligible } from "@/lib/memberships";
 import { expire } from "@/server/retention";
@@ -26,9 +27,7 @@ export async function GET(req: Request) {
   if (date) {
     if (!z.iso.date().safeParse(date).success)
       return NextResponse.json({ error: "Fecha inválida" }, { status: 400 });
-    const dayStart = new Date(date + "T00:00:00");
-    const dayEnd = new Date(date + "T23:59:59.999");
-    where.startAt = { gte: dayStart, lte: dayEnd };
+    where.startAt = limaBounds(date);
   }
   await expire(authz.barbershopId);
   const appts = await prisma.appointment.findMany({

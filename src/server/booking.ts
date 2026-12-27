@@ -1,6 +1,6 @@
 import { enabled } from "./saas";
 import type { Prisma } from "@prisma/client";
-import { format } from "date-fns";
+import { dayInLima } from "@/lib/walk";
 import { getAvailableSlots } from "./availability";
 
 // Both booking channels lock the same barber before reading the day's appointments.
@@ -22,7 +22,7 @@ export async function assertBookable(
     {
       barbershopId,
       barberId,
-      dateStr: format(start, "yyyy-MM-dd"),
+      dateStr: dayInLima(start),
       serviceDurationMin,
     },
     tx,

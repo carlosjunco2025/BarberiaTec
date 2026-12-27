@@ -1,3 +1,4 @@
+import { buildDates } from "./public-booking";
 import { fold } from "./assistant";
 import { dayInLima } from "./walk";
 export type Info = {
@@ -182,9 +183,12 @@ export async function publicReply(
     const day = date && shop.weeklyHours[new Date(date).getUTCDay()];
     const all = shop.weeklyHours.map((d) => d.day + " · " + d.hours).join("\n");
     return say(
-      (day && !q.includes("horarios")
-        ? day.day + " · " + day.hours + "\n"
+      (q.includes("hoy") && !q.includes("manana")
+        ? shop.todayHours + "\n"
         : "") +
+        (day && !q.includes("horario")
+          ? day.day + " · " + day.hours + "\n"
+          : "") +
         (!day || q.includes("horario") ? all + "\n" : "") +
         "Horario habitual de Lima. Verifica los cupos al reservar.",
       book,
@@ -259,9 +263,9 @@ export async function publicReply(
   if (!services.length)
     return say("No hay servicios publicados en este momento.", contact);
   const day = pick?.day ?? (pick ? dayInLima() : guestDay(q));
-  if (slots && (!day || day < dayInLima()))
+  if (slots && (!day || !buildDates().some((option) => option.value === day)))
     return say(
-      "Indica hoy, mañana o una fecha futura en formato día/mes/año.",
+      "El calendario permite reservar durante 14 días contando hoy. Indica una fecha de ese periodo en formato día/mes/año.",
       book,
     );
   const options = matches.length ? matches : services;
@@ -270,14 +274,12 @@ export async function publicReply(
       slots
         ? "¿Para qué servicio quieres consultar cupos?"
         : "Precios y duración. Elige un servicio para ver los horarios de hoy.",
-      ...options
-        .slice(0, 6)
-        .map((service) => ({
-          label: cost(service),
-          service,
-          request: slots ? q : undefined,
-          day: day ?? undefined,
-        })),
+      ...options.slice(0, 6).map((service) => ({
+        label: cost(service),
+        service,
+        request: slots ? q : undefined,
+        day: day ?? undefined,
+      })),
       link("Todos los servicios", "servicios"),
     );
   }

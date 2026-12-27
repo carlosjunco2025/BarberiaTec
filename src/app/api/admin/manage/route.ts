@@ -4,6 +4,7 @@ import { eligible } from "@/lib/memberships";
 import { demo } from "@/server/retention";
 import { cancellationState } from "@/lib/retention";
 import { buildTicket, TicketError, type Line } from "@/lib/ticket";
+import { limaBounds } from "@/lib/public-booking";
 import { limaDay } from "@/lib/notices";
 import { catalog, choices } from "@/server/loyalty";
 import { quote, rank } from "@/lib/loyalty";
@@ -11,7 +12,7 @@ import { enabled, ready } from "@/server/saas";
 import { z } from "zod";
 import { Prisma, ServiceCategory, PaymentMethod } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { startOfDay, addDays, format } from "date-fns";
+
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { totals } from "@/server/till";
@@ -248,7 +249,7 @@ export async function POST(req: Request) {
       if (!(await enabled(barbershopId, tx)))
         throw new Conflict("Suscripción inactiva");
       const now = new Date();
-      const date = new Date(format(now, "yyyy-MM-dd") + "T00:00:00Z");
+      const date = new Date(limaDay(now) + "T00:00:00Z");
       if (
         d.action === "cash" ||
         d.action === "sale" ||
@@ -795,7 +796,7 @@ export async function POST(req: Request) {
           const entries = await tx.cashEntry.findMany({
             where: {
               ...scope,
-              date: { gte: startOfDay(now), lt: addDays(startOfDay(now), 1) },
+              date: limaBounds(limaDay(now)),
             },
           });
           const { income, expenses, methods } = totals(entries);

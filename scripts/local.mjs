@@ -107,6 +107,7 @@ async function main() {
     return;
   }
   Object.assign(env, {
+    TZ: "America/Lima",
     DATABASE_URL:
       "postgresql://btlocal:" +
       keys.db +
@@ -179,7 +180,8 @@ async function main() {
       writeFileSync(marker, "1", { flag: "wx" });
     }
     // Las instalaciones previas aún no tienen las tablas de diseño y lecturas.
-    if (!readFileSync("node_modules/.prisma/client/schema.prisma","utf8").includes("model SupplyMove ")) {
+    const generated = "node_modules/.prisma/client/schema.prisma";
+    if (!existsSync(generated) || !readFileSync(generated,"utf8").includes("model SupplyMove ")) {
       run(node, ["node_modules/prisma/build/index.js","generate"]);
     }
     run(node, ["scripts/studio-upgrade.mjs"]);

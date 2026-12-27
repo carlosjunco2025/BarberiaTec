@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { requireAdmin } from "@/lib/admin";
 import { redirect } from "next/navigation";
-import { format, isMatch } from "date-fns";
+import { localDateKey } from "@/lib/public-booking";
+import { isMatch } from "date-fns";
 
 export async function context(owner = false) {
   const auth = await requireAdmin();
@@ -23,12 +24,12 @@ export async function context(owner = false) {
   return { barbershopId: auth.barbershopId, owner: auth.role !== "RECEPTION" };
 }
 export const money = (n: unknown) => "S/ " + Number(n).toFixed(2);
-export const day = (date = new Date()) => format(date, "yyyy-MM-dd");
+export const day = (date = new Date()) => localDateKey(date);
 export type Query = {
   searchParams: Promise<{ date?: string; q?: string; month?: string }>;
 };
 export function selected(value?: string) {
-  return value && isMatch(value, "yyyy-MM-dd") ? value : day();
+  return value && /^\d{4}-\d\d-\d\d$/.test(value) && isMatch(value, "yyyy-MM-dd") ? value : day();
 }
 const icons: Record<string, typeof Wallet> = {
   Ingresos: ArrowDownLeft,

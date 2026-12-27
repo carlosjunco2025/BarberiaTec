@@ -13,14 +13,13 @@ import {
 } from "../common";
 import { Edit, Method } from "../controls";
 import { totals } from "@/server/till";
-import { addDays, format } from "date-fns";
+import { formatTime, limaBounds } from "@/lib/public-booking";
 
 export default async function Cash({ searchParams }: Query) {
   const { barbershopId, owner } = await context();
-  const date = selected((await searchParams).date),
-    start = new Date(date + "T00:00:00");
+  const date = selected((await searchParams).date);
   const entries = await prisma.cashEntry.findMany({
-    where: { barbershopId, date: { gte: start, lt: addDays(start, 1) } },
+    where: { barbershopId, date: limaBounds(date) },
     orderBy: { date: "desc" },
   });
   const closed = await prisma.cashClosing.findFirst({
@@ -139,7 +138,7 @@ export default async function Cash({ searchParams }: Query) {
               {cashLabel(e.concept)}
             </span>
             <small>
-              {format(e.date, "HH:mm")} · {e.method}
+              {formatTime(e.date.toISOString())} · {e.method}
             </small>
             <b className={e.type === "INGRESO" ? "income" : "expense"}>
               {e.type === "INGRESO" ? "+" : "−"} {money(e.amount)}

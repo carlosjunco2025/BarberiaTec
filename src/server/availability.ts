@@ -1,3 +1,4 @@
+import { limaBounds } from "@/lib/public-booking";
 import { prisma } from "@/lib/prisma";
 import { isBefore } from "date-fns";
 
@@ -28,29 +29,31 @@ export async function getAvailableSlots(
   > = prisma,
 ) {
   const { barbershopId, barberId, dateStr, serviceDurationMin } = params;
-  const date = new Date(dateStr + "T00:00:00");
-  const dayOfWeek = date.getDay(); // 0 Sun
+  const date = new Date(dateStr + "T00:00:00Z");
+  const dayOfWeek = date.getUTCDay(); // 0 Sun
   const now = new Date();
 
   const schedules = await db.workSchedule.findMany({
-    where: { barberId, dayOfWeek },
+    where: { barberId, dayOfWeek, barber: { barbershopId, active: true } },
+    orderBy: { startTime: "asc" },
   });
   if (schedules.length === 0) return [];
 
   // fetch blocks and appointments for the day
-  const dayStart = new Date(dateStr + "T00:00:00");
-  const dayEnd = new Date(dateStr + "T23:59:59.999");
+  const { gte: dayStart, lt: dayEnd } = limaBounds(dateStr);
   const blocks = await db.timeBlock.findMany({
-    where: { barberId, startAt: { lte: dayEnd }, endAt: { gte: dayStart } },
+    select: { startAt: true, endAt: true },
+    where: { barberId, startAt: { lt: dayEnd }, endAt: { gt: dayStart } },
   });
   const appts = await db.appointment.findMany({
+    select: { startAt: true, endAt: true },
     where: {
       barberId,
       barbershopId,
       status: { notIn: ["CANCELLED"] },
       NOT: { deposit: { is: { state: "waiting", expiresAt: { lte: now } } } },
-      startAt: { lte: dayEnd },
-      endAt: { gte: dayStart },
+      startAt: { lt: dayEnd },
+      endAt: { gt: dayStart },
     },
   });
 
@@ -74,10 +77,10 @@ export async function getAvailableSlots(
       }
 
       const slotStart = new Date(
-        dateStr + "T" + minutesToTime(slotStartMin) + ":00",
+        dateStr + "T" + minutesToTime(slotStartMin) + ":00-05:00",
       );
       const slotEnd = new Date(
-        dateStr + "T" + minutesToTime(slotEndMin) + ":00",
+        dateStr + "T" + minutesToTime(slotEndMin) + ":00-05:00",
       );
 
       // no past slots today
