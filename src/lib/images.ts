@@ -28,7 +28,6 @@ export const publicImages = {
     unsplash("photo-1519085360753-af0119f7cbe7", 900),
   ],
   products: [
-    unsplash("photo-1597854710119-c5a5a6e9990c", 900),
     unsplash("photo-1608571423902-eed4a5ad8108", 900),
     unsplash("photo-1621607512214-68297480165e", 900),
   ],
