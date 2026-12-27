@@ -35,8 +35,9 @@ export function ProductDetail({
 }) {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
-  const [activeImage, setActiveImage] = useState(product.imageUrl ?? publicImages.products[0]);
-  const gallery = [product.imageUrl ?? publicImages.products[0], ...publicImages.products.filter((image) => image !== product.imageUrl).slice(0, 2)];
+  const firstImage = product.imageUrl || publicImages.products[0];
+  const [activeImage, setActiveImage] = useState(firstImage);
+  const gallery = [...new Set([firstImage, ...publicImages.products])].slice(0, 3);
   const stockLabel = product.stock < 1 ? "Agotado" : product.stock <= product.lowStockAlert ? `Quedan ${product.stock} unidades` : "Disponible en tienda";
   const whatsappNumber = shopWhatsapp?.replace(/\D/g, "");
 
@@ -56,7 +57,7 @@ export function ProductDetail({
       <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
         <div>
           <div className="overflow-hidden rounded-2xl border border-[var(--public-border)]"><PublicImage src={activeImage} alt={product.name} className="aspect-square w-full" /></div>
-          <div className="mt-3 grid grid-cols-3 gap-3">{gallery.map((image, index) => <button type="button" key={`${image}-${index}`} onClick={() => setActiveImage(image)} className={`overflow-hidden rounded-xl border ${activeImage === image ? "border-[var(--public-accent)]" : "border-[var(--public-border)]"}`} aria-label={`Ver imagen ${index + 1}`}><PublicImage src={image} alt="" className="aspect-square w-full" sizes="150px" /></button>)}</div>
+          <div className="mt-3 grid grid-cols-3 gap-3">{gallery.map((image, index) => <button type="button" key={image} aria-pressed={activeImage === image} onClick={() => setActiveImage(image)} className={`overflow-hidden rounded-xl border ${activeImage === image ? "border-[var(--public-accent)]" : "border-[var(--public-border)]"}`} aria-label={`Ver imagen ${index + 1}`}><PublicImage src={image} alt="" className="aspect-square w-full" sizes="150px" /></button>)}</div>
         </div>
         <div className="lg:py-8">
           <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[var(--public-accent)]">Selección de {shopName}</p>
