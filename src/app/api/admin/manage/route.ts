@@ -26,7 +26,7 @@ const amount = z
   .transform((v) => new Prisma.Decimal(v));
 const method = z.enum(PaymentMethod);
 const picture = z
-  .union([z.literal(""), z.url({ protocol: /^https$/ }).max(600)])
+  .union([z.literal(""), z.url({ protocol: /^https$/ }).max(2048)])
   .optional();
 const units = z.coerce.number().int().min(0).max(1000000);
 const percent = z.coerce

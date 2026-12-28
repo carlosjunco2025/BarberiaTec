@@ -54,7 +54,7 @@ export function ServiceCatalog({
     <div className="public-container min-h-[65vh] py-8 pb-16">
       <Link href={`/${slug}`} className="public-text-link text-sm"><ArrowLeft size={15} /> Inicio</Link>
       <section className="public-page-banner public-service-banner mt-5">
-        <PublicImage src={publicImages.hero[1]} alt="" className="absolute inset-0 size-full" />
+        <PublicImage slot={"banner-services"} src={publicImages.hero[1]} alt="" className="absolute inset-0 size-full" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0c0c0e]/95 via-[#0c0c0e]/75 to-transparent" />
         <div className="relative max-w-2xl">
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[var(--public-accent)]">Carta de servicios</p>
@@ -84,7 +84,7 @@ export function ServiceCatalog({
           {shownServices.map((service, index) => (
             <article key={service.id} className="public-service-card group">
               <div className="relative">
-                <PublicImage src={service.imageUrl ?? publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="h-56 w-full transition-transform duration-500 group-hover:scale-105" />
+                <PublicImage slot={"service-"+service.id} src={service.imageUrl ?? publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="cutFrame w-full" />
                 <span className="absolute left-3 top-3 rounded-full border border-white/10 bg-black/55 px-3 py-1 text-[10px] uppercase tracking-wider text-[var(--public-accent)]">{categoryLabels[service.category] ?? service.category}</span>
                 <button type="button" className="public-quick-view" onClick={() => setQuickService(service)}>Vista rápida</button>
               </div>
@@ -105,7 +105,7 @@ export function ServiceCatalog({
           <motion.div className="public-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setQuickService(null)}>
             <motion.div className="public-modal" role="dialog" aria-modal="true" aria-labelledby="service-dialog-title" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} onClick={(event) => event.stopPropagation()}>
               <button type="button" className="public-icon-link absolute right-3 top-3 z-10 bg-black/50" onClick={() => setQuickService(null)} aria-label="Cerrar"><X size={18} /></button>
-              <PublicImage src={quickService.imageUrl ?? publicImages.services[0]} alt="" className="h-56 w-full" />
+              <PublicImage slot={"service-"+quickService.id} src={quickService.imageUrl ?? publicImages.services[0]} alt="" className="cutFrame cutPreview w-full" />
               <div className="p-6"><p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">{categoryLabels[quickService.category] ?? quickService.category}</p><div className="mt-2 flex justify-between gap-3"><h2 id="service-dialog-title" className="font-display text-3xl">{quickService.name}</h2><span className="font-semibold text-[var(--public-accent)]">S/ {quickService.price.toFixed(2)}</span></div><p className="mt-4 text-sm leading-6 text-[var(--public-muted)]">{quickService.description || "Un servicio a tu medida, realizado por profesionales que cuidan cada detalle."}</p><p className="mt-4 flex items-center gap-2 text-xs text-[var(--public-muted)]"><Clock3 size={14} />{quickService.durationMin} minutos</p><Link className="public-button mt-6 w-full py-3" href={`/${slug}/reservar?serviceId=${quickService.id}`} onClick={() => setQuickService(null)}>Reservar este servicio <ArrowUpRight size={16} /></Link></div>
             </motion.div>
           </motion.div>

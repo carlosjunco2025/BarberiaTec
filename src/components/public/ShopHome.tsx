@@ -49,7 +49,7 @@ export async function homeData({
   });
 
   return {
-    site,
+    site: {...site, library: []},
     shop: {
       slug: shop.slug,
       name: shop.name,

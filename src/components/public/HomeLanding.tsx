@@ -27,6 +27,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { publicImages } from "@/lib/images";
 import { PublicImage } from "@/components/public/PublicImage";
+import { Reviews } from "./Reviews";
 import { MapEmbed } from "@/components/public/MapEmbed";
 
 type Service = {
@@ -158,7 +159,7 @@ export function HomeLanding({site,
   const [quickService, setQuickService] = useState<Service | null>(null);
   const [galleryImage, setGalleryImage] = useState<string | null>(null);
   const [compare, setCompare] = useState(50);
-  const [reviewIndex, setReviewIndex] = useState(0);
+
 
   const [paused, setPaused] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -194,8 +195,7 @@ export function HomeLanding({site,
   const whatsappUrl = shop.whatsapp
     ? `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`Hola, quisiera hacer una consulta a ${shop.name}.`)}`
     : null;
-  const visibleReviews = reviews.slice(0, 4);
-  const currentReview = visibleReviews[reviewIndex % Math.max(visibleReviews.length, 1)];
+
 
   const blocks={benefits:(!site.hidden.includes("benefits") && <>      <section data-block="benefits" id="beneficios" className="border-b border-[var(--public-border)] bg-[#121214]">
         <div className="public-container grid grid-cols-2 divide-x divide-y divide-[var(--public-border)] sm:grid-cols-4 sm:divide-y-0">
@@ -216,19 +216,18 @@ styles:(!site.hidden.includes("styles") && <>      <section data-block="styles" 
         <Reveal>
           <SectionHeading
             eyebrow="Encuentra tu look"
-            title={site.services.title}
-            copy={site.services.copy}
+            title="Explora por categoría"
             action={<Link href={`/${shop.slug}/servicios`} className="public-text-link">Explorar servicios <ArrowUpRight size={16} /></Link>}
           />
         </Reveal>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-          {categories.filter(c=>services.some(s=>s.category===c.code)).map((category, index) => (
+          {categories.filter(c=>services.some(s=>s.category===c.code)).map((category) => (
             <Reveal key={category.id}>
               <Link
                 href={`/${shop.slug}/servicios?category=${category.code}`}
-                className={`public-category-card group ${index === 0 ? "row-span-2 min-h-[340px] sm:min-h-[450px]" : "min-h-[164px] sm:min-h-[215px]"}`}
+                className="public-category-card group"
               >
-                <PublicImage src={category.image} alt="" className="absolute inset-0 size-full transition-transform duration-700 group-hover:scale-105" />
+                <PublicImage slot={"category-"+category.code} src={category.image} alt="" className="absolute inset-0 size-full" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/5" />
                 <span className="absolute bottom-4 left-4 right-3 sm:bottom-6 sm:left-6">
                   <span className="block font-display text-xl sm:text-3xl">{category.title}</span>
@@ -245,8 +244,8 @@ services:(!site.hidden.includes("services") && <>      <section data-block="serv
           <Reveal>
             <SectionHeading
               eyebrow="La selección del barbero"
-              title="Servicios y precios"
-              copy="Técnica actual, buen trato y resultados que se sienten tuyos."
+              title={site.services.title}
+              copy={site.services.copy}
               action={<Link href={`/${shop.slug}/servicios`} className="public-text-link">Ver carta completa <ArrowUpRight size={16} /></Link>}
             />
           </Reveal>
@@ -263,7 +262,7 @@ services:(!site.hidden.includes("services") && <>      <section data-block="serv
                 <Reveal key={service.id}>
                   <article className="public-service-card group">
                     <div className="relative">
-                      <PublicImage src={service.imageUrl||publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="h-52 w-full transition-transform duration-700 group-hover:scale-105" />
+                      <PublicImage slot={"service-"+service.id} src={service.imageUrl||publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="cutFrame w-full" />
                       <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-[10px] uppercase tracking-wider text-[var(--public-accent)] backdrop-blur">{service.category.toLowerCase()}</span>
                       <button type="button" onClick={() => setQuickService(service)} className="public-quick-view">Vista rápida</button>
                     </div>
@@ -323,7 +322,7 @@ team:(!site.hidden.includes("team") && <>      <section data-block="team" classN
                 <Reveal key={barber.id}>
                   <article className="public-barber-card group">
                     <div className="relative">
-                      <PublicImage src={barber.photoUrl} initials={barber.displayName} alt={`Retrato de ${barber.displayName}`} className="h-72 w-full grayscale transition duration-500 group-hover:grayscale-0 sm:h-80" />
+                      <PublicImage slot={"barber-"+barber.id} src={barber.photoUrl} initials={barber.displayName} alt={`Retrato de ${barber.displayName}`} className="h-72 w-full grayscale transition duration-500 group-hover:grayscale-0 sm:h-80" />
                       <span className="absolute inset-0 bg-gradient-to-t from-[#121214] via-transparent to-transparent" />
                       <div className="absolute bottom-4 left-4">
                         <p className="font-display text-2xl">{barber.displayName}</p>
@@ -345,28 +344,20 @@ team:(!site.hidden.includes("team") && <>      <section data-block="team" classN
 gallery:(!site.hidden.includes("gallery") && <><section data-block="gallery" id="galeria" tabIndex={-1} className="public-container py-16 md:py-24">        <Reveal>
           <SectionHeading eyebrow="El detalle importa" title={site.work.title} copy={site.work.copy} />
         </Reveal>
-<div className={site.gallery.length>1?"grid gap-4 lg:grid-cols-[1.1fr_.9fr]":"grid"}>
-          <div className="relative min-h-[320px] overflow-hidden rounded-2xl border border-[var(--public-border)] sm:min-h-[450px]">
-<PublicImage src={site.gallery[0].image} alt={site.gallery[0].title} className="absolute inset-0 size-full" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
-            <span className="absolute bottom-5 left-5 text-xs uppercase tracking-[.2em] text-white/75">{site.gallery[0].title}</span>
-            <button type="button" className="absolute inset-0 cursor-zoom-in" aria-label={"Ampliar "+site.gallery[0].title} onClick={()=>setGalleryImage(site.gallery[0].image)} />
-
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-{site.gallery.slice(1).map(({image,title}, index) => (
-              <button key={index} type="button" className="group relative min-h-[150px] overflow-hidden rounded-xl border border-[var(--public-border)] sm:min-h-[218px]" onClick={() => setGalleryImage(image)} aria-label={`Ampliar ${title}`}>
-                <PublicImage src={image} alt={title} className="absolute inset-0 size-full transition-transform duration-500 group-hover:scale-105" />
-                <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/20" />
-                <span className="absolute bottom-3 right-3 grid size-8 place-items-center rounded-full bg-black/40 text-white"><Plus size={16} /></span>
-              </button>
-            ))}
-          </div>
+        <div className="workGallery" data-count={site.gallery.length}>
+          {site.gallery.map((photo,index)=>(
+            <button type="button" key={index} className="workPrint" onClick={()=>setGalleryImage(photo.image)} aria-label={"Ampliar "+photo.title}>
+              <PublicImage slot={"gallery-"+index} framing={photo.framing} src={photo.image} alt={photo.title}
+                sizes={site.gallery.length===1?"100vw":"(max-width: 639px) 100vw, (max-width: 999px) 50vw, 450px"} className="workPhoto" />
+              {index===0 && <span className="workCaption">{photo.title}</span>}
+              <span className="absolute bottom-3 right-3 grid size-9 place-items-center rounded-full bg-black/60 text-white"><Plus size={16}/></span>
+            </button>
+          ))}
         </div></section></>),
 compare:(!site.hidden.includes("compare") && <><section data-block="compare" id={site.hidden.includes("gallery")?"galeria":"comparador"} tabIndex={-1} className="public-container py-8">        <div className="public-compare mt-4">
-<PublicImage src={site.right.image} alt={site.right.title} className="absolute inset-0 size-full" />
+<PublicImage slot={"right"} framing={site.right.framing} src={site.right.image} alt={site.right.title} className="absolute inset-0 size-full" />
           <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - compare}% 0 0)` }}>
-<PublicImage src={site.left.image} alt={site.left.title} className="absolute inset-0 size-full" />
+<PublicImage slot={"left"} framing={site.left.framing} src={site.left.image} alt={site.left.title} className="absolute inset-0 size-full" />
           </div>
           <span className="public-compare-label left-4">{site.left.title}</span>
           <span className="public-compare-label right-4">{site.right.title}</span>
@@ -389,11 +380,11 @@ products:(!site.hidden.includes("products") && <>      <section data-block="prod
           </Reveal>
           {products.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-              {products.slice(0, 4).map((product, index) => (
+              {products.slice(0, 4).map((product) => (
                 <Reveal key={product.id}>
                   <Link href={`/${shop.slug}/productos/${product.id}`} className="public-product-card group block">
                     <div className="relative">
-                      <PublicImage src={product.imageUrl ?? publicImages.products[index % publicImages.products.length]} alt={product.name} className="h-44 w-full transition-transform duration-500 group-hover:scale-105 sm:h-60" />
+                      <PublicImage slot={"product-"+product.id} src={product.imageUrl ?? publicImages.products[0]} alt={product.name} className="h-44 w-full transition-transform duration-500 group-hover:scale-105 sm:h-60" />
                       <span className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-[var(--public-accent)] text-[#111]"><ShoppingBag size={16} /></span>
                     </div>
                     <div className="p-4">
@@ -405,7 +396,7 @@ products:(!site.hidden.includes("products") && <>      <section data-block="prod
               ))}
             </div>
           ) : (
-            <div className="public-empty-card"><ShoppingBag size={28} className="text-[var(--public-accent)]" /><div><h3 className="font-display text-xl">Pronto, tus esenciales favoritos.</h3><p className="mt-1 text-sm text-[var(--public-muted)]">Por ahora puedes consultarnos en tienda sobre nuestros productos de cuidado.</p></div>{whatsappUrl && <a className="public-button shrink-0 px-4 py-2.5 text-sm" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar</a>}</div>
+            <div className="public-empty-card productEnquiry"><ShoppingBag size={28} className="text-[var(--public-accent)]" /><div><h3 className="font-display text-xl">Pronto, tus esenciales favoritos.</h3><p className="mt-1 text-sm text-[var(--public-muted)]">Por ahora puedes consultarnos en tienda sobre nuestros productos de cuidado.</p></div>{whatsappUrl && <a className="public-button shrink-0 px-4 py-2.5 text-sm" href={whatsappUrl} target="_blank" rel="noreferrer">Consultar</a>}</div>
           )}
         </div>
       </section></>),
@@ -431,20 +422,7 @@ steps:(!site.hidden.includes("steps") && <>      <section data-block="steps" cla
 reviews:(!site.hidden.includes("reviews") && <>      <section data-block="reviews" className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal><SectionHeading eyebrow="Lo que se siente" title="Opiniones de clientes" /></Reveal>
-          {currentReview ? (
-            <div className="public-review-card">
-              <div className="flex items-center gap-1 text-[var(--public-accent)]" aria-label={`${currentReview.rating} de 5 estrellas`}>
-                {Array.from({ length: 5 }).map((_, index) => <Star key={index} size={15} fill={index < currentReview.rating ? "currentColor" : "none"} />)}
-              </div>
-              <p className="mt-6 max-w-3xl font-display text-2xl leading-relaxed sm:text-3xl">“{currentReview.comment || "Una atención cercana y un resultado que superó mis expectativas."}”</p>
-              <div className="mt-7 flex items-center justify-between gap-4">
-                <div><p className="text-sm font-semibold">{currentReview.customerName}</p><p className="mt-1 text-xs text-[var(--public-muted)]">Cliente de {shop.name}</p></div>
-                {visibleReviews.length > 1 && <div className="reviewTicks">{visibleReviews.map((r,i)=><button type="button" key={r.id} aria-label={"Opinión de "+r.customerName} aria-pressed={r===currentReview} onClick={()=>setReviewIndex(i)}/>)}</div>}
-              </div>
-            </div>
-          ) : (
-            <div className="public-review-card"><div className="flex gap-1 text-[var(--public-accent)]">{Array.from({ length: 5 }).map((_, index) => <Star key={index} size={15} />)}</div><p className="mt-5 font-display text-2xl">Tu experiencia también puede ser la próxima recomendación.</p><p className="mt-3 text-sm text-[var(--public-muted)]">Ven a conocernos y cuéntanos qué te pareció.</p></div>
-          )}
+          <Reviews entries={site.testimonials ?? reviews} curated={site.testimonials!==null} motion={site.motion!=="off"} shop={shop.name} />
         </div>
       </section></>),
 strip:(!site.hidden.includes("strip") && <>      <section data-block="strip" className="overflow-hidden border-y border-[var(--public-border)] py-8">
@@ -468,11 +446,11 @@ location:(!site.hidden.includes("location") && <>      <section data-block="loca
               {shop.phone && <a className="public-ghost-button px-5 py-3 text-sm" href={`tel:${shop.phone}`}>Llamar</a>}
             </div>
           </div>
-          <div className="public-contact-map"><MapEmbed name={shop.name} address={shop.address} /></div>
+          <div className="public-contact-map"><MapEmbed mapsUrl={shop.mapsUrl} name={shop.name} address={shop.address} /></div>
         </div>
       </section></>),
 final:(!site.hidden.includes("final") && <>      <section data-block="final" className="public-final-cta">
-        <PublicImage src={slides[slides.length-1].image} alt="" className="absolute inset-0 size-full" />
+        <PublicImage slot={"slides-"+(slides.length-1)} framing={slides[slides.length-1].framing} src={slides[slides.length-1].image} alt="" className="absolute inset-0 size-full" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b0b0d]/95 via-[#0b0b0d]/80 to-[#0b0b0d]/45" />
         <div className="public-container relative py-16 md:py-24">
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[var(--public-accent)]">¿Listo para tu próxima versión?</p>
@@ -487,7 +465,7 @@ final:(!site.hidden.includes("final") && <>      <section data-block="final" cla
         <div className="hero-gallery" ref={emblaRef}>
           <div className="flex h-full touch-pan-y">
             {slides.map((slide,i)=><div key={i} className="relative min-w-0 flex-[0_0_100%]">
-              <PublicImage src={slide.image} alt={slide.title} className="size-full" priority={i===0} sizes="(min-width: 960px) 65vw, 100vw"/>
+              <PublicImage slot={"slides-"+i} framing={slide.framing} src={slide.image} alt={slide.title} className="size-full" priority={i===0} sizes="(min-width: 960px) 65vw, 100vw"/>
             </div>)}
           </div>
         </div>
@@ -548,7 +526,7 @@ final:(!site.hidden.includes("final") && <>      <section data-block="final" cla
               onClick={(event) => event.stopPropagation()}
             >
               <button type="button" className="public-icon-link absolute right-3 top-3 z-10 bg-black/50" onClick={() => setQuickService(null)} aria-label="Cerrar"><X size={18} /></button>
-              <PublicImage src={quickService.imageUrl||publicImages.services[0]} alt="" className="h-56 w-full sm:h-64" />
+              <PublicImage slot={"service-"+quickService.id} src={quickService.imageUrl||publicImages.services[0]} alt="" className="cutFrame cutPreview w-full" />
               <div className="p-6 sm:p-8">
                 <p className="text-[10px] uppercase tracking-[.2em] text-[var(--public-accent)]">{quickService.category}</p>
                 <div className="mt-2 flex items-start justify-between gap-3"><h2 id="quick-service-title" className="font-display text-3xl">{quickService.name}</h2><span className="shrink-0 font-semibold text-[var(--public-accent)]">S/ {quickService.price.toFixed(2)}</span></div>
@@ -562,7 +540,7 @@ final:(!site.hidden.includes("final") && <>      <section data-block="final" cla
         {galleryImage && (
           <motion.div className="public-lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setGalleryImage(null)}>
             <button type="button" className="public-icon-link absolute right-5 top-5" onClick={() => setGalleryImage(null)} aria-label="Cerrar imagen"><X size={22} /></button>
-            <PublicImage src={galleryImage} alt="Trabajo de barbería ampliado" className="h-[80vh] w-[min(90vw,1000px)] rounded-xl" />
+            <PublicImage src={galleryImage} alt="Trabajo de barbería ampliado" className="workFull" />
           </motion.div>
         )}
       </AnimatePresence>

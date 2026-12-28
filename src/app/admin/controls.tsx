@@ -1,4 +1,5 @@
 "use client";
+import { checkImage } from "@/lib/check-image";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -6,6 +7,7 @@ import { quote, price, type Checkout } from "@/lib/loyalty";
 import { Counter } from "./Notices";
 import { signOut } from "next-auth/react";
 import {
+  ImagePlus,
   Sparkles,
   ListOrdered,
   Rocket,
@@ -244,6 +246,7 @@ export function Navigation({
   );
 }
 export function Edit({
+  media,
   action,
   id,
   label,
@@ -251,6 +254,7 @@ export function Edit({
   children,
   after,
 }: {
+  media?: {kind:"service"|"product"|"barber";label:string};
   action: string;
   id?: string;
   label: string;
@@ -268,7 +272,21 @@ export function Edit({
         event.preventDefault();
         if (busy || (ask && !window.confirm(ask))) return;
         const form = event.currentTarget;
-        const body = { ...Object.fromEntries(new FormData(form)), action, id };
+        const fields = new FormData(form);
+        const image = form.elements.namedItem("imageUrl");
+        if (action === "product" && image instanceof HTMLInputElement &&
+            image.value && image.value !== image.defaultValue) {
+          setBusy(true);
+          setMessage("Comprobando imagen…");
+          try {
+            fields.set("imageUrl", await checkImage(image.value));
+          } catch {
+            setMessage("No se pudo abrir la imagen. Usa un enlace HTTPS directo o sube la foto en Diseño web.");
+            setBusy(false);
+            return;
+          }
+        }
+        const body = { ...Object.fromEntries(fields), action, id };
         setBusy(true);
         setMessage("");
         try {
@@ -292,12 +310,19 @@ export function Edit({
       }}
     >
       {children}
-      <button
+      {media && id ? (
+        <div className="mediaActions">
+          <Link href={"/admin/diseno?foto="+media.kind+"-"+id} className="mediaAction">
+            <ImagePlus size={18} aria-hidden="true"/>{media.label}
+          </Link>
+          <button type="submit" className="gold" disabled={busy}>{busy?"Guardando…":label}</button>
+        </div>
+      ) : <button
         className={ask && label !== "Cobrar y finalizar" ? "outline" : "gold"}
         disabled={busy}
       >
         {busy ? "Guardando…" : label}
-      </button>
+      </button>}
       {message && <small role="status">{message}</small>}
     </form>
   );

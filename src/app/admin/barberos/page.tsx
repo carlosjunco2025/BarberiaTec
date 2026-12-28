@@ -7,6 +7,7 @@ function Person({ item: b }: { item?: Barber & { user: { email: string } } }) {
   return (
     <Edit
       action="barber"
+      media={{kind:"barber",label:"Editar retrato"}}
       id={b?.id}
       label={b ? "Guardar perfil" : "Crear barbero"}
     >

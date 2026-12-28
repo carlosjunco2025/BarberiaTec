@@ -1,6 +1,7 @@
 "use client";
 
 import {siteAccent} from "@/lib/site-color";
+import {MapEmbed} from "./MapEmbed";
 import { GuestHelp } from "./GuestHelp";
 import Image from "next/image";
 import { CheckCircle2 } from "lucide-react";
@@ -179,7 +180,7 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
           <Link
             href={`/${shop.slug}`}
             className="flex min-w-0 items-center gap-3"
-            aria-label={`${shop.name}, inicio`}
+            data-photo="logo" aria-label={`${shop.name}, inicio`}
           >
             {shop.logoUrl && !logoFailed ? (
               <Image
@@ -401,12 +402,7 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
           </div>
           {shop.address && (
             <div className="public-footer-map mt-10">
-              <iframe
-                title={`Mapa de ${shop.name}`}
-                src={`https://maps.google.com/maps?output=embed&q=${encodeURIComponent(shop.address)}`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+              <MapEmbed mapsUrl={shop.mapsUrl} name={shop.name} address={shop.address} />
             </div>
           )}
           <div className="mt-12 flex flex-col gap-3 border-t border-[var(--public-border)] pt-5 text-xs text-[var(--public-muted)] sm:flex-row sm:items-center sm:justify-between">

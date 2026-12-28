@@ -94,7 +94,17 @@ export const themes = {
   cinema: "Panorámico",
 };
 const text = (n: number) => z.string().trim().min(1).max(n);
-const https = z.url({ protocol: /^https$/ }).max(1024);
+const https = z
+  .url({ protocol: /^https$/ })
+  .max(2048)
+  .refine((url) => {
+    try {
+      const u = new URL(url);
+      return !u.username && !u.password;
+    } catch {
+      return false;
+    }
+  });
 const image = z.union([
   https,
   z.string().regex(/^\/api\/fotos\/[a-z0-9]{20,40}$/),
@@ -103,9 +113,40 @@ const image = z.union([
     .max(900000)
     .regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/),
 ]);
-const photo = z.object({ image, title: text(50) });
+const framing = z
+  .object({
+    x: z.number().min(0).max(100).default(50),
+    y: z.number().min(0).max(100).default(50),
+    zoom: z.number().min(1).max(3).default(1),
+  })
+  .optional();
+const photo = z.object({ image, title: text(50), framing });
+const mediaKey = z
+  .string()
+  .regex(
+    /^(?:banner-(?:products|team|services)|category-[A-Z_]+|(?:product|service|barber)-[a-zA-Z0-9_-]{1,80})$/,
+  );
+const media = z
+  .record(mediaKey, z.array(photo).max(5))
+  .refine(
+    (m) =>
+      Object.keys(m).length <= 500 &&
+      Object.entries(m).every(
+        ([k, v]) =>
+          (k.startsWith("product-") || v.length <= 1) &&
+          new Set(v.map((p) => p.image)).size === v.length,
+      ),
+  );
+export const testimonial = z.object({
+  customerName: text(60),
+  comment: text(360),
+  rating: z.number().int().min(1).max(5),
+});
 const pair = z.object({ title: text(70), copy: text(200) });
 export const siteSchema = z.object({
+  media: media.default({}),
+  library: z.array(image).max(200).default([]),
+  testimonials: z.array(testimonial).max(8).nullable().default(null),
   theme: z.enum(
     Object.keys(themes) as [keyof typeof themes, ...(keyof typeof themes)[]],
   ),
@@ -190,12 +231,18 @@ export function getSite(shop: Branding, raw?: string | null): Site {
       whiteLabel: false,
       video: "",
       order: [...sectionKeys],
+      media: {},
+      library: [],
+      testimonials: null,
       ...content,
       ...base,
     };
   }
   return {
     ...base,
+    media: {},
+    library: [],
+    testimonials: null,
     theme: "studio",
     font: "auto",
     motion: "soft",
@@ -239,12 +286,22 @@ export function getSite(shop: Branding, raw?: string | null): Site {
   };
 }
 export function photos(site: Site) {
-  return [...site.slides, ...site.gallery, site.left, site.right];
+  return [
+    ...site.slides,
+    ...site.gallery,
+    site.left,
+    site.right,
+    ...Object.values(site.media ?? {}).flat(),
+  ];
 }
-export function assetIds(site: Site) {
+export function assetIds(site: Site, includeLibrary = false) {
   return [
     ...new Set(
-      [site.logoUrl, ...photos(site).map((p) => p.image)]
+      [
+        site.logoUrl,
+        ...(includeLibrary ? (site.library ?? []) : []),
+        ...photos(site).map((p) => p.image),
+      ]
         .filter((s) => s.startsWith("/api/fotos/"))
         .map((s) => s.split("/").pop()!),
     ),

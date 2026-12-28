@@ -62,11 +62,15 @@ export async function POST(req: Request) {
   const { site, action, version } = input.data;
   if (!site && action !== "discard") return error("Falta el diseño");
   const uploads: { id: string; webp: string; barbershopId: string }[] = [];
+  const converted = new Map<string, string>();
   async function convert(uri: string, logo = false) {
     if (!uri.startsWith("data:")) return uri;
+    const prior = converted.get(uri);
+    if (prior) return prior;
     const webp = await cleanPhoto(uri, logo);
     const key = randomUUID().replaceAll("-", "");
     uploads.push({ id: key, barbershopId: id, webp: webp.toString("base64") });
+    converted.set(uri, "/api/fotos/" + key);
     return "/api/fotos/" + key;
   }
   try {
@@ -74,6 +78,13 @@ export async function POST(req: Request) {
       site.logoUrl = await convert(site.logoUrl, true);
       for (const photo of photos(site))
         photo.image = await convert(photo.image);
+      for (const [i, uri] of site.library.entries())
+        site.library[i] = await convert(uri);
+      site.library = [...new Set([...site.library, ...converted.values()])];
+      if (site.library.length > 200)
+        return error(
+          "La biblioteca admite 200 imágenes. Quita las que ya no uses.",
+        );
     }
   } catch {
     return error("Una imagen no es válida. Elige otra foto.");
@@ -128,8 +139,9 @@ export async function POST(req: Request) {
         keep = [
           ...new Set([
             ...live,
-            ...assetIds(next),
-            ...history.flatMap((h) => assetIds(h.site)),
+            ...assetIds(published, true),
+            ...assetIds(next, true),
+            ...history.flatMap((h) => assetIds(h.site, true)),
           ]),
         ];
       if (
@@ -139,6 +151,13 @@ export async function POST(req: Request) {
       )
         throw new Conflict(
           "Una foto ya no está disponible. Recarga el editor.",
+        );
+      const [usage] = await tx.$queryRaw<{ bytes: bigint }[]>`
+        SELECT COALESCE(SUM(length("webp")),0)::bigint AS bytes FROM "SiteAsset"
+        WHERE "barbershopId" = ${id} AND id = ANY(${keep}::text[])`;
+      if (Number(usage.bytes) > 64 * 1024 * 1024)
+        throw new Conflict(
+          "Límite de 64 MiB de almacenamiento, incluido el historial. Reduce las fotos antes de guardar.",
         );
       await tx.siteAsset.deleteMany({
         where: { barbershopId, id: { notIn: keep } },

@@ -55,7 +55,7 @@ export function Cover({ site, shop, services }: Props) {
           key={photo.image}
           priority
           className="absolute inset-0 size-full"
-          src={photo.image}
+          slot={"slides-"+idx} framing={photo.framing} src={photo.image}
           alt={photo.title}
         />
       )}
@@ -203,7 +203,7 @@ export function Cover({ site, shop, services }: Props) {
             {slides.length > 1 && (
               <figure>
                 <PublicImage
-                  src={other.image}
+                  slot={"slides-"+((idx+1)%slides.length)} framing={other.framing} src={other.image}
                   alt={other.title}
                   className="size-full"
                 />
@@ -274,7 +274,7 @@ export function Cover({ site, shop, services }: Props) {
           {!site.hidden.includes("services") && (
             <div className="execList">
               <div>
-                <h2>{site.services.title}</h2>
+                <h2>Reserva directa</h2>
                 {browse}
               </div>
               {menu}

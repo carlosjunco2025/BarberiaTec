@@ -768,3 +768,35 @@ dialog.btTicket .club-price strong {
     font-size: 16px;
   }
 }
+
+.desk .fields .mediaActions {
+  display:flex; flex:1 0 100%; justify-content:flex-end; align-items:center;
+  gap:10px; padding-top:14px; border-top:1px solid var(--line);
+}
+.desk .mediaActions :is(.mediaAction,.gold) {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:46px;padding:10px 16px;border-radius:7px;text-decoration:none;
+  font-size:14px;font-weight:600;line-height:1.3;text-align:center;
+}
+.desk .mediaAction {
+  color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 48%,transparent);
+  background:color-mix(in srgb,var(--accent) 7%,transparent);
+}
+.desk .mediaAction:hover,.desk .mediaAction:focus-visible { background:#193e46; border-color:var(--accent) }
+.desk .serviceTools > .quick .outline {border:1px solid #83424f;color:#ffb6be;background:#2a1922;min-height:46px}
+.desk .serviceTools > .quick .outline:hover {background:#4a212e}
+.desk .serviceTools > .fields{margin-bottom:0}
+@media(min-width:850px){
+  .desk .serviceTools {display:grid;grid-template-columns:minmax(0,1fr)}
+  .desk .serviceTools > :is(.fields,.quick) {grid-area:1/1;align-self:end}
+  .desk .serviceTools > .quick {justify-self:start;z-index:1;margin:0}
+  .desk .serviceTools > .fields .mediaActions{padding-left:190px}
+  .desk .serviceTools:has([role=status]) > .quick {grid-area:auto;margin-top:10px}
+  .desk .serviceTools > .fields > label {flex:1 1 14%;min-width:130px}
+}
+@media(max-width:849px){
+ .desk .fields .mediaActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .desk .mediaActions :is(.mediaAction,.gold){padding:10px 6px;font-size:13px;min-height:48px;height:100%}
+ .desk .serviceTools > .quick{margin-top:10px}
+ .desk .serviceTools > .quick .outline{width:100%}
+}

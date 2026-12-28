@@ -1,3 +1,4 @@
+import { MediaProvider } from "@/components/public/PublicImage";
 import { cache } from "react";
 import { getSite } from "@/lib/site";
 import "./atelier.css";
@@ -81,7 +82,7 @@ export default async function PublicLayout({ children, params }: Props) {
         weeklyHours: hours.weekly,
       }}
     >
-      {children}
+      <MediaProvider media={site.media}>{children}</MediaProvider>
     </PublicChrome>
   );
 }

@@ -645,7 +645,7 @@ export function BookingFlow({
                           className={`public-service-option ${serviceId === service.id ? "public-service-option-selected" : ""}`}
                           onClick={() => chooseService(service.id)}
                         >
-                          <PublicImage
+                          <PublicImage slot={"service-"+service.id}
                             src={
                               service.imageUrl ||
                               publicImages.services[
@@ -762,7 +762,7 @@ export function BookingFlow({
                           onClick={() => chooseBarber(barber.id)}
                         >
                           <PublicImage
-                            src={barber.photoUrl}
+                            slot={"barber-"+barber.id} src={barber.photoUrl}
                             initials={barber.displayName}
                             alt=""
                             className="size-[68px] shrink-0 rounded-xl"
