@@ -123,7 +123,54 @@ export default function Pricing({
         })}
       </div>
       <details>
-        <summary>Comparar opciones de diseño</summary>
+        <summary>Comparar planes y diseños</summary>
+        <div
+          className="compare22"
+          role="region"
+          aria-label="Comparación mensual"
+          tabIndex={0}
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Por barbería</th>
+                {plans.map((p) => (
+                  <th key={p.id} scope="col">
+                    {p.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                [
+                  "Cuota mensual",
+                  "Barberos activos",
+                  "Plantillas",
+                  "Reordenar secciones",
+                  "Dominio propio",
+                ] as const
+              ).map((title, i) => (
+                <tr key={title}>
+                  <th scope="row">{title}</th>
+                  {plans.map((p) => (
+                    <td key={p.id}>
+                      {
+                        [
+                          "S/ " + (p.cents / 100).toFixed(2),
+                          p.seats,
+                          [2, 4, 6][p.level],
+                          p.level >= 1 ? "Sí" : "—",
+                          p.level === 2 ? "Sí" : "—",
+                        ][i]
+                      }
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {plans.map((p) => (
           <p key={p.id}>
             <b>{p.name}</b> ·{" "}

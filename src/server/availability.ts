@@ -57,6 +57,37 @@ export async function getAvailableSlots(
     },
   });
 
+  return calculateSlots({
+    dateStr,
+    serviceDurationMin,
+    now,
+    schedules,
+    blocks,
+    appts,
+  });
+}
+
+type BusyPeriod = { startAt: Date; endAt: Date };
+export function calculateSlots({
+  dateStr,
+  serviceDurationMin,
+  now,
+  schedules,
+  blocks,
+  appts,
+}: {
+  dateStr: string;
+  serviceDurationMin: number;
+  now: Date;
+  schedules: {
+    startTime: string;
+    endTime: string;
+    breakStart: string | null;
+    breakEnd: string | null;
+  }[];
+  blocks: BusyPeriod[];
+  appts: BusyPeriod[];
+}) {
   const slots: Slot[] = [];
   for (const sch of schedules) {
     let cursor = timeToMinutes(sch.startTime);

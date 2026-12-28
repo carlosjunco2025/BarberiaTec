@@ -181,7 +181,7 @@ async function main() {
     }
     // Las instalaciones previas aún no tienen las tablas de diseño y lecturas.
     const generated = "node_modules/.prisma/client/schema.prisma";
-    if (!existsSync(generated) || !readFileSync(generated,"utf8").includes("model SupplyMove ")) {
+    if (!existsSync(generated) || !readFileSync(generated,"utf8").includes("model LaunchDay ")) {
       run(node, ["node_modules/prisma/build/index.js","generate"]);
     }
     run(node, ["scripts/studio-upgrade.mjs"]);

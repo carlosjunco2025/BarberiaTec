@@ -1,3 +1,7 @@
+import Import from "./Import";
+import { levelFor } from "@/lib/site";
+import { buildDates, limaBounds } from "@/lib/public-booking";
+import { calculateSlots } from "@/server/availability";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
@@ -12,13 +16,20 @@ export default async function Start() {
     where: { id: user.barbershopId },
     include: {
       activation: true,
-      services: { where: { visible: true }, select: { durationMin: true } },
+      site: { select: { version: true } },
+      subscription: { select: { plan: { select: { name: true } } } },
+      services: {
+        where: { visible: true },
+        orderBy: { durationMin: "asc" },
+        take: 1,
+        select: { durationMin: true, name: true },
+      },
       barbers: {
         where: { active: true },
         select: {
           id: true,
           displayName: true,
-          _count: { select: { schedules: true } },
+          schedules: { orderBy: { startTime: "asc" } },
         },
       },
       invitations: {
@@ -41,8 +52,68 @@ export default async function Start() {
     },
   });
   const hasService = shop.services.length > 0;
-  const scheduled = shop.barbers.some((b) => b._count.schedules);
+  const scheduled = shop.barbers.some((b) => b.schedules.length);
   const ready = hasService && scheduled;
+  let turn = "";
+  if (ready) {
+    const staff = shop.barbers.filter((b) => b.schedules.length);
+    const days = buildDates().slice(0, 7);
+    const now = new Date();
+    const range = {
+      barberId: { in: staff.map((b) => b.id) },
+      startAt: { lt: limaBounds(days[6].value).lt },
+      endAt: { gt: limaBounds(days[0].value).gte },
+    };
+    const select = { barberId: true, startAt: true, endAt: true };
+    const [blocks, appointments] = await Promise.all([
+      prisma.timeBlock.findMany({ where: range, select }),
+      prisma.appointment.findMany({
+        where: {
+          ...range,
+          barbershopId: shop.id,
+          status: { not: "CANCELLED" },
+          NOT: {
+            deposit: { is: { state: "waiting", expiresAt: { lte: now } } },
+          },
+        },
+        select,
+      }),
+    ]);
+    for (const date of days) {
+      const weekday = new Date(date.value).getUTCDay();
+      const slots = staff.map((b) =>
+        calculateSlots({
+          dateStr: date.value,
+          serviceDurationMin: shop.services[0].durationMin,
+          now,
+          schedules: b.schedules.filter((s) => s.dayOfWeek === weekday),
+          blocks: blocks.filter((s) => s.barberId === b.id),
+          appts: appointments.filter((s) => s.barberId === b.id),
+        }),
+      );
+      const first = slots
+        .flatMap((group, i) =>
+          group.map((s) => ({ name: staff[i].displayName, start: s.start })),
+        )
+        .sort((a, b) => a.start.localeCompare(b.start))[0];
+      if (first) {
+        turn =
+          shop.services[0].name +
+          " con " +
+          first.name +
+          " · " +
+          new Date(first.start).toLocaleString("es-PE", {
+            timeZone: "America/Lima",
+            weekday: "long",
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        break;
+      }
+    }
+  }
   const branded = !!shop.activation?.brandAt || (!shop.activation && ready);
   const action = !branded
     ? "brand"
@@ -55,7 +126,7 @@ export default async function Start() {
     ["Marca", branded],
     ["Servicio", hasService],
     ["Equipo y horario", scheduled],
-    ["Reservas", ready],
+    ["Disponibilidad", !!turn],
   ] as const;
   const origin =
     process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "";
@@ -66,6 +137,17 @@ export default async function Start() {
     <div className="startBT">
       <span>APERTURA / {shop.name}</span>
       <h1>{ready ? "Tu enlace de reservas" : "Prepara tu primera reserva"}</h1>
+      <p>
+        {steps.filter((s) => s[1]).length} de 4 pasos ·{" "}
+        {turn
+          ? "Agenda disponible"
+          : "Configuración guiada · objetivo de 5 minutos"}
+      </p>
+      <progress
+        aria-label="Progreso de apertura"
+        max={4}
+        value={steps.filter((s) => s[1]).length}
+      />
       <ol>
         {steps.map(([title, done], i) => (
           <li key={title} data-done={done}>
@@ -78,16 +160,31 @@ export default async function Start() {
           key={action}
           action={action}
           shop={{
+            slug: shop.slug,
+            level: shop.site ? null : levelFor(shop.subscription?.plan.name),
             name: shop.name,
             address: shop.address ?? "",
             whatsapp: shop.whatsapp ?? "",
             primaryColor: shop.primaryColor,
             version: shop.updatedAt.toISOString(),
           }}
-          team={shop.barbers}
+          team={shop.barbers.map(({ id, displayName }) => ({
+            id,
+            displayName,
+          }))}
         />
       )}
-      {ready && <Share origin={origin} slug={shop.slug} name={shop.name} />}
+      {ready && (
+        <div className="turn22">
+          <span>{turn ? "PRIMER TURNO LIBRE · LIMA" : "REVISA TU AGENDA"}</span>
+          <h2>
+            {turn || "Sin turnos disponibles durante los próximos 7 días."}
+          </h2>
+          <Link href="/admin/horarios">Editar horarios ↗</Link>
+        </div>
+      )}
+      {turn && <Share origin={origin} slug={shop.slug} name={shop.name} />}
+      <Import />
       <div className="startLinks">
         <Link href="/admin/diseno">Logo y diseño web ↗</Link>
         <Link href="/admin/catalogo">Catálogo ↗</Link>

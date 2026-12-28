@@ -43,9 +43,13 @@ export function requestError(req: Request) {
   const maxBytes =
     new URL(req.url).pathname === "/api/admin/diseno"
       ? 8 * 1024 * 1024
-      : new URL(req.url).pathname === "/api/barbero/ficha"
+      : ["/api/barbero/ficha", "/api/admin/support"].includes(
+            new URL(req.url).pathname,
+          )
         ? 950000
-        : 32768;
+        : new URL(req.url).pathname === "/api/admin/import"
+          ? 240000
+          : 32768;
   if (Number(req.headers.get("content-length")) > maxBytes) return 413;
   if (
     !/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") || "")

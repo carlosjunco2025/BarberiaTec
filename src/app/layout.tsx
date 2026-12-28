@@ -1,3 +1,4 @@
+import Signals from "@/components/platform/Signals";
 import { Register } from "@/components/Install";
 import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
@@ -33,6 +34,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <Register />
+        <Signals />
         {children}
       </body>
     </html>

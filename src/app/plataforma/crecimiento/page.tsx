@@ -1,3 +1,5 @@
+import Inbox from "@/components/platform/Inbox";
+import { localDateKey } from "@/lib/public-booking";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Header, date } from "@/components/platform/UI";
@@ -5,7 +7,11 @@ import { funnel, percent } from "@/lib/growth";
 import { status } from "@/server/saas";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-export default async function Growth() {
+export default async function Growth({
+  searchParams,
+}: {
+  searchParams: Promise<{ casos?: string }>;
+}) {
   const a = await auth();
   if (!a?.user?.id) redirect("/login");
   const user = await prisma.user.findUnique({
@@ -17,6 +23,7 @@ export default async function Growth() {
   const shops = await prisma.subscription.findMany({
     orderBy: { createdAt: "desc" },
     select: {
+      cents: true,
       trial: true,
       endsAt: true,
       cancelAtEnd: true,
@@ -32,6 +39,12 @@ export default async function Growth() {
         select: {
           name: true,
           slug: true,
+          appointments: {
+            where: { status: { not: "CANCELLED" } },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { createdAt: true },
+          },
           activation: {
             select: {
               channel: true,
@@ -71,7 +84,66 @@ export default async function Growth() {
       ? [shop.activation.readyAt.getTime() - s.createdAt.getTime()]
       : [],
   );
+  const since = new Date(
+    localDateKey(new Date(now.getTime() - 29 * 86400000)) + "T00:00:00-05:00",
+  );
+  const signals = await prisma.launchDay.aggregate({
+    where: { day: { gte: localDateKey(since) } },
+    _sum: { visits: true, demos: true, errors: true },
+  });
+  const inactive = items.filter(
+    ({ s, shop }) =>
+      (shop.appointments[0]?.createdAt || s.createdAt).getTime() <
+        now.getTime() - 14 * 86400000 &&
+      s.endsAt > now &&
+      !s.suspended,
+  );
   const stats = [
+    [
+      "Visitas · 30 días",
+      signals._sum.visits || 0,
+      "Portada · una por pestaña y día, no personas únicas",
+    ],
+    [
+      "Demos · 30 días",
+      signals._sum.demos || 0,
+      "Pestañas con interacción por día",
+    ],
+    [
+      "Errores · 30 días",
+      signals._sum.errors || 0,
+      "Pestañas con errores de ejecución por día · sin datos personales",
+    ],
+    [
+      "Ingreso mensual estimado",
+      "S/ " +
+        (retained.reduce((sum, r) => sum + r.s.cents, 0) / 100).toFixed(2),
+      "Cuotas vigentes con pago verificado, sin pruebas",
+    ],
+    [
+      "Sin nuevas citas · 14 días",
+      inactive.length,
+      "Locales vigentes · sin contar cancelaciones",
+    ],
+    [
+      "Registro web · 30 días",
+      items.filter(
+        (r) =>
+          r.s.createdAt >= since &&
+          ["web", "referral"].includes(r.shop.activation?.channel || ""),
+      ).length,
+      "Altas directas e invitaciones",
+    ],
+    [
+      "Asistente completado",
+      items.filter((r) => r.shop.activation?.readyAt).length,
+      "Aperturas completadas desde el panel",
+    ],
+    [
+      "Activación en 5 min",
+      percent(durations.filter((d) => d <= 300000).length, durations.length),
+      "Altas web completadas dentro del objetivo de apertura",
+    ],
     [
       "Activación en 15 min",
       percent(durations.filter((d) => d <= 900000).length, durations.length),
@@ -121,6 +193,23 @@ export default async function Growth() {
       <main>
         <span className="btOver">CENTRAL / CAPTACIÓN Y ACTIVACIÓN</span>
         <h1>Crecimiento</h1>
+        <a href="#bandeja" className="btSoft">
+          Ventas y soporte ↓
+        </a>
+        {inactive.length > 0 && (
+          <details>
+            <summary>Revisar inactividad</summary>
+            {inactive.map((r) => (
+              <p key={r.shop.slug}>
+                {r.shop.name} ·{" "}
+                {r.shop.appointments[0]
+                  ? "Última alta de cita " +
+                    date(r.shop.appointments[0].createdAt)
+                  : "Sin citas"}
+              </p>
+            ))}
+          </details>
+        )}
         <div className="btGrid metrics">
           {stats.map(([title, n, hint]) => (
             <section key={title} className="btCard">
@@ -173,6 +262,7 @@ export default async function Growth() {
             </Link>
           </section>
         ))}
+        <Inbox page={(await searchParams).casos} />
       </main>
     </div>
   );

@@ -8,6 +8,7 @@ import { Counter } from "./Notices";
 import { signOut } from "next-auth/react";
 import {
   ImagePlus,
+  LifeBuoy,
   Sparkles,
   ListOrdered,
   Rocket,
@@ -72,6 +73,7 @@ const groups = [
     "Ajustes",
     [
       ["inicio", "Activación y QR", Rocket],
+      ["ayuda", "Ayuda y soporte", LifeBuoy],
       ["suscripcion", "Suscripción", CreditCard],
       ["cuenta", "Mi cuenta", KeyRound],
       ["diseno", "Diseño web", Paintbrush],
@@ -172,7 +174,12 @@ export function Navigation({
               .map(([p, title, Icon]) => (
                 <Link
                   key={p}
-                  href={href(p)}
+                  href={
+                    p === "ayuda"
+                      ? "/admin/ayuda?desde=" +
+                        encodeURIComponent(path.split("/")[2] || "inicio")
+                      : href(p)
+                  }
                   aria-current={path === href(p) ? "page" : undefined}
                 >
                   <Icon size={17} />
@@ -254,7 +261,7 @@ export function Edit({
   children,
   after,
 }: {
-  media?: {kind:"service"|"product"|"barber";label:string};
+  media?: { kind: "service" | "product" | "barber"; label: string };
   action: string;
   id?: string;
   label: string;
@@ -274,14 +281,20 @@ export function Edit({
         const form = event.currentTarget;
         const fields = new FormData(form);
         const image = form.elements.namedItem("imageUrl");
-        if (action === "product" && image instanceof HTMLInputElement &&
-            image.value && image.value !== image.defaultValue) {
+        if (
+          action === "product" &&
+          image instanceof HTMLInputElement &&
+          image.value &&
+          image.value !== image.defaultValue
+        ) {
           setBusy(true);
           setMessage("Comprobando imagen…");
           try {
             fields.set("imageUrl", await checkImage(image.value));
           } catch {
-            setMessage("No se pudo abrir la imagen. Usa un enlace HTTPS directo o sube la foto en Diseño web.");
+            setMessage(
+              "No se pudo abrir la imagen. Usa un enlace HTTPS directo o sube la foto en Diseño web.",
+            );
             setBusy(false);
             return;
           }
@@ -312,17 +325,25 @@ export function Edit({
       {children}
       {media && id ? (
         <div className="mediaActions">
-          <Link href={"/admin/diseno?foto="+media.kind+"-"+id} className="mediaAction">
-            <ImagePlus size={18} aria-hidden="true"/>{media.label}
+          <Link
+            href={"/admin/diseno?foto=" + media.kind + "-" + id}
+            className="mediaAction"
+          >
+            <ImagePlus size={18} aria-hidden="true" />
+            {media.label}
           </Link>
-          <button type="submit" className="gold" disabled={busy}>{busy?"Guardando…":label}</button>
+          <button type="submit" className="gold" disabled={busy}>
+            {busy ? "Guardando…" : label}
+          </button>
         </div>
-      ) : <button
-        className={ask && label !== "Cobrar y finalizar" ? "outline" : "gold"}
-        disabled={busy}
-      >
-        {busy ? "Guardando…" : label}
-      </button>}
+      ) : (
+        <button
+          className={ask && label !== "Cobrar y finalizar" ? "outline" : "gold"}
+          disabled={busy}
+        >
+          {busy ? "Guardando…" : label}
+        </button>
+      )}
       {message && <small role="status">{message}</small>}
     </form>
   );

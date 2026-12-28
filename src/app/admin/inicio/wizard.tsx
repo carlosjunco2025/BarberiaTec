@@ -1,5 +1,12 @@
 "use client";
-import { useState, useRef, useSyncExternalStore } from "react";
+import { templates, isTemplate } from "@/lib/site";
+import {
+  useEffectEvent,
+  useEffect,
+  useState,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -99,6 +106,8 @@ export function Share({
 }
 
 type Brand = {
+  slug: string;
+  level: number | null;
   name: string;
   address: string;
   whatsapp: string;
@@ -118,9 +127,86 @@ export function Setup({
     [busy, wait] = useState(false),
     [msg, show] = useState("");
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const key = "apertura:" + shop.slug + ":" + action + ":" + shop.version;
+  const [preview, display] = useState(""),
+    [saved, note] = useState("");
+  function sync(el: HTMLFormElement) {
+    const f = new FormData(el);
+    f.delete("password");
+    const template = String(f.get("template") || "");
+    f.delete("version");
+    display(
+      action === "service"
+        ? [
+            f.get("name"),
+            "S/ " + (f.get("price") || "0"),
+            f.get("durationMin") + " min",
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : action === "brand"
+          ? [
+              isTemplate(template) ? templates[template].label : "",
+              f.get("address"),
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : [
+              f.get("displayName") ||
+                team.find((b) => b.id === f.get("barberId"))?.displayName,
+              f.get("startTime") + " – " + f.get("endTime"),
+            ]
+              .filter(Boolean)
+              .join(" · "),
+    );
+    try {
+      sessionStorage.setItem(key, JSON.stringify([...f]));
+      note("Borrador guardado en esta pestaña");
+    } catch {
+      note("Borrador local no disponible");
+    }
+  }
+  function populate(el: HTMLFormElement, values: Record<string, string>) {
+    for (const [k, v] of Object.entries(values)) {
+      const field = el.elements.namedItem(k);
+      if (
+        field instanceof HTMLInputElement ||
+        field instanceof HTMLSelectElement
+      )
+        field.value = v;
+    }
+    sync(el);
+  }
+  const restore = useEffectEvent(populate);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const el = formRef.current;
+      if (!el) return;
+      try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return;
+        const saved = new URLSearchParams(JSON.parse(raw));
+        saved.delete("password");
+        saved.delete("version");
+        if (saved.get("primaryColor")) paint(saved.get("primaryColor")!);
+        el.querySelectorAll<HTMLInputElement>('input[name="days"]').forEach(
+          (c) => {
+            c.checked = saved.getAll("days").includes(c.value);
+          },
+        );
+        restore(el, Object.fromEntries(saved));
+        note("Borrador recuperado");
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [key]);
+
   return (
     <form
       className="startCard"
+      ref={formRef}
+      onChange={(e) => sync(e.currentTarget)}
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
@@ -142,6 +228,9 @@ export function Setup({
           });
           const answer = await res.json();
           if (!res.ok) return show(answer.error);
+          try {
+            sessionStorage.removeItem(key);
+          } catch {}
           show("Paso guardado");
           router.refresh();
         } catch {
@@ -161,6 +250,21 @@ export function Setup({
               página pública.
             </p>
             <input name="version" type="hidden" value={shop.version} />
+            {shop.level !== null && (
+              <label>
+                Plantilla de inicio
+                <select name="template" defaultValue="">
+                  <option value="">Mantener estilo actual</option>
+                  {Object.entries(templates)
+                    .filter(([, t]) => t.level <= (shop.level ?? 0))
+                    .map(([key, t]) => (
+                      <option key={key} value={key}>
+                        {t.label} · {t.note}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
             <div className="startLinks">
               {["#D4A853", "#5ce5ce", "#ff9677", "#afb9ff"].map((c) => (
                 <button
@@ -169,7 +273,10 @@ export function Setup({
                   type="button"
                   aria-label={"Elegir " + c}
                   aria-pressed={color === c}
-                  onClick={() => paint(c)}
+                  onClick={() => {
+                    paint(c);
+                    populate(formRef.current!, { primaryColor: c });
+                  }}
                 />
               ))}
             </div>
@@ -204,6 +311,28 @@ export function Setup({
         ) : action === "service" ? (
           <>
             <h2>Publica tu primer servicio</h2>
+            <div className="presets22">
+              {[
+                ["Corte clásico", "CORTE", "30", "30"],
+                ["Perfilado de barba", "BARBA", "20", "20"],
+                ["Corte y barba", "COMBO", "45", "50"],
+              ].map(([name, category, price, durationMin]) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() =>
+                    populate(formRef.current!, {
+                      name,
+                      category,
+                      price,
+                      durationMin,
+                    })
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
             <label>
               Servicio
               <input
@@ -257,6 +386,23 @@ export function Setup({
         ) : (
           <>
             <h2>Abre tu agenda semanal</h2>
+            <div className="presets22">
+              {[
+                ["09:00", "18:00"],
+                ["10:00", "20:00"],
+                ["14:00", "21:00"],
+              ].map(([startTime, endTime]) => (
+                <button
+                  type="button"
+                  key={startTime}
+                  onClick={() =>
+                    populate(formRef.current!, { startTime, endTime })
+                  }
+                >
+                  {startTime} – {endTime}
+                </button>
+              ))}
+            </div>
             {team.length ? (
               <label>
                 Barbero
@@ -349,8 +495,10 @@ export function Setup({
         <p role="status">{msg}</p>
       </div>
       <div className="startPreview" style={{ borderTopColor: color }}>
-        <span>VISTA DE MARCA</span>
+        <span>VISTA PREVIA</span>
         <strong>{shop.name}</strong>
+        <p>{preview}</p>
+        <small>{saved}</small>
         <b style={{ color }}>Reservar cita ↗</b>
       </div>
     </form>
