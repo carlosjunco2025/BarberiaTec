@@ -1,4 +1,5 @@
 "use client";
+import { MediaProvider } from "@/components/public/PublicImage";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import type { homeData } from "@/components/public/ShopHome";
@@ -17,7 +18,19 @@ export type Data = {
   data: Awaited<ReturnType<typeof homeData>>;
   hours: Awaited<ReturnType<typeof getPublicHours>>;
 };
-export function Live({ site, data, hours }: Data & { site: Site }) {
+export function Live({
+  site,
+  data,
+  hours,
+  direct,
+  toggle,
+  edit,
+}: Data & {
+  site: Site;
+  direct: boolean;
+  toggle: (value: boolean) => void;
+  edit: (key: string) => void;
+}) {
   const [width, resize] = useState(390),
     [space, measure] = useState(0),
     [full, expand] = useState(false);
@@ -77,6 +90,9 @@ export function Live({ site, data, hours }: Data & { site: Site }) {
     <div className="ed-right" data-full={full}>
       <div className="liveBar">
         <strong>{themes[theme]}</strong>
+        <button aria-pressed={direct} onClick={() => toggle(!direct)}>
+          {direct ? "Toca una foto" : "Editar fotos"}
+        </button>
         {(
           [
             ["Móvil", 390, Smartphone],
@@ -123,7 +139,22 @@ export function Live({ site, data, hours }: Data & { site: Site }) {
       {target &&
         createPortal(
           <div
+            className={direct ? "photoDirect" : ""}
             onClickCapture={(e) => {
+              const key =
+                direct &&
+                target.ownerDocument
+                  .elementsFromPoint(e.clientX, e.clientY)
+                  .map((node) =>
+                    node.closest("[data-photo]")?.getAttribute("data-photo"),
+                  )
+                  .find(Boolean);
+              if (key) {
+                e.preventDefault();
+                e.stopPropagation();
+                edit(key);
+                return;
+              }
               if ((e.target as Element).closest("a")) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -155,11 +186,13 @@ export function Live({ site, data, hours }: Data & { site: Site }) {
                 weeklyHours: hours.weekly,
               }}
             >
-              <HomeLanding
-                {...data}
-                site={site}
-                shop={{ ...data.shop, address, mapsUrl }}
-              />
+              <MediaProvider media={site.media}>
+                <HomeLanding
+                  {...data}
+                  site={site}
+                  shop={{ ...data.shop, address, mapsUrl }}
+                />
+              </MediaProvider>
             </PublicChrome>
           </div>,
           target,

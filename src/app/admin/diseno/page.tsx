@@ -7,7 +7,12 @@ import { context } from "../common";
 import { prisma } from "@/lib/prisma";
 import { getSite, siteSchema } from "@/lib/site";
 import { Editor } from "./Editor";
-export default async function Design() {
+export default async function Design({
+  searchParams,
+}: {
+  searchParams: Promise<{ foto?: string }>;
+}) {
+  const { foto } = await searchParams;
   const { barbershopId } = await context(true);
   const shop = await prisma.barbershop.findUniqueOrThrow({
     where: { id: barbershopId },
@@ -16,12 +21,31 @@ export default async function Design() {
       subscription: { select: { plan: { select: { name: true } } } },
     },
   });
+  const [products, barbers, services] = await Promise.all([
+    prisma.product.findMany({
+      where: { barbershopId },
+      select: { id: true, name: true, imageUrl: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.barber.findMany({
+      where: { barbershopId },
+      select: { id: true, displayName: true, photoUrl: true },
+      orderBy: { displayName: "asc" },
+    }),
+    prisma.service.findMany({
+      where: { barbershopId },
+      select: { id: true, name: true, imageUrl: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
   const draft = shop.site?.draft;
   const site = draft
     ? siteSchema.parse(JSON.parse(draft))
     : getSite(shop, shop.site?.published);
   return (
     <Editor
+      start={typeof foto === "string" ? foto : ""}
+      catalog={{ products, barbers, services }}
       initial={site}
       level={levelFor(shop.subscription?.plan.name)}
       previous={snapshots(shop.site?.published)}

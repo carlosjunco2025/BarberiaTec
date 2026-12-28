@@ -1,4 +1,5 @@
 "use client";
+import { Studio, Opinions, type Catalog } from "./Studio";
 import { inspectPhoto } from "@/lib/photo-format";
 import { Live, type Data } from "./Live";
 import {
@@ -77,10 +78,14 @@ const tabs = [
   "Secciones",
   "Contacto",
   "Historial",
+  "Multimedia",
+  "Opiniones",
 ];
 type Photo = Site["left"];
 export function Editor({
   initial,
+  start,
+  catalog,
   level,
   previous,
   data: content,
@@ -91,6 +96,8 @@ export function Editor({
   draft,
 }: {
   initial: Site;
+  start: string;
+  catalog: Catalog;
   level: number;
   previous: Snapshot[];
   data: Data["data"];
@@ -100,9 +107,12 @@ export function Editor({
   version: number;
   draft: boolean;
 }) {
+  const [editing, edit] = useState(start === "all" ? "" : start);
+  const [direct, toggle] = useState(false);
+
   const [site, set] = useState(initial),
     [rev, revision] = useState(version),
-    [tab, select] = useState(0);
+    [tab, select] = useState(start ? 7 : 0);
   const [busy, lock] = useState(false),
     [dirty, change] = useState(false),
     [hasDraft, mark] = useState(draft),
@@ -452,15 +462,28 @@ export function Editor({
       </div>
       <fieldset disabled={busy}>
         <div className="ed-tabs">
-          {tabs.map((t, i) => (
-            <button key={t} aria-pressed={tab === i} onClick={() => select(i)}>
-              {t}
-            </button>
-          ))}
+          {[7, 8, 0, 1, 2, 3, 4, 5, 6].map((i) => {
+            const t = tabs[i];
+            return (
+              <button
+                key={t}
+                aria-pressed={tab === i}
+                onClick={() => select(i)}
+              >
+                {t}
+              </button>
+            );
+          })}
         </div>
         <div className="ed-grid">
           <div className="ed-panel">
             <h2>{tabs[tab]}</h2>
+            {(tab === 7 || editing) && (
+              <Studio {...{ site, catalog, editing, edit, update, resize }} />
+            )}
+            {tab === 8 && (
+              <Opinions site={site} update={update} reviews={content.reviews} />
+            )}
             {tab === 0 && (
               <>
                 <p>
@@ -778,7 +801,17 @@ export function Editor({
               por archivo. Sin SVG ni animaciones.
             </p>
           </div>
-          <Live site={site} data={content} hours={hours} />
+          <Live
+            direct={direct}
+            toggle={toggle}
+            edit={(id) => {
+              select(7);
+              edit(id);
+            }}
+            site={site}
+            data={content}
+            hours={hours}
+          />
         </div>
       </fieldset>
     </div>

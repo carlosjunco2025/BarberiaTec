@@ -8,6 +8,7 @@ function ServiceForm({ item: s }: { item?: Service }) {
   return (
     <Edit
       action="service"
+      media={{ kind: "service", label: "Editar foto" }}
       id={s?.id}
       label={s ? "Guardar servicio" : "Publicar servicio"}
     >
@@ -52,14 +53,17 @@ export default async function Catalog() {
   return (
     <>
       <h1>
-        Catálogo <span className="count-chip">{services.length} servicios</span>
+        Catálogo{" "}
+        <span className="count-chip">
+          {services.length} {services.length === 1 ? "servicio" : "servicios"}
+        </span>
       </h1>
       <details>
         <summary>Nuevo servicio</summary>
         <ServiceForm />
       </details>
       {services.map((s) => (
-        <details key={s.id}>
+        <details className="serviceEdit" key={s.id}>
           <summary>
             <b>{s.name}</b>
             <small>
@@ -70,13 +74,15 @@ export default async function Catalog() {
               {s.visible ? "Visible" : "Oculto"}
             </span>
           </summary>
-          <ServiceForm item={s} />
-          <Edit
-            action="remove"
-            id={s.id}
-            label="Eliminar servicio"
-            ask="¿Eliminar este servicio sin historial?"
-          />
+          <div className="serviceTools">
+            <ServiceForm item={s} />
+            <Edit
+              action="remove"
+              id={s.id}
+              label="Eliminar servicio"
+              ask="¿Eliminar este servicio sin historial?"
+            />
+          </div>
         </details>
       ))}
     </>

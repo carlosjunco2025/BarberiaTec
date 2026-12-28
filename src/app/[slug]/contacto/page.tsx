@@ -173,7 +173,7 @@ export default async function ContactoPage({
             </div>
           </div>
           <div className="public-contact-map">
-            <MapEmbed name={shop.name} address={shop.address} />
+            <MapEmbed mapsUrl={shop.mapsUrl} name={shop.name} address={shop.address} />
           </div>
         </div>
         <ContactForm

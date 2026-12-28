@@ -1,3 +1,4 @@
+import {MediaProvider} from "@/components/public/PublicImage";
 import Link from "next/link";
 import { context } from "../admin/common";
 import { prisma } from "@/lib/prisma";
@@ -60,7 +61,7 @@ export default async function Preview() {
           weeklyHours: hours.weekly,
         }}
       >
-        <ShopHome slug={slug} preview={site} />
+        <MediaProvider media={site.media}><ShopHome slug={slug} preview={site} /></MediaProvider>
       </PublicChrome>
     </>
   );

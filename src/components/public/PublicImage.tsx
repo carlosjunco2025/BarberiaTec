@@ -2,17 +2,34 @@
 
 import { publicImages } from "@/lib/images";
 import Image from "next/image";
-import { useState } from "react";
+import type { Site } from "@/lib/site";
+import { createContext, useContext, useState } from "react";
 import { Scissors } from "lucide-react";
 
+export const MediaContext = createContext<Site["media"]>({});
+export function MediaProvider({
+  media,
+  children,
+}: {
+  media: Site["media"];
+  children: React.ReactNode;
+}) {
+  return (
+    <MediaContext.Provider value={media}>{children}</MediaContext.Provider>
+  );
+}
 export function PublicImage({
   src,
+  slot,
+  framing,
   alt,
   initials,
   className = "",
   sizes = "100vw",
   priority = false,
 }: {
+  slot?: string;
+  framing?: Site["left"]["framing"];
   src: string | null | undefined;
   alt: string;
   initials?: string;
@@ -20,6 +37,12 @@ export function PublicImage({
   sizes?: string;
   priority?: boolean;
 }) {
+  const media = useContext(MediaContext);
+  const custom = slot ? media[slot] : undefined;
+  if (custom) {
+    src = custom[0]?.image;
+    framing = custom[0]?.framing;
+  }
   const [failedSource, setFailedSource] = useState<string | null>(null);
   // Compatibilidad con la referencia eliminada en galerías antiguas.
   if (
@@ -37,11 +60,22 @@ export function PublicImage({
 
   return (
     <div
+      data-photo={slot}
       className={`${className.split(" ").includes("absolute") ? "absolute" : "relative"} overflow-hidden bg-[var(--public-surface-raised)] ${className}`}
     >
       {validSource && !failed ? (
         <Image
           src={validSource}
+          referrerPolicy="no-referrer"
+          style={
+            framing
+              ? {
+                  objectPosition: framing.x + "% " + framing.y + "%",
+                  transformOrigin: framing.x + "% " + framing.y + "%",
+                  transform: "scale(" + framing.zoom + ")",
+                }
+              : undefined
+          }
           alt={alt}
           fill
           loading={priority ? "eager" : "lazy"}

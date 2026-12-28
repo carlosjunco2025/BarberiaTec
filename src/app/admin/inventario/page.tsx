@@ -7,6 +7,7 @@ function ProductForm({ p }: { p?: Product }) {
   return (
     <Edit
       action="product"
+      media={{kind:"product",label:"Editar galería"}}
       id={p?.id}
       label={p ? "Guardar producto" : "Crear producto"}
     >
@@ -38,7 +39,7 @@ function ProductForm({ p }: { p?: Product }) {
       />
       <Field
         k="imageUrl"
-        title="Imagen (HTTPS)"
+        title="Foto base (HTTPS) · se usa sin galería personalizada"
         type="url"
         optional
         v={p?.imageUrl}
