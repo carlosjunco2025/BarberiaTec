@@ -128,3 +128,56 @@
     grid-row: 1;
   }
 }
+
+.startBT progress {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 8px;
+}
+.startBT .turn22 {
+  border-left: 3px solid var(--accent);
+  background: var(--pool);
+  margin: 18px 0;
+  padding: 20px;
+}
+.startBT .turn22 h2 {
+  font-size: 20px;
+  margin: 10px 0;
+}
+.presets22 {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.presets22 button {
+  padding: 10px 12px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  cursor: pointer;
+  border-radius: 6px;
+}
+.presets22 button:hover {
+  background: #ffffff10;
+}
+.startBT .startLinks button[aria-pressed] {
+  height: 44px;
+  width: 44px;
+}
+.startCard > * {
+  min-width: 0;
+}
+
+.startBT progress {
+  appearance: none;
+  border: none;
+  background: var(--pool);
+  display: block;
+  margin-top: 16px;
+}
+.startBT progress::-webkit-progress-bar {
+  background: var(--pool);
+}
+.startBT progress::-webkit-progress-value {
+  background: var(--accent);
+}

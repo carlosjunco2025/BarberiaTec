@@ -62,6 +62,7 @@ enum LoyaltyLevel {
 }
 
 model Barbershop {
+  supportCases SupportCase[]
   memberPlans MemberPlan[]
   automation ShopAutomation?
   recoveryJobs RecoveryJob[]
@@ -769,4 +770,25 @@ model SupplyMove {
  actor String
  createdAt DateTime @default(now())
  @@index([supplyId,createdAt])
+}
+
+model SupportCase {
+ id String @id @default(cuid())
+ shopId String?
+ shop Barbershop? @relation(fields:[shopId], references:[id], onDelete:Cascade)
+ subject String
+ message String
+ image String?
+ reply String?
+ closed Boolean @default(false)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@index([shopId,updatedAt])
+ @@index([closed,updatedAt])
+}
+model LaunchDay {
+ day String @id
+ visits Int @default(0)
+ demos Int @default(0)
+ errors Int @default(0)
 }

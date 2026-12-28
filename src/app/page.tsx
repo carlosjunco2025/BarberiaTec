@@ -1,3 +1,4 @@
+import CaseForm from "@/components/platform/CaseForm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { levelFor } from "@/lib/site";
@@ -60,6 +61,12 @@ export default async function Landing({
       <header>
         <Brand />
         <nav>
+          <Link href={(inviter ? "/?ref=" + inviter.slug : "/") + "#demo"}>
+            Demo
+          </Link>
+          <Link href={(inviter ? "/?ref=" + inviter.slug : "/") + "#disenos"}>
+            Diseños
+          </Link>
           <Link href={(inviter ? "/?ref=" + inviter.slug : "/") + "#planes"}>
             Planes
           </Link>
@@ -111,7 +118,14 @@ export default async function Landing({
           </>
         ) : (
           <>
-            <Pitch signup={signup} />
+            <Pitch
+              signup={signup}
+              plans={plans.map(({ name, cents, seats }) => ({
+                name,
+                cents,
+                seats,
+              }))}
+            />
             {plans.length > 0 ? (
               <>
                 <Pricing
@@ -138,8 +152,13 @@ export default async function Landing({
             )}
           </>
         )}
+        <CaseForm sales />
         <Install />
-        <section className="btCard" aria-label="Preguntas frecuentes">
+        <section
+          className="btCard"
+          id="ventas"
+          aria-label="Preguntas frecuentes"
+        >
           <h2>Antes de empezar</h2>
           <details>
             <summary>¿Qué necesito para recibir reservas?</summary>

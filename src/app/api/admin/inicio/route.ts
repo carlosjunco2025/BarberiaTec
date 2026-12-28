@@ -1,3 +1,10 @@
+import {
+  getSite,
+  isTemplate,
+  layoutFor,
+  levelFor,
+  planIssue,
+} from "@/lib/site";
 import { z } from "zod";
 import { Prisma, ServiceCategory } from "@prisma/client";
 import bcrypt from "bcryptjs";
@@ -13,6 +20,7 @@ const schema = z.discriminatedUnion("action", [
   z
     .object({
       action: z.literal("brand"),
+      template: z.string().max(30).optional(),
       version: z.iso.datetime(),
       primaryColor: z.string().regex(/^#[a-f0-9]{6}$/i),
       address: z.string().trim().max(220),
@@ -84,7 +92,11 @@ export async function POST(req: Request) {
       const where = { barbershopId };
       const shop = await tx.barbershop.findUniqueOrThrow({
         where: { id: barbershopId },
-        include: { activation: true, subscription: true },
+        include: {
+          activation: true,
+          subscription: { include: { plan: true } },
+          site: { select: { version: true } },
+        },
       });
       if (!accessible(shop.subscription))
         throw new Rule("Revisa tu suscripción.");
@@ -94,6 +106,24 @@ export async function POST(req: Request) {
           shop.activation?.brandAt
         )
           throw new Rule("Los datos cambiaron. Recarga la página.");
+        if (d.template) {
+          if (shop.site || !isTemplate(d.template))
+            throw new Rule("El diseño cambió. Recarga la página.");
+          const site = {
+            ...getSite({
+              ...shop,
+              primaryColor: d.primaryColor,
+              address: d.address,
+            }),
+            theme: d.template,
+            order: layoutFor(d.template),
+          };
+          const issue = planIssue(site, levelFor(shop.subscription?.plan.name));
+          if (issue) throw new Rule(issue);
+          await tx.siteEdition.create({
+            data: { barbershopId, version: 1, published: JSON.stringify(site) },
+          });
+        }
         await tx.barbershop.update({
           where: { id: barbershopId },
           data: {
