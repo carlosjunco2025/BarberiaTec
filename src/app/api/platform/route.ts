@@ -1,3 +1,5 @@
+import { sample } from "@/lib/pilot";
+import { getSite, layoutFor, levelFor, planIssue } from "@/lib/site";
 import { codes } from "@/lib/test-payments";
 import { loopback } from "@/server/guard";
 import { gateway } from "@/server/payment";
@@ -25,6 +27,7 @@ const id = z.string().min(1).max(100);
 const name = z.string().trim().min(2).max(80);
 const ref = z.string().trim().min(4).max(80).toUpperCase();
 const reserved = [
+  "muestra",
   "vista-previa",
   "legal",
   "privacidad",
@@ -49,6 +52,10 @@ const order = { ...shop, order: id };
 const schema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("create"),
+    demo: z
+      .string()
+      .regex(/^[a-f0-9]{48}$/)
+      .optional(),
     proof: z.string().max(4096).optional(),
     terms: z.string().optional(),
     referral: z
@@ -232,6 +239,70 @@ export async function POST(req: Request) {
             },
           });
           shopId = store.id;
+          if (d.demo) {
+            const lead = await tx.prospect.findUnique({
+              where: { token: d.demo },
+            });
+            if (
+              !lead?.demo ||
+              !lead.expires ||
+              lead.expires <= new Date() ||
+              lead.shopId
+            )
+              throw new Rule("Esta demostración ya no está disponible.");
+            const cfg = sample.parse(JSON.parse(lead.demo));
+            const site = {
+              ...getSite({
+                ...store,
+                primaryColor: cfg.color,
+                logoUrl: cfg.logo,
+              }),
+              theme: cfg.theme,
+              order: layoutFor(cfg.theme),
+            };
+            if (planIssue(site, levelFor(plan.name)) || plan.seats < cfg.staff)
+              throw new Rule(
+                "Elige un plan compatible con la plantilla y el tamaño del equipo.",
+              );
+            const claim = await tx.prospect.updateMany({
+              where: {
+                token: d.demo,
+                shopId: null,
+                expires: { gt: new Date() },
+              },
+              data: {
+                shopId,
+                token: null,
+                demo: null,
+                expires: null,
+                stage: "trial",
+                notes:
+                  "Alta desde la demo · " +
+                  new Date().toISOString() +
+                  "\n" +
+                  lead.notes,
+              },
+            });
+            if (!claim.count) throw new Rule("Esta demostración ya se activó.");
+            await tx.barbershop.update({
+              where: { id: shopId },
+              data: { primaryColor: cfg.color, logoUrl: cfg.logo || null },
+            });
+            await tx.siteEdition.create({
+              data: {
+                barbershopId: shopId,
+                version: 1,
+                published: JSON.stringify(site),
+              },
+            });
+            await tx.service.createMany({
+              data: cfg.services.map((s) => ({
+                ...s,
+                barbershopId: shopId,
+                category: "CORTE" as const,
+              })),
+            });
+          }
           const inviter =
             !central && d.referral
               ? await tx.barbershop.findFirst({
@@ -250,6 +321,7 @@ export async function POST(req: Request) {
             data: {
               barbershopId: shopId,
               referredBy: inviter?.id,
+              brandAt: d.demo ? new Date() : null,
               channel: central ? "central" : inviter ? "referral" : "web",
             },
           });

@@ -18,6 +18,7 @@ export default function robots(): MetadataRoute.Robots {
         "/barbero",
         "/login",
         "/vista-previa",
+        "/muestra/",
         "/*/cola",
         "/*/mi-cita",
         "/recuperar",

@@ -1,3 +1,4 @@
+import AccessAlert from "@/components/platform/AccessAlert";
 import { Credit } from "@/components/platform/Credit";
 import { Readiness } from "@/components/platform/Readiness";
 import { redirect } from "next/navigation";
@@ -148,6 +149,7 @@ export default async function Central({
     <div className="bt">
       <Header central />
       <main>
+        <AccessAlert central id={a.user.id} />
         <span className="btOver">Administración central</span>
         <h1>
           {tab === "planes"

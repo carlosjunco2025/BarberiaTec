@@ -1,3 +1,4 @@
+import Safety from "./Safety";
 import { auth } from "@/lib/auth";
 import { Password } from "./password";
 import { redirect } from "next/navigation";
@@ -20,6 +21,7 @@ export default async function Page() {
       </Link>
       <h1 className="text-3xl">Mi cuenta</h1>
       <Password />
+      <Safety />
     </main>
   );
 }

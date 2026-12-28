@@ -1,16 +1,21 @@
 import { centralFactor, quota } from "@/server/guard";
 import { version } from "@/server/access";
 import { Role } from "@prisma/client";
-import NextAuth from "next-auth";
+import { verify, record } from "@/server/factors";
+import { loopback } from "@/server/guard";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
+class SecondStep extends CredentialsSignin {
+  code = "factor";
+}
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z.string().min(6).max(256),
-  otp: z.string().max(8).optional(),
+  otp: z.string().max(16).optional(),
 });
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
@@ -21,7 +26,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const parsed = loginSchema.safeParse(credentials);
         if (
           !parsed.success ||
@@ -30,7 +35,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         const user = await prisma.user.findUnique({
           where: { email: parsed.data.email },
-          include: { barber: { select: { active: true } } },
+          include: {
+            security: { select: { userId: true } },
+            barber: { select: { active: true } },
+          },
         });
         if (!user || (user.role === "BARBER" && !user.barber?.active))
           return null;
@@ -38,13 +46,34 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           parsed.data.password,
           user.passwordHash,
         );
-        if (!ok) return null;
-        if (
-          user.role === "SUPER_ADMIN" &&
-          !(await centralFactor(user.id, parsed.data.otp))
-        )
+        const ua = request.headers.get("user-agent") || "";
+        if (!ok) {
+          await record(user.id, ua, true);
           return null;
+        }
+        const code = parsed.data.otp;
+        const legacy =
+          user.role === "SUPER_ADMIN" &&
+          (!loopback() || !!process.env.CENTRAL_TOTP_SECRET);
+        if (user.security || legacy) {
+          if (!code) throw new SecondStep();
+          if (
+            !(user.security
+              ? await verify(user.id, code)
+              : await centralFactor(user.id, code))
+          ) {
+            await record(user.id, ua, true);
+            throw new SecondStep();
+          }
+        }
+        const access = await record(
+          user.id,
+          ua,
+          false,
+          code?.length === 16 && !!user.security,
+        );
         return {
+          deviceId: access.id,
           id: user.id,
           credentialVersion: version(user.passwordHash),
           email: user.email,
@@ -58,15 +87,24 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
+        token.deviceId = user.deviceId;
         token.credentialVersion = user.credentialVersion;
         token.role = user.role;
         token.barbershopId = user.barbershopId ?? null;
       }
       if (!user) {
-        if (!token.sub) return null;
+        if (!token.sub || typeof token.deviceId !== "string") return null;
         const fresh = await prisma.user.findUnique({
           where: { id: token.sub },
           select: {
+            logins: {
+              where: {
+                id: token.deviceId,
+                revoked: false,
+                expires: { gt: new Date() },
+              },
+              select: { id: true },
+            },
             passwordHash: true,
             role: true,
             barbershopId: true,
@@ -75,6 +113,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         });
         if (
           !fresh ||
+          !fresh.logins.length ||
           version(fresh.passwordHash) !== token.credentialVersion ||
           (fresh.role === "BARBER" && !fresh.barber?.active)
         )
@@ -86,12 +125,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
     async session({ session, token }) {
       if (session.user) {
+        if (typeof token.deviceId === "string")
+          session.user.deviceId = token.deviceId;
         if (token.sub) session.user.id = token.sub;
         session.user.role = z.enum(Role).safeParse(token.role).data;
         session.user.barbershopId =
           typeof token.barbershopId === "string" ? token.barbershopId : null;
       }
       return session;
+    },
+  },
+  events: {
+    async signOut(message) {
+      if ("token" in message && typeof message.token?.deviceId === "string")
+        await prisma.deviceAccess.updateMany({
+          where: { id: message.token.deviceId },
+          data: { revoked: true },
+        });
     },
   },
   pages: {

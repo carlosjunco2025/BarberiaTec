@@ -1,3 +1,4 @@
+import AccessAlert from "@/components/platform/AccessAlert";
 import { Notices } from "./Notices";
 import { addDays } from "date-fns";
 import { redirect } from "next/navigation";
@@ -35,6 +36,7 @@ export default async function AdminLayout({
           owner={auth.role !== "RECEPTION"}
         />
         <main id="panel-main">
+          <AccessAlert id={auth.session.user.id} />
           {sub &&
             (sub.trial ||
               sub.cancelAtEnd ||
