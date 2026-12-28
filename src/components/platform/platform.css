@@ -255,3 +255,34 @@
     font-size: 20px;
   }
 }
+
+.bt .pilotToggle {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .bt .pilotToggle {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .bt #central-links {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .bt #central-links[data-open="false"] {
+    display: none;
+  }
+  .bt #central-links :is(a, button) {
+    padding: 12px 8px;
+    text-align: left;
+    min-height: 44px;
+    background: #ffffff05;
+  }
+}

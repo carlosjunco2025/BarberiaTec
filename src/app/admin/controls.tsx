@@ -67,6 +67,7 @@ const groups = [
       ["caja", "Caja", Wallet],
       ["comisiones", "Comisiones", Percent],
       ["informes", "Informes", FileChartColumn],
+      ["valor", "Informe de valor", ChartColumn],
     ],
   ],
   [

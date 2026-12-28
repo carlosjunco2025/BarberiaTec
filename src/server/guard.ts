@@ -43,9 +43,11 @@ export function requestError(req: Request) {
   const maxBytes =
     new URL(req.url).pathname === "/api/admin/diseno"
       ? 8 * 1024 * 1024
-      : ["/api/barbero/ficha", "/api/admin/support"].includes(
-            new URL(req.url).pathname,
-          )
+      : [
+            "/api/barbero/ficha",
+            "/api/admin/support",
+            "/api/admin/prospect",
+          ].includes(new URL(req.url).pathname)
         ? 950000
         : new URL(req.url).pathname === "/api/admin/import"
           ? 240000

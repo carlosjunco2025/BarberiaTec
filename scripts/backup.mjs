@@ -29,7 +29,7 @@ const tables = [
   "noticeRead",
   "bookingPolicy",
   "barberGoal",
-  "rewardsPolicy","promotion","loyaltyEntry","marketingPermission","campaignContact","subscriptionCredit","testPolicy","testPayment","testEvent","activation","walkInDesk","walkIn","shopAutomation","appointmentDeposit","recoveryJob","memberPlan","memberPass","passPayment","passUsage","cutRecord","photoPermission","cutPhoto","leaveRequest","supply","supplyDose","supplyMove","supportCase","launchDay",
+  "rewardsPolicy","promotion","loyaltyEntry","marketingPermission","campaignContact","subscriptionCredit","testPolicy","testPayment","testEvent","activation","walkInDesk","walkIn","shopAutomation","appointmentDeposit","recoveryJob","memberPlan","memberPass","passPayment","passUsage","cutRecord","photoPermission","cutPhoto","leaveRequest","supply","supplyDose","supplyMove","supportCase","launchDay","prospect","accountFactor","deviceAccess",
 ];
 const header = Buffer.from("BT01");
 const key = Buffer.from(process.env.BACKUP_KEY || "", "base64");
@@ -64,7 +64,8 @@ async function backup() {
     const [membership]=await db.$queryRaw`SELECT to_regclass('"MemberPlan"') IS NOT NULL AS ok`;
     const [ops]=await db.$queryRaw`SELECT to_regclass('"Supply"') IS NOT NULL AS ok`;
     const [launch]=await db.$queryRaw`SELECT to_regclass('"LaunchDay"') IS NOT NULL AS ok`;
-    const included = tables.slice(0, !info.ok ? 14 : !studio.ok ? 18 : !policy.ok ? 21 : !goals.ok ? 22 : !club.ok ? 23 : !credit.ok ? 28 : !lab.ok ? 29 : !growth.ok ? 32 : !walk.ok ? 33 : !automation.ok ? 35 : !membership.ok ? 38 : !ops.ok ? tables.indexOf("supply") : !launch.ok ? tables.indexOf("supportCase") : tables.length);
+    const [pilot]=await db.$queryRaw`SELECT to_regclass('"DeviceAccess"') IS NOT NULL AS ok`;
+    const included = tables.slice(0, !info.ok ? 14 : !studio.ok ? 18 : !policy.ok ? 21 : !goals.ok ? 22 : !club.ok ? 23 : !credit.ok ? 28 : !lab.ok ? 29 : !growth.ok ? 32 : !walk.ok ? 33 : !automation.ok ? 35 : !membership.ok ? 38 : !ops.ok ? tables.indexOf("supply") : !launch.ok ? tables.indexOf("supportCase") : !pilot.ok ? tables.indexOf("prospect") : tables.length);
     const rows = await db.$transaction(
       // Antes de migrar, el cliente regenerado ya conoce autoCents pero la tabla aún no.
       included.map((t) => t === "appointment" ? db.$queryRaw`SELECT * FROM "Appointment"`
@@ -110,7 +111,7 @@ async function restore() {
     throw Error("destination");
   const data = open(await readFile(process.argv[3]));
   if (
-    [14, 18, 21, 22, 23, 28, 29, 32, 33, 35, 38, tables.indexOf("supply"), tables.indexOf("supportCase")].includes(data.tables.length) &&
+    [14, 18, 21, 22, 23, 28, 29, 32, 33, 35, 38, tables.indexOf("supply"), tables.indexOf("supportCase"), tables.indexOf("prospect")].includes(data.tables.length) &&
     JSON.stringify(data.tables) === JSON.stringify(tables.slice(0, data.tables.length))
   ) {
     data.tables = tables;
@@ -126,6 +127,7 @@ async function restore() {
           if (await tx[t].count()) throw Error("nonempty");
         for (const [i, t] of tables.entries()) {
           const items = data.rows[i];
+            if(t==="deviceAccess")for(const item of items)item.revoked=true;
           if (t==="cutPhoto")for(const item of items)item.content=Buffer.from(item.content.data??item.content);
           if(t==="barber"||t==="appointment"){
               const column=t==="barber"?"serviceRates":"ticket";
@@ -140,6 +142,8 @@ async function restore() {
       },
       { timeout: 120000, isolationLevel: "Serializable" },
     );
+    await mkdir(dir,{recursive:true});
+    await writeFile(join(dir,"restore-verified.json"),JSON.stringify({at:new Date().toISOString(),stamp:data.stamp}),{mode:0o600});
     console.log(
       "Restauración verificada",
       data.rows.map((r) => r.length).join(","),

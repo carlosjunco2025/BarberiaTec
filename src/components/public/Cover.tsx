@@ -12,11 +12,12 @@ import Link from "next/link";
 import { PublicImage } from "./PublicImage";
 import type { Site } from "@/lib/site";
 type Props = {
+  preview?: boolean;
   site: Site;
   shop: { slug: string; name: string; address: string | null };
   services: { name: string; price: number; id: string; durationMin: number }[];
 };
-export function Cover({ site, shop, services }: Props) {
+export function Cover({ site, shop, services, preview = false }: Props) {
   const { theme, slides } = site;
   const [index, jump] = useState(0),
     [pause, stop] = useState(false),
@@ -55,7 +56,9 @@ export function Cover({ site, shop, services }: Props) {
           key={photo.image}
           priority
           className="absolute inset-0 size-full"
-          slot={"slides-"+idx} framing={photo.framing} src={photo.image}
+          slot={"slides-" + idx}
+          framing={photo.framing}
+          src={photo.image}
           alt={photo.title}
         />
       )}
@@ -71,12 +74,18 @@ export function Cover({ site, shop, services }: Props) {
   const intro = <p className="folioIntro">{site.intro}</p>;
   const base = "/" + shop.slug;
   const book = (
-    <Link className="folioBook" href={base + "/reservar"}>
+    <Link
+      className="folioBook"
+      href={preview ? "#simular" : base + "/reservar"}
+    >
       Reservar cita <ArrowUpRight size={19} />
     </Link>
   );
   const browse = (
-    <Link className="folioBrowse" href={base + "/servicios"}>
+    <Link
+      className="folioBrowse"
+      href={preview ? "#simular" : base + "/servicios"}
+    >
       Ver servicios <ArrowRight size={16} />
     </Link>
   );
@@ -131,7 +140,11 @@ export function Cover({ site, shop, services }: Props) {
       {services.slice(0, 3).map((s) => (
         <Link
           key={s.id}
-          href={base + "/reservar?serviceId=" + encodeURIComponent(s.id)}
+          href={
+            preview
+              ? "#simular"
+              : base + "/reservar?serviceId=" + encodeURIComponent(s.id)
+          }
         >
           <strong>{s.name}</strong>
           <span>{s.durationMin} min</span>
@@ -203,7 +216,9 @@ export function Cover({ site, shop, services }: Props) {
             {slides.length > 1 && (
               <figure>
                 <PublicImage
-                  slot={"slides-"+((idx+1)%slides.length)} framing={other.framing} src={other.image}
+                  slot={"slides-" + ((idx + 1) % slides.length)}
+                  framing={other.framing}
+                  src={other.image}
                   alt={other.title}
                   className="size-full"
                 />

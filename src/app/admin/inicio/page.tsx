@@ -129,7 +129,7 @@ export default async function Start() {
     ["Disponibilidad", !!turn],
   ] as const;
   const origin =
-    process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "";
+    process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "";
   const paid = shop.invitations.filter(
     (i) => i.shop.subscription?.orders.length,
   ).length;

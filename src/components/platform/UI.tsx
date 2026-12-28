@@ -1,3 +1,4 @@
+import CentralNav from "./CentralNav";
 import PublicSignup from "./PublicSignup";
 import { loopback } from "@/server/guard";
 import { Code } from "./Code";
@@ -33,10 +34,12 @@ export function Header({ central = false }: { central?: boolean }) {
   return (
     <header>
       <Brand />
-      <nav>
+      <CentralNav central={central}>
         {central ? (
           <>
             <Link href="/plataforma">Central</Link>
+            <Link href="/plataforma/ventas">Ventas</Link>
+            <Link href="/plataforma/lanzamiento">Lanzamiento</Link>
             <Link href="/plataforma/crecimiento">Crecimiento</Link>
             <Link href="/plataforma?tab=planes">Planes</Link>
             <Link href="/plataforma?tab=cobros">Cobros</Link>
@@ -48,7 +51,7 @@ export function Header({ central = false }: { central?: boolean }) {
         )}
         <Link href="/cuenta">Cuenta</Link>
         <Exit />
-      </nav>
+      </CentralNav>
     </header>
   );
 }
@@ -73,12 +76,14 @@ export function PlanSelect({
   );
 }
 export function Signup({
+  demo,
   plans,
   referral,
   signup = false,
   initial,
 }: {
   plans: CommercialPlan[];
+  demo?: { token: string; name: string };
   referral?: string;
   signup?: boolean;
   initial?: string;
@@ -86,6 +91,7 @@ export function Signup({
   if (signup)
     return (
       <PublicSignup
+        demo={demo}
         referral={referral}
         verification={mailOn() ? <Code signup /> : null}
       >
