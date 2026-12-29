@@ -84,6 +84,10 @@ try {
     issues.push("Publica al menos un plan.");
   if (!env.SAAS_PAYMENT_INSTRUCTIONS)
     issues.push("Configura SAAS_PAYMENT_INSTRUCTIONS.");
+  const [sales] = await db.$queryRaw`SELECT bool_and(to_regclass(quote_ident(t)) IS NOT NULL) AS ok FROM unnest(ARRAY['Founder','Reward','Campaign','Quote','Voucher','Outreach','Story','Attribution']) AS names(t)`;
+  if(!sales.ok)issues.push("Falta actualizar las tablas de la fase 24.");
+  const budget=Number(process.env.BT_DB_BUDGET_MB || 500);
+  if(!Number.isFinite(budget)||budget<=0)issues.push("Revisa BT_DB_BUDGET_MB.");
   const [pilot]=await db.$queryRaw`SELECT to_regclass('"Activation"') IS NOT NULL AND to_regclass('"WalkInDesk"') IS NOT NULL AND to_regclass('"WalkIn"') IS NOT NULL AS ok`;
   if(!pilot.ok)issues.push("Falta actualizar las tablas de activación y cola.");
   const [guard] =

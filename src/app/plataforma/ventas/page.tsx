@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { Header } from "@/components/platform/UI";
 import { signals, link } from "@/lib/pilot";
 import { localDateKey } from "@/lib/public-booking";
+import Tools from "./Tools";
+import { campaign, rate } from "@/server/founders";
 import Board from "./Board";
 import "@/components/platform/pilot.css";
 import "./sales.css";
@@ -81,6 +83,15 @@ export default async function Page() {
       select: { name: true, cents: true },
     }),
   ]);
+  const [agents, assignments, offer] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: "SUPER_ADMIN", barbershopId: null },
+      select: { id: true, name: true },
+    }),
+    prisma.outreach.findMany(),
+    campaign(prisma),
+  ]);
+  const meta = new Map(assignments.map((a) => [a.prospectId, a]));
   const origin = (
     process.env.NEXTAUTH_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
@@ -91,6 +102,16 @@ export default async function Page() {
       <Header central />
       <main className="pilot">
         <Board
+          fields={leads.map((l) => {
+            const a = meta.get(l.id);
+            return [
+              a?.district,
+              a?.source,
+              agents.find((p) => p.id === a?.seller)?.name,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+          })}
           plans={plans}
           today={localDateKey(now)}
           cards={leads.map((l) => ({
@@ -113,6 +134,32 @@ export default async function Page() {
                 timeZone: "America/Lima",
               }) || "",
           }))}
+        />
+        <Tools
+          agents={agents}
+          origin={origin}
+          plans={plans.map((p) => ({
+            ...p,
+            offer: rate(p.cents, offer.live ? offer.c : null),
+          }))}
+          leads={leads.map((l) => {
+            const a = meta.get(l.id);
+            return {
+              id: l.id,
+              name: l.name,
+              phone: l.phone,
+              district: a?.district || "",
+              source: a?.source || "",
+              seller: a?.seller || "",
+              visit: a?.visit
+                ? new Date(+a.visit - 5 * 3600000).toISOString().slice(0, 16)
+                : "",
+              demo:
+                l.token && l.expires && l.expires > now
+                  ? origin + "/muestra/" + l.token
+                  : "",
+            };
+          })}
         />
         <section id="pruebas" className="pane">
           <span className="tag">

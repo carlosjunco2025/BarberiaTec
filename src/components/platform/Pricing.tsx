@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, ShieldCheck, Scissors, Users, Building2 } from "lucide-react";
 import "./pricing.css";
 type Plan = {
+  standard?: number;
   id: string;
   name: string;
   seats: number;
@@ -32,10 +33,12 @@ export default function Pricing({
   plans,
   signup,
   referral,
+  tracking,
 }: {
   plans: Plan[];
   signup: boolean;
   referral?: string;
+  tracking?: { seller: string; source: string };
 }) {
   const [annual, set] = useState(false);
   const recommended = plans.find((p) => p.level === 1);
@@ -74,6 +77,11 @@ export default function Pricing({
                 <Icon aria-hidden size={24} />
               </h3>
               <p>{audiences[p.level]}</p>
+              {p.standard && p.standard !== p.cents ? (
+                <small>
+                  Fundador · Regular <s>S/ {p.standard / 100}/mes</s>
+                </small>
+              ) : null}
               <div className="priceFigure">
                 <strong>
                   S/{" "}
@@ -105,7 +113,17 @@ export default function Pricing({
               </ul>
               {signup ? (
                 <Link
-                  href={"/?plan=" + p.id + (referral ? "&ref=" + referral : "")}
+                  href={
+                    "/?plan=" +
+                    p.id +
+                    (referral ? "&ref=" + referral : "") +
+                    (tracking?.seller
+                      ? "&seller=" + encodeURIComponent(tracking.seller)
+                      : "") +
+                    (tracking?.source
+                      ? "&utm_source=" + encodeURIComponent(tracking.source)
+                      : "")
+                  }
                 >
                   Probar 14 días · {p.name}
                 </Link>

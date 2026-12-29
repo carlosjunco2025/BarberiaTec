@@ -17,6 +17,13 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   icons: { apple: "/bt-192.png", icon: "/bt-192.png" },
   applicationName: "BarberiaTec",
+  openGraph: {
+    title: "BarberiaTec · Agenda digital para barberías en Perú",
+    description:
+      "Reservas, caja y comisiones en una sola plataforma. Prueba 14 días sin tarjeta.",
+    locale: "es_PE",
+    type: "website",
+  },
   title: "BarberiaTec · Reservas y gestión de barberías",
   description:
     "Agenda, ventas y comisiones para barberías. Crea tu página de reservas y prueba BarberiaTec durante 14 días.",

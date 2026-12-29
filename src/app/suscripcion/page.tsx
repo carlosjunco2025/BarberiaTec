@@ -1,3 +1,5 @@
+import { deal, rate } from "@/server/founders";
+import Wallet from "@/components/platform/Wallet";
 import { ArrowLeft, FlaskConical } from "lucide-react";
 import { loopback } from "@/server/guard";
 import { Credit } from "@/components/platform/Credit";
@@ -65,7 +67,13 @@ export default async function Subscription() {
   });
   const total = s.credits.reduce((n, r) => n + r.cents, 0);
   const open = s.orders.find((o) => o.state === "OPEN");
-  const price = open?.cents ?? s.plan.cents;
+  const promo = await deal(prisma, id);
+  const founder = await prisma.founder.findUnique({ where: { shopId: id } });
+  const quote = open
+    ? await prisma.quote.findUnique({ where: { orderId: open.id } })
+    : null;
+  const current = rate(s.plan.cents, promo);
+  const price = open?.cents ?? current;
   const now = new Date();
   const pending = s.orders.find((o) => o.state === "REVIEW");
   return (
@@ -80,6 +88,34 @@ export default async function Subscription() {
             <div>
               <span className="btOver">{s.barbershop.name}</span>
               <h1>Mi suscripción</h1>
+              {founder && (
+                <p className="btOver">
+                  Fundador · Beneficio hasta {date(founder.until)}
+                </p>
+              )}
+              {promo && (
+                <p>
+                  Tarifa promocional sujeta a confirmación en la orden. La
+                  autorización automática se detiene si cambia el importe.
+                </p>
+              )}
+              {quote && (
+                <p>
+                  Orden promocional válida hasta{" "}
+                  {quote.until.toLocaleString("es-PE", {
+                    timeZone: "America/Lima",
+                  })}{" "}
+                  (Lima). Si caducó, solicita una nueva antes de pagar.
+                </p>
+              )}
+              {open &&
+                !pay &&
+                !s.autoCents &&
+                !s.suspended &&
+                !s.cancelAtEnd &&
+                (!quote || quote.until > now) && (
+                  <Wallet order={open.id} cents={open.cents} />
+                )}
             </div>
             <div className="subLinks">
               {accessible(s) && (
@@ -144,7 +180,7 @@ export default async function Subscription() {
                 (!open ||
                   (!pay &&
                     open.planId === s.planId &&
-                    price === s.plan.cents &&
+                    price === current &&
                     open.seats === s.seats)) && (
                   <>
                     <p>
@@ -157,17 +193,17 @@ export default async function Subscription() {
                     <Action
                       action="authorize"
                       shop={id}
-                      label={"Automatizar por " + pen(s.plan.cents) + "/mes"}
+                      label={"Automatizar por " + pen(current) + "/mes"}
                       ask={
                         "¿Autorizar el uso mensual de " +
-                        pen(s.plan.cents) +
+                        pen(current) +
                         " del saldo prepago para " +
                         s.plan.name +
                         "? No se cargará ninguna tarjeta ni billetera externa."
                       }
                     >
                       <input type="hidden" name="plan" value={s.planId} />
-                      <input type="hidden" name="cents" value={s.plan.cents} />
+                      <input type="hidden" name="cents" value={current} />
                       <input type="hidden" name="seats" value={s.plan.seats} />
                     </Action>
                   </>
@@ -238,7 +274,13 @@ export default async function Subscription() {
                       })}
                     </details>
                     <Action action="request" shop={id} label="Solicitar orden">
-                      <PlanSelect plans={plans} initial={s.planId} />
+                      <PlanSelect
+                        plans={plans.map((p) => ({
+                          ...p,
+                          cents: rate(p.cents, promo),
+                        }))}
+                        initial={s.planId}
+                      />
                     </Action>
                   </>
                 )}

@@ -16,10 +16,12 @@ import Studio from "./Studio";
 const columns = Object.entries(stages);
 export default function Board({
   cards,
+  fields,
   today,
   plans,
 }: {
   cards: Card[];
+  fields: string[];
   today: string;
   plans: { name: string; cents: number }[];
 }) {
@@ -70,7 +72,9 @@ export default function Board({
     }
   }
   const visible = (due ? pending : cards).filter((c) =>
-    (c.name + " " + c.phone).toLowerCase().includes(filter.toLowerCase()),
+    (c.name + " " + c.phone + " " + fields[cards.indexOf(c)])
+      .toLowerCase()
+      .includes(filter.toLowerCase()),
   );
   return (
     <>
@@ -102,7 +106,7 @@ export default function Board({
           style={{ maxWidth: 320 }}
           type="search"
           aria-label="Buscar contacto"
-          placeholder="Buscar barbería o WhatsApp"
+          placeholder="Local, distrito, vendedor o teléfono"
           value={filter}
           onChange={(e) => search(e.target.value)}
         />
@@ -110,6 +114,9 @@ export default function Board({
           <Clock3 size={16} />
           {due ? "Ver todos" : "Pendientes"}
         </button>
+        <a href="#kit" className="cta quiet">
+          Agenda y kit ↓
+        </a>
         <a href="#pruebas" className="cta quiet">
           Pruebas ↓
         </a>
@@ -166,6 +173,7 @@ export default function Board({
                     {c.name}
                   </span>
                   <small>{cash(c.cents)} / mes</small>
+                  <span>{fields[cards.indexOf(c)]}</span>
                   {c.url && (
                     <span>
                       <ScanLine size={15} />

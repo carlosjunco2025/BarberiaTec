@@ -832,3 +832,67 @@ model DeviceAccess {
  alert String?
  @@index([userId,createdAt])
 }
+
+model Founder {
+ shopId String @id
+ owner String @unique
+ starts DateTime
+ until DateTime
+ discount Int
+}
+model Reward {
+ invited String @id
+ inviter String
+ days Int
+ createdAt DateTime @default(now())
+ @@index([inviter])
+}
+model Campaign {
+ id String @id
+ enabled Boolean @default(false)
+ discount Int
+ limit Int
+ ends DateTime
+ cost Int
+ goal Int
+ actor String
+ createdAt DateTime @default(now())
+ @@index([createdAt])
+}
+model Quote {
+ orderId String @id
+ shopId String
+ discount Int
+ standard Int
+ until DateTime
+ owner String?
+ createdAt DateTime @default(now())
+}
+model Voucher {
+ orderId String @id
+ method String
+ ref String @unique
+ image String
+ createdAt DateTime @default(now())
+}
+model Outreach {
+ prospectId String @id
+ district String
+ seller String
+ visit DateTime?
+ source String
+}
+model Story {
+ slug String @id
+ title String
+ summary String
+ body String
+ kind String
+ published Boolean
+ updatedAt DateTime @updatedAt
+}
+model Attribution {
+ shopId String @id
+ seller String
+ source String
+}

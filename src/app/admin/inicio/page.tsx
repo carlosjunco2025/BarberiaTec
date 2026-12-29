@@ -130,6 +130,10 @@ export default async function Start() {
   ] as const;
   const origin =
     process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "";
+  const rewards = await prisma.reward.findMany({
+    where: { inviter: shop.id },
+    orderBy: { createdAt: "desc" },
+  });
   const paid = shop.invitations.filter(
     (i) => i.shop.subscription?.orders.length,
   ).length;
@@ -198,10 +202,23 @@ export default async function Start() {
           <h2>Invita a otra barbería</h2>
           <p>
             Comparte tu enlace. Contamos una recomendación cuando otra barbería
-            crea su cuenta y una conversión al verificar su primer pago. No se
-            aplican descuentos ni cargos.
+            crea su cuenta y una conversión al verificar su primer pago. Por
+            cada primera cuota verificada puedes recibir 15 días adicionales,
+            hasta diez recomendaciones válidas. Se excluyen autorreferidos,
+            invitaciones recíprocas y teléfonos coincidentes.
           </p>
           <Share origin={origin} slug={shop.slug} name={shop.name} invite />
+          <details>
+            <summary>Historial · {rewards.length * 15} días concedidos</summary>
+            {rewards.map((r) => (
+              <p key={r.invited}>
+                {r.createdAt.toLocaleDateString("es-PE", {
+                  timeZone: "America/Lima",
+                })}{" "}
+                · +{r.days} días
+              </p>
+            ))}
+          </details>
         </div>
         <div className="startStats">
           <strong>{shop.invitations.length}</strong> Registros{" "}

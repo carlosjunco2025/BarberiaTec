@@ -1,0 +1,39 @@
+name: barberiatec-preview
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: preview
+      POSTGRES_PASSWORD: ${PREVIEW_DB_KEY:?Usa 32 bytes hexadecimales}
+    volumes:
+      - previewdb:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "preview"]
+      interval: 5s
+      retries: 15
+      timeout: 3s
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3313:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:${PREVIEW_DB_KEY}@postgres:5432/preview
+      NEXTAUTH_SECRET: ${PREVIEW_SECRET:?Usa un secreto nuevo}
+      PLATFORM_EMAIL: ${PREVIEW_EMAIL:?Correo de demostración}
+      PLATFORM_PASSWORD: ${PREVIEW_PASSWORD:?Clave de prueba de 16 a 72 caracteres}
+      AUTH_URL: http://127.0.0.1:3313
+      NEXTAUTH_URL: http://127.0.0.1:3313
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3313
+      SAAS_SIGNUP: "off"
+      BT_MAIL_MODE: "off"
+      BT_PERU_SANDBOX: "off"
+      MP_MODE: "off"
+      MP_ENABLE_LIVE: "off"
+    command: ["sh","-c","npm run db:push -- --skip-generate && npm run saas:init && unset PLATFORM_PASSWORD && exec npm start"]
+volumes:
+  previewdb: {}
