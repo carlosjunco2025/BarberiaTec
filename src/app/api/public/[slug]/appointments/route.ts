@@ -32,12 +32,20 @@ export async function DELETE(_: Request, { params }: Params) {
   const { slug } = await params;
   const jar = await cookies();
   const token = jar.get(key(slug))?.value;
-  if (token)
-    await prisma.repeatBooking.deleteMany({ where: { hash: digest(token) } });
+  if (token && (await publicAccess(slug))) {
+    const shop = await prisma.barbershop.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+    if (shop)
+      await prisma.repeatBooking.deleteMany({
+        where: { hash: digest(token), barbershopId: shop.id },
+      });
+  }
   jar.delete(key(slug));
   return new Response(null, { status: 204 });
 }
-import { quota } from "@/server/guard";
+import { quota, readJson } from "@/server/guard";
 import { publicAccess } from "@/server/saas";
 import { assertBookable } from "@/server/booking";
 import { NextResponse } from "next/server";
@@ -64,8 +72,13 @@ export async function POST(
   const shop = await prisma.barbershop.findUnique({ where: { slug } });
   if (!shop) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const json = await req.json().catch(() => null);
-  const parsed = bodySchema.safeParse(json);
+  const json = await readJson(req);
+  if (!json.ok)
+    return NextResponse.json(
+      { error: json.status === 413 ? "Cuerpo demasiado grande" : "Datos inválidos" },
+      { status: json.status },
+    );
+  const parsed = bodySchema.safeParse(json.value);
   if (!parsed.success)
     return NextResponse.json(
       { error: "Datos inválidos", details: parsed.error.flatten() },
