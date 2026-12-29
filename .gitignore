@@ -45,3 +45,5 @@ next-env.d.ts
 
 /.local-saas/
 .netlify/
+
+/public/trimly-export/

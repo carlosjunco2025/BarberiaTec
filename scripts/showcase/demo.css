@@ -1,0 +1,154 @@
+body {
+  margin: 0;
+  --font-inter: Arial, sans-serif;
+  --font-playfair: Georgia, serif;
+}
+.public-site.atelier {
+  background: var(--public-bg);
+  color: var(--public-cream);
+  min-height: 100vh;
+}
+.notice28 {
+  padding: 10px 12px;
+  text-align: center;
+  background: var(--public-surface);
+  font:
+    600 12px/1.45 Arial,
+    sans-serif;
+}
+.nav28 {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 78px;
+  font-size: 15px;
+}
+.nav28 strong {
+  font-size: clamp(16px, 2vw, 24px);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.nav28 svg,
+.box28 small {
+  color: var(--public-accent);
+  flex-shrink: 0;
+}
+.nav28 button,
+.box28 button {
+  cursor: pointer;
+  min-height: 44px;
+}
+.public-site .box28 {
+  margin: auto;
+  width: min(94%, 485px);
+  max-height: 90dvh;
+  padding: 26px;
+  border: 1px solid var(--public-border);
+  border-radius: 10px;
+  background: var(--public-bg);
+  color: var(--public-cream);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.box28::backdrop {
+  background: #000a;
+  backdrop-filter: blur(5px);
+}
+.box28 h2 {
+  margin: 18px 0;
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-weight: bold;
+}
+.close28 {
+  float: right;
+  width: 44px;
+  display: grid;
+  place-content: center;
+}
+.box28 select,
+.slots28 button,
+.entry28 {
+  padding: 12px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--public-border);
+  border-radius: 5px;
+  background: var(--public-surface);
+  color: inherit;
+  font-size: 16px;
+}
+.box28 select {
+  margin: 6px 0 16px;
+}
+.box28 p {
+  margin: 15px 0;
+}
+.slots28 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.slots28 button {
+  text-align: center;
+  padding: 8px;
+}
+.slots28 button[aria-pressed="true"] {
+  border-color: var(--public-accent);
+  color: var(--public-accent);
+}
+.box28 .public-button,
+.nav28 .public-button {
+  padding: 12px 20px;
+}
+.box28 .public-button {
+  width: 100%;
+}
+.box28 button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.entry28 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+}
+.entry28 strong {
+  white-space: nowrap;
+}
+.foot28 {
+  padding-block: 48px;
+  line-height: 1.9;
+}
+.foot28 small {
+  display: block;
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .nav28 {
+    gap: 10px;
+    min-height: 66px;
+    flex-wrap: wrap;
+    padding-block: 12px;
+  }
+  .nav28 strong {
+    width: calc(100% - 62px);
+  }
+  .nav28 .public-button {
+    margin-left: auto;
+    padding: 8px 11px;
+  }
+  .nav28 button,
+  .nav28 a {
+    font-size: 13px;
+  }
+  .public-site .box28 {
+    padding: 18px;
+  }
+}

@@ -1,4 +1,5 @@
 "use client";
+import { Export } from "./Export";
 import { Studio, Opinions, type Catalog } from "./Studio";
 import { resize } from "@/lib/resize-photo";
 import { Live, type Data } from "./Live";
@@ -352,6 +353,7 @@ export function Editor({
     <div className="ed">
       <div className="ed-row">
         <h1>Diseño web</h1>
+        <Export data={content} site={site} hours={hours} disabled={busy||!!issue} dirty={dirty}/>
         <a href={"/" + slug} target="_blank" rel="noreferrer">
           Ver web publicada <ExternalLink size={15} />
         </a>

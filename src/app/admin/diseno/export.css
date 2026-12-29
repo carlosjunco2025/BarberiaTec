@@ -1,0 +1,78 @@
+.desk .ed button.export28 {
+  background: #63e5d3;
+  color: #072523;
+  font-weight: 700;
+  border-color: transparent;
+  min-height: 44px;
+}
+.ed dialog.exportPanel {
+  margin: auto;
+  width: min(94%, 550px);
+  padding: clamp(18px, 4vw, 32px);
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  border: 1px solid #344958;
+  border-radius: 10px;
+  background: linear-gradient(130deg, #152333, #09121d);
+  color: #eef6ff;
+  overflow-wrap: anywhere;
+}
+.exportPanel::backdrop {
+  background: #030913bd;
+  backdrop-filter: blur(5px);
+}
+.exportPanel small,
+.exportPanel b {
+  color: #63e5d3;
+  letter-spacing: 0.11em;
+  font-weight: 700;
+}
+.ed .exportPanel h2 {
+  font-size: clamp(23px, 4vw, 30px);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  margin: 16px 0 10px;
+}
+.ed .exportPanel p,
+.ed .exportPanel li,
+.ed .exportPanel label {
+  font-size: 15px;
+  color: #c5d5e5;
+  line-height: 1.55;
+  margin: 16px 0;
+}
+.ed .exportPanel ol {
+  padding-left: 20px;
+  list-style: decimal;
+}
+.exportPanel .closeExport {
+  float: right;
+}
+.counts28 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block: 1px solid #314253;
+  padding-block: 14px;
+  font-size: 13px;
+}
+.counts28 b {
+  font-size: 24px;
+  display: block;
+}
+.ed .exportPanel label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ed .exportPanel input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  accent-color: #63e5d3;
+}
+.exportPanel .export28 {
+  width: 100%;
+}
+.ed .exportPanel p[role="alert"] {
+  color: #ffbcb9;
+}

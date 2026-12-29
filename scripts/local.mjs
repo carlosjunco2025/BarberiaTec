@@ -192,6 +192,7 @@ async function main() {
     npm("run", "backup");
 
     console.log("Cuando aparezca Ready, abre " + origin + "/ o " + origin + "/login. Usa Ctrl+C para salir.");
+    run(node, ["scripts/showcase/build.mjs"]);
     const server = spawn(
       node,
       [
