@@ -1,3 +1,4 @@
+import { readJson } from "@/server/guard";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { publicAccess } from "@/server/saas";
@@ -14,12 +15,14 @@ export async function POST(
     !req.headers.get("content-type")?.startsWith("application/json")
   )
     return new Response(null, { status: 403 });
+  const json = await readJson(req);
+  if (!json.ok) return new Response(null, { status: json.status });
   const input = z
     .object({
       token: z.string().min(12).max(128),
       action: z.enum(["pay", "cancel"]),
     })
-    .safeParse(await req.json().catch(() => null));
+    .safeParse(json.value);
   if (!input.success) return new Response(null, { status: 400 });
   const shop = await prisma.barbershop.findUniqueOrThrow({ where: { slug } });
   const ok = await prisma.$transaction(async (tx) => {

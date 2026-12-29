@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { quota } from "@/server/guard";
+import { quota, readJson } from "@/server/guard";
 import { localDateKey } from "@/lib/public-booking";
 import { z } from "zod";
 const schema = z.union([
@@ -12,7 +12,9 @@ const schema = z.union([
     .strict(),
 ]);
 export async function POST(req: Request) {
-  const body = schema.safeParse(await req.json().catch(() => null));
+  const json = await readJson(req);
+  if (!json.ok) return Response.json({}, { status: json.status });
+  const body = schema.safeParse(json.value);
   if (!body.success) return Response.json({}, { status: 400 });
   const d = body.data;
   if ("event" in d) {
