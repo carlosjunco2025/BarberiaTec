@@ -1,7 +1,8 @@
 import { validPassword } from "@/lib/password-policy.mjs";
 import { deal, rate } from "@/server/founders";
 import { sample } from "@/lib/pilot";
-import { getSite, layoutFor, levelFor, planIssue } from "@/lib/site";
+import { demoSite } from "@/lib/demo-site";
+import { levelFor, planIssue } from "@/lib/site";
 import { codes } from "@/lib/test-payments";
 import { loopback } from "@/server/guard";
 import { gateway } from "@/server/payment";
@@ -256,15 +257,7 @@ export async function POST(req: Request) {
             )
               throw new Rule("Esta demostración ya no está disponible.");
             const cfg = sample.parse(JSON.parse(lead.demo));
-            const site = {
-              ...getSite({
-                ...store,
-                primaryColor: cfg.color,
-                logoUrl: cfg.logo,
-              }),
-              theme: cfg.theme,
-              order: layoutFor(cfg.theme),
-            };
+            const site = demoSite(cfg);
             if (planIssue(site, levelFor(plan.name)) || plan.seats < cfg.staff)
               throw new Rule(
                 "Elige un plan compatible con la plantilla y el tamaño del equipo.",
@@ -272,6 +265,7 @@ export async function POST(req: Request) {
             const claim = await tx.prospect.updateMany({
               where: {
                 token: d.demo,
+                updatedAt: lead.updatedAt,
                 shopId: null,
                 expires: { gt: new Date() },
               },
@@ -291,7 +285,11 @@ export async function POST(req: Request) {
             if (!claim.count) throw new Rule("Esta demostración ya se activó.");
             await tx.barbershop.update({
               where: { id: shopId },
-              data: { primaryColor: cfg.color, logoUrl: cfg.logo || null },
+              data: {
+                address: site.address || null,
+                primaryColor: cfg.color,
+                logoUrl: cfg.logo || null,
+              },
             });
             await tx.siteEdition.create({
               data: {
@@ -304,7 +302,7 @@ export async function POST(req: Request) {
               data: cfg.services.map((s) => ({
                 ...s,
                 barbershopId: shopId,
-                category: "CORTE" as const,
+                category: s.category ?? "CORTE",
               })),
             });
           }

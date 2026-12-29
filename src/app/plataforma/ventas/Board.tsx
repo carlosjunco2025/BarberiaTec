@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
@@ -12,7 +13,6 @@ import {
 } from "lucide-react";
 import { type Card, stages, link } from "@/lib/pilot";
 
-import Studio from "./Studio";
 const columns = Object.entries(stages);
 export default function Board({
   cards,
@@ -83,6 +83,9 @@ export default function Board({
           <span className="tag">Central / Desarrollo comercial</span>
           <h1>Ventas</h1>
         </div>
+        <Link className="cta" href="/plataforma/ventas/estudio">
+          Estudio de demos ↗
+        </Link>
         <button onClick={() => show("")}>
           <Plus size={18} />
           Nuevo contacto
@@ -306,18 +309,21 @@ export default function Board({
                   </div>
                 </section>
               )}
-              {!card.linked && (
-                <details>
-                  <summary>
-                    {card.url ? "Reemplazar demo" : "Crear demo personalizada"}
-                  </summary>
-                  <Studio
-                    busy={busy}
-                    save={(sample) =>
-                      send({ action: "demo", sample }, card, true)
-                    }
-                  />
-                </details>
+              {!card.linked ? (
+                <a
+                  className="cta"
+                  href={
+                    "/plataforma/ventas/estudio?id=" +
+                    encodeURIComponent(card.id)
+                  }
+                >
+                  {card.url
+                    ? "Editar demo o activar cuenta"
+                    : "Crear demo personalizada"}{" "}
+                  ↗
+                </a>
+              ) : (
+                <p>Cuenta creada · Propuesta convertida</p>
               )}
               <details>
                 <summary>Historial y notas</summary>

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { sample } from "@/lib/pilot";
-import { getSite, layoutFor, levelFor, templates } from "@/lib/site";
+import { demoSite } from "@/lib/demo-site";
+import { levelFor, templates } from "@/lib/site";
 import { Cover } from "@/components/public/Cover";
 import { PublicImage } from "@/components/public/PublicImage";
 import { Signup } from "@/components/platform/UI";
@@ -29,18 +30,7 @@ export default async function Page({
   if (!lead?.demo) notFound();
   const cfg = sample.parse(JSON.parse(lead.demo)),
     name = lead.name;
-  const site = {
-    ...getSite({
-      primaryColor: cfg.color,
-      logoUrl: cfg.logo,
-      address: null,
-      mapsUrl: null,
-      instagram: null,
-      facebook: null,
-    }),
-    theme: cfg.theme,
-    order: layoutFor(cfg.theme),
-  };
+  const site = demoSite(cfg);
   const plans = (
     await prisma.commercialPlan.findMany({
       where: { active: true, seats: { gte: cfg.staff } },
@@ -60,7 +50,8 @@ export default async function Page({
           <strong>{name}</strong>
         </div>
         <small>
-          DEMO · {cfg.staff} {cfg.staff === 1 ? "barbero" : "barberos"}
+          DEMO · Tarifas y horarios de ejemplo · {cfg.staff}{" "}
+          {cfg.staff === 1 ? "barbero" : "barberos"}
         </small>
         <a className="cta" href="#alta">
           Activar mi barbería ↓
@@ -80,7 +71,7 @@ export default async function Page({
         <Cover
           preview
           site={site}
-          shop={{ name, slug: "muestra", address: null }}
+          shop={{ name, slug: "muestra", address: site.address }}
           services={cfg.services.map((s, i) => ({ ...s, id: String(i) }))}
         />
       </div>

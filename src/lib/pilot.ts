@@ -26,11 +26,19 @@ export const sample = z.object({
   ]),
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
   logo: z.string().max(900000),
+  title: z.string().trim().min(1).max(34).optional(),
+  highlight: z.string().trim().min(1).max(34).optional(),
+  intro: z.string().trim().min(1).max(220).optional(),
+  address: z.string().trim().max(220).optional(),
+  cover: z.number().int().min(0).max(2).optional(),
   staff: z.number().int().min(1).max(100),
   services: z
     .array(
       z.object({
         name: z.string().trim().min(2).max(80),
+        category: z
+          .enum(["CORTE", "PEINADO", "BARBA", "COMBO", "COLOR", "NINOS"])
+          .optional(),
         price: z.number().positive().max(99999).multipleOf(0.01),
         durationMin: z.number().int().min(5).max(480),
       }),

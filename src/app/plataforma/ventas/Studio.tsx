@@ -1,163 +1,442 @@
 "use client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+const QRCodeSVG = dynamic(
+  () => import("qrcode.react").then((m) => m.QRCodeSVG),
+  { ssr: false },
+);
+
 import { templates } from "@/lib/site";
-import { type Sample } from "@/lib/pilot";
+import { sample, type Sample } from "@/lib/pilot";
+import { compatible } from "@/lib/demo-site";
 import { resize } from "@/lib/resize-photo";
+import { presets } from "./estudio/presets";
+import Preview from "./estudio/Preview";
 export default function Studio({
-  busy,
-  save,
+  name,
+  id,
+  version,
+  initial,
+  plans,
+  token,
+  expires,
+  children,
 }: {
-  busy: boolean;
-  save: (d: Sample) => Promise<void>;
+  name: string;
+  id: string;
+  version: string;
+  initial: Sample | null;
+  plans: { name: string; seats: number; level: number }[];
+  token: string | null;
+  expires?: string;
+  children: React.ReactNode;
 }) {
-  const [lines, change] = useState([
-      { name: "Corte clásico", price: 30, durationMin: 30 },
-      { name: "Corte y barba", price: 45, durationMin: 45 },
-    ]),
-    [logo, set] = useState(""),
-    [working, wait] = useState(false),
-    [msg, say] = useState("");
-  const [theme, pick] = useState<Sample["theme"]>("obsidian");
+  const start =
+    initial ??
+    (
+      presets.find((p) => p.label.toLowerCase() === name.toLowerCase()) ??
+      presets[0]
+    ).data;
+  const [d, set] = useState(start),
+    [busy, wait] = useState(false),
+    [message, say] = useState(""),
+    [pending, transition] = useTransition(),
+    router = useRouter();
+  const dirty = JSON.stringify(d) !== JSON.stringify(start),
+    active = token ? "/muestra/" + token : "",
+    working = busy || pending;
+  const valid = plans.filter((p) => compatible(p.seats, p.level, d)),
+    patch = (x: Partial<Sample>) => {
+      say("");
+      set({ ...d, ...x });
+    };
+  const line = (i: number, x: Partial<Sample["services"][number]>) =>
+    patch({
+      services: d.services.map((s, j) => (i === j ? { ...s, ...x } : s)),
+    });
+  async function send(action: "demo" | "expire") {
+    if (working) return;
+    if (action === "demo" && !sample.safeParse(d).success)
+      return say("Revisa los textos, servicios, duración y precios.");
+    if (
+      token &&
+      !confirm(
+        action === "expire"
+          ? "¿Desactivar el enlace y borrar la propuesta guardada?"
+          : "¿Reemplazar el enlace? El anterior dejará de funcionar.",
+      )
+    )
+      return;
+    wait(true);
+    say("");
+    try {
+      const res = await fetch("/api/admin/prospect", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action,
+          id,
+          version,
+          sample: action === "demo" ? d : undefined,
+        }),
+      });
+      if (!res.ok) return say((await res.json()).error || "No se guardó.");
+      transition(() => router.refresh());
+      window.scrollTo(0, 0);
+    } catch {
+      say("Comprueba tu conexión y actualiza antes de repetir.");
+    } finally {
+      wait(false);
+    }
+  }
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const f = new FormData(e.currentTarget);
-        void save({
-          theme,
-          color: String(f.get("color")),
-          staff: Number(f.get("staff")),
-          logo,
-          services: lines,
-        });
-      }}
-    >
-      <label>
-        Logotipo opcional · JPG, PNG o WebP
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            set("");
-            say("");
-            if (!file) return;
-            wait(true);
-            try {
-              set(await resize(file, true));
-            } catch {
-              say("Elige una imagen válida de hasta 12 MB.");
-            } finally {
-              wait(false);
-            }
-          }}
-        />
-      </label>
-      <p role="status">{msg}</p>
-      <label>
-        Plantilla
-        <select
-          value={theme}
-          onChange={(e) => pick(e.target.value as Sample["theme"])}
-        >
-          {Object.entries(templates).map(([k, t]) => (
-            <option key={k} value={k}>
-              {t.label} · {t.note}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="duo">
-        <label>
-          Color principal
-          <input
-            key={theme}
-            type="color"
-            defaultValue={templates[theme].tone}
-            name="color"
-          />
-        </label>
-        <label>
-          Barberos
-          <input
-            required
-            name="staff"
-            type="number"
-            min={1}
-            max={100}
-            defaultValue={1}
-          />
-        </label>
+    <>
+      <div className="row">
+        <h2>{name}</h2>
+        <span className="tag">
+          {dirty
+            ? "Cambios sin guardar"
+            : token
+              ? "Enlace activo"
+              : initial
+                ? "Enlace vencido"
+                : "Borrador"}
+        </span>
       </div>
-      {lines.map((l, i) => (
-        <fieldset key={i} className="pane">
-          <legend>Servicio {i + 1}</legend>
-          <label>
-            Nombre
-            <input
-              required
-              minLength={2}
-              maxLength={80}
-              value={l.name}
-              onChange={(e) =>
-                change(
-                  lines.map((x, j) =>
-                    i === j ? { ...x, name: e.target.value } : x,
-                  ),
-                )
+      {token && (
+        <div className="pane share27">
+          <div className="row">
+            <QRCodeSVG
+              value={
+                typeof window !== "undefined"
+                  ? location.origin + active
+                  : active
               }
+              size={88}
+              marginSize={3}
             />
-          </label>
-          <div className="duo">
-            {(["price", "durationMin"] as const).map((k) => (
-              <label key={k}>
-                {k === "price" ? "Precio S/" : "Minutos"}
-                <input
-                  type="number"
+            <div>
+              <strong>Válido hasta el {expires}</strong>
+              <p>Comparte solo con el titular. El enlace permite un alta.</p>
+            </div>
+            <a href={active} className="cta" target="_blank" rel="noreferrer">
+              Ver demo ↗
+            </a>
+            <button
+              className="quiet"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(location.origin + active);
+                  say("Enlace copiado");
+                } catch {
+                  say("Abre la demo y copia su dirección.");
+                }
+              }}
+            >
+              Copiar
+            </button>
+            <button
+              className="quiet"
+              disabled={working || dirty}
+              onClick={() => send("expire")}
+            >
+              Desactivar
+            </button>
+          </div>
+          {dirty ? (
+            <p>
+              El enlace conserva la versión anterior. Guarda o restablece para
+              activar.
+            </p>
+          ) : (
+            children
+          )}
+        </div>
+      )}
+      {message && <p role="status">{message}</p>}
+      <div className="grid27">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send("demo");
+          }}
+        >
+          <fieldset disabled={working}>
+            <div className="pane">
+              <div className="row">
+                <h3>Identidad</h3>
+                <button
+                  type="button"
+                  className="quiet"
+                  disabled={!dirty}
+                  onClick={() => {
+                    set(start);
+                    say("");
+                  }}
+                >
+                  Restablecer
+                </button>
+              </div>
+              <label>
+                Diseño de partida
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const p = presets[+e.target.value];
+                    if (!dirty || confirm("¿Sustituir portada y carta?"))
+                      patch({
+                        ...p.data,
+                        staff: d.staff,
+                        logo: d.logo,
+                        address: d.address,
+                      });
+                  }}
+                >
+                  <option value="" disabled>
+                    {presets.find(
+                      (p) =>
+                        p.data.title === d.title && p.data.theme === d.theme,
+                    )?.label ?? "Personalizado"}
+                  </option>
+                  {presets.map((p, i) => (
+                    <option key={i} value={i}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="duo">
+                <label>
+                  Plantilla
+                  <select
+                    value={d.theme}
+                    onChange={(e) => {
+                      const theme = e.target.value as Sample["theme"];
+                      patch({ theme, color: templates[theme].tone });
+                    }}
+                  >
+                    {Object.entries(templates).map(([k, t]) => (
+                      <option key={k} value={k}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Color · {d.color}
+                  <input
+                    type="color"
+                    value={d.color}
+                    onChange={(e) => patch({ color: e.target.value })}
+                  />
+                </label>
+              </div>
+              <label>
+                Primera imagen
+                <select
+                  value={d.cover ?? 0}
+                  onChange={(e) => patch({ cover: +e.target.value })}
+                >
+                  {[
+                    "Perfilado de barba",
+                    "Corte y textura",
+                    "Acabado a medida",
+                  ].map((v, i) => (
+                    <option value={i} key={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="duo">
+                {(["title", "highlight"] as const).map((k) => (
+                  <label key={k}>
+                    {k === "title" ? "Titular" : "Destacado"}
+                    <input
+                      maxLength={34}
+                      required
+                      value={
+                        d[k] ?? (k === "title" ? "Tu estilo." : "Tu horario.")
+                      }
+                      onChange={(e) => patch({ [k]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
+              <label>
+                Presentación
+                <textarea
+                  rows={3}
                   required
-                  min={k === "price" ? 0.01 : 5}
-                  max={k === "price" ? 99999 : 480}
-                  step={k === "price" ? 0.01 : 1}
-                  value={l[k] || ""}
-                  onChange={(e) =>
-                    change(
-                      lines.map((x, j) =>
-                        i === j ? { ...x, [k]: Number(e.target.value) } : x,
-                      ),
-                    )
-                  }
+                  maxLength={220}
+                  value={d.intro ?? presets[0].data.intro}
+                  onChange={(e) => patch({ intro: e.target.value })}
                 />
               </label>
-            ))}
-          </div>
-          {lines.length > 1 && (
-            <button
-              type="button"
-              className="quiet"
-              onClick={() => change(lines.filter((_, j) => i !== j))}
-            >
-              Quitar
-            </button>
-          )}
-        </fieldset>
-      ))}
-      {lines.length < 15 && (
-        <button
-          type="button"
-          className="quiet"
-          onClick={() =>
-            change([...lines, { name: "", price: 20, durationMin: 30 }])
-          }
-        >
-          Añadir servicio
-        </button>
-      )}
-      <p>
-        El enlace sustituye al anterior y dura 7 días. Quien lo reciba podrá
-        usar la propuesta una vez para dar de alta una cuenta. Comparte solo con
-        la persona autorizada.
-      </p>
-      <button disabled={busy || working || !!msg}>Generar enlace y QR</button>
-    </form>
+              <label>
+                Dirección pública opcional
+                <input
+                  maxLength={220}
+                  value={d.address ?? ""}
+                  onChange={(e) => patch({ address: e.target.value })}
+                />
+              </label>
+              <label>
+                Logo · JPG, PNG o WebP
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    wait(true);
+                    try {
+                      patch({ logo: await resize(file, true) });
+                    } catch {
+                      say("Logo inválido. Máximo 12 MB.");
+                    } finally {
+                      wait(false);
+                    }
+                  }}
+                />
+              </label>
+              {d.logo && (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => patch({ logo: "" })}
+                >
+                  Quitar logo
+                </button>
+              )}
+            </div>
+            <div className="pane">
+              <h3>Equipo y carta</h3>
+              <p>
+                Confirma precios, categorías y tiempos con el titular antes del
+                alta.
+              </p>
+              <label>
+                Barberos
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={d.staff || ""}
+                  onChange={(e) => patch({ staff: +e.target.value })}
+                />
+              </label>
+              {d.services.map((s, i) => (
+                <div key={i} className="line27">
+                  <label>
+                    Servicio {i + 1}
+                    <input
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      value={s.name}
+                      onChange={(e) => line(i, { name: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Categoría
+                    <select
+                      value={s.category ?? "CORTE"}
+                      onChange={(e) =>
+                        line(i, {
+                          category: e.target.value as typeof s.category,
+                        })
+                      }
+                    >
+                      {Object.entries({
+                        CORTE: "Corte",
+                        PEINADO: "Peinado",
+                        BARBA: "Barba",
+                        COMBO: "Combo",
+                        NINOS: "Niños",
+                        COLOR: "Color",
+                      }).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="duo">
+                    {(["price", "durationMin"] as const).map((k) => (
+                      <label key={k}>
+                        {k === "price" ? "Precio S/" : "Minutos"}
+                        <input
+                          type="number"
+                          required
+                          min={k === "price" ? 0.01 : 5}
+                          max={k === "price" ? 99999 : 480}
+                          step={k === "price" ? 0.01 : 1}
+                          value={s[k] || ""}
+                          onChange={(e) => line(i, { [k]: +e.target.value })}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  {d.services.length > 1 && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      onClick={() =>
+                        patch({
+                          services: d.services.filter((_, j) => i !== j),
+                        })
+                      }
+                    >
+                      Quitar
+                    </button>
+                  )}
+                </div>
+              ))}
+              {d.services.length < 15 && (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() =>
+                    patch({
+                      services: [
+                        ...d.services,
+                        { name: "", price: 20, durationMin: 30 },
+                      ],
+                    })
+                  }
+                >
+                  + Añadir servicio
+                </button>
+              )}
+            </div>
+            <div className="pane">
+              <strong>
+                {valid.length
+                  ? "Planes compatibles · " +
+                    valid.map((p) => p.name).join(", ")
+                  : "Sin plan compatible. Revisa la plantilla y el equipo."}
+              </strong>
+              <p>
+                El enlace dura siete días. Si lo reemplazas, el anterior caduca.
+                En localhost solo funciona en tu equipo.
+              </p>
+              <button disabled={!valid.length}>
+                {working
+                  ? "Procesando…"
+                  : token
+                    ? "Reemplazar enlace y QR"
+                    : "Generar enlace y QR"}
+              </button>
+              {message && <p>{message}</p>}
+            </div>
+          </fieldset>
+        </form>
+        <Preview name={name} d={d} />
+      </div>
+    </>
   );
 }
