@@ -54,6 +54,7 @@ services:
       BARBER_DOMAIN: ${TRIMLY_DOMAIN:?Dominio sin protocolo}
       TRIMLY_UPSTREAM: web:3000
     restart: unless-stopped
+    mem_limit: 256m
     depends_on:
       web:
         condition: service_healthy
