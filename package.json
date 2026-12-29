@@ -40,7 +40,7 @@
     "bcryptjs": "^3.0.3",
     "date-fns": "^4.4.0",
     "embla-carousel-react": "^8.6.0",
-    "fflate": "0.8.2",
+    "fflate": "0.8.4",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.89.0",
     "mercadopago": "3.7.0",
