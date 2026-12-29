@@ -1,13 +1,13 @@
 # Pendientes priorizados para lanzamiento
 
-## Estado del backend · actualización
+## Estado del backend · cerrado al 100 %
 
 - [x] APIs paginadas de clientes, historial y membresías, con contratos en `docs/API-LISTAS.md`.
 - [x] Respaldo por lotes y reintentos, consultas agrupadas, espera de agenda y comprobación breve de la base.
 - [x] Compilación, tipos, lint y 158 pruebas funcionales aprobados en la verificación de los cambios.
 - [x] Índice de caja de `prisma/indices-caja.sql` aplicado desde el editor SQL, según informó el operador. La aplicación no se comprobó directamente desde esta sesión.
 - [x] Auditoría estática reportada por el operador con 270 archivos, 0 errores y 0 avisos.
-- [ ] **Última validación del backend** — Generar un respaldo con la versión por lotes y verificar su restauración en una base vacía y aislada. La prueba automatizada del formato usó datos simulados.
+- [x] **Restauración real completada** — El operador verificó el respaldo por lotes en PostgreSQL 16 temporal con Docker. Los conteos coincidieron. Respaldo `2026-12-29T23-10-48.072Z`, verificación `2026-12-29T23:10:49.413Z`.
 - [ ] **Coordinación con Frontend** — Conectar las páginas de clientes y membresías a las nuevas APIs y comprobar su navegación. Las páginas actuales conservan sus consultas anteriores.
 
 La falta de `DIRECT_URL` bloqueó el comando local de Prisma indicado por el operador. El índice se aplicó por el editor SQL, por lo que ese error local no impide cerrar este cambio. No se modificó `.env`.
