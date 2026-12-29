@@ -62,7 +62,7 @@ export default async function Inventory({
   const nav = (
     <>
       <h1>Inventario</h1>
-      <nav className="stockTabs">
+      <nav className="stockTabs" aria-label="Tipo de inventario">
         <Link
           aria-current={!internal ? "page" : undefined}
           href="/admin/inventario"

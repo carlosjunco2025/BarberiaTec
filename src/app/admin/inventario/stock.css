@@ -1,12 +1,18 @@
 .desk .stockTabs {
   display: flex;
-  gap: 16px;
+  gap: 6px;
+  flex-wrap: wrap;
   border-bottom: 1px solid #304257;
   margin-bottom: 20px;
 }
 .desk .stockTabs a {
   color: #b6c9dc;
-  padding: 12px 0;
+  display: inline-flex;
+  min-height: 46px;
+  padding: 12px clamp(4px, 1.4vw, 16px);
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2px solid transparent;
   font-size: clamp(13px, 3vw, 16px);
   text-decoration: none;
 }
@@ -139,11 +145,15 @@
   }
 }
 
-.desk nav.stockTabs a[aria-current="page"] {
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-  color: #85f9df;
+.desk .stockTabs a:hover {
+  color: var(--accent);
+}
+@media (max-width: 540px) {
+  .desk .stockTabs a {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+  }
 }
 .desk .ops button,
 .desk .ops form.opsForm :is(input, select) {

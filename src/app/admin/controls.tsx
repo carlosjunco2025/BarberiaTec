@@ -279,6 +279,7 @@ export function Edit({
   return (
     <form
       className={children ? "fields" : "quick"}
+        data-edit={action}
       onSubmit={async (event) => {
         event.preventDefault();
         if (busy || (ask && !window.confirm(ask))) return;

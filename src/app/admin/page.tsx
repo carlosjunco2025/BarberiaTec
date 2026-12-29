@@ -77,14 +77,18 @@ export default async function Home() {
         </Link>
       </header>
       {owner && (!services || !team || !shifts) && (
-        <section className="box">
-          <h2>Prepara tu primera reserva</h2>
-          <Link href="/admin/inicio" className="gold">
-            Continuar con el asistente →
-          </Link>
-          <p className="sub">
-            Completa los tres pasos antes de compartir /{shop.slug}.
-          </p>
+        <section className="box firstBooking">
+          <div className="firstBookingHead">
+            <div>
+              <h2>Prepara tu primera reserva</h2>
+              <p className="sub">
+                Completa los tres pasos antes de compartir /{shop.slug}.
+              </p>
+            </div>
+            <Link href="/admin/inicio" className="gold">
+              Continuar con el asistente →
+            </Link>
+          </div>
           <div className="actions">
             {[
               [services, "catalogo", "Publicar un servicio"],
@@ -92,7 +96,7 @@ export default async function Home() {
               [shifts, "horarios", "Asignar un horario"],
             ].map(([n, path, title]) => (
               <Link
-                className={n ? "outline" : "gold"}
+                className="outline"
                 key={path}
                 href={"/admin/" + path}
               >
