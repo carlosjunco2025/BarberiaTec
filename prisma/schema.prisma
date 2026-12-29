@@ -4,7 +4,8 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -159,6 +160,8 @@ model Barber {
   timeBlocks   TimeBlock[]
   appointments Appointment[]
   reviews      Review[]
+
+  @@index([barbershopId, active])
 }
 
 model Service {
@@ -177,6 +180,8 @@ model Service {
   updatedAt    DateTime        @updatedAt
 
   appointments Appointment[]
+
+  @@index([barbershopId, visible])
 }
 
 model Product {

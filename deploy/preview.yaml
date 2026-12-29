@@ -23,6 +23,7 @@ services:
       - "127.0.0.1:3313:3000"
     environment:
       DATABASE_URL: postgresql://postgres:${PREVIEW_DB_KEY}@postgres:5432/preview
+      DIRECT_URL: postgresql://postgres:${PREVIEW_DB_KEY}@postgres:5432/preview
       NEXTAUTH_SECRET: ${PREVIEW_SECRET:?Usa un secreto nuevo}
       PLATFORM_EMAIL: ${PREVIEW_EMAIL:?Correo de demostración}
       PLATFORM_PASSWORD: ${PREVIEW_PASSWORD:?Clave de prueba de 16 a 72 caracteres}

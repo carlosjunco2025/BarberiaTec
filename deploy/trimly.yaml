@@ -1,11 +1,14 @@
 name: trimly-live
 x-database: &db
   DATABASE_URL: postgresql://trimly:${TRIMLY_DB_KEY:?Clave hexadecimal exclusiva}@postgres:5432/trimly
+  DIRECT_URL: postgresql://trimly:${TRIMLY_DB_KEY:?Clave hexadecimal exclusiva}@postgres:5432/trimly
   BACKUP_DIR: /data
 services:
   postgres:
     image: postgres:16-bookworm
     restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
     environment:
       POSTGRES_USER: trimly
       POSTGRES_PASSWORD: ${TRIMLY_DB_KEY}
