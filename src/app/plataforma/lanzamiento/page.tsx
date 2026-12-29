@@ -12,18 +12,35 @@ import Pulse from "./Pulse";
 import "@/components/platform/pilot.css";
 export default async function Page() {
   await checkOperator();
-  const dir = resolve(process.env.BACKUP_DIR || "backups");
-  const files = (await readdir(dir).catch(() => [] as string[]))
+  // Rutas de respaldo resueltas solo en ejecución: se excluyen del trazado del
+  // empaquetador para no incluir .env, respaldos ni .local-saas en el artefacto.
+  const dir = resolve(
+    /* turbopackIgnore: true */ process.env.BACKUP_DIR || "backups",
+  );
+  const backupPath = (name: string) =>
+    join(/* turbopackIgnore: true */ dir, name);
+  const files = (
+    await readdir(/* turbopackIgnore: true */ dir).catch(
+      () => [] as string[],
+    )
+  )
     .filter((n) => n.endsWith(".btbackup"))
     .sort();
   const last = files.at(-1);
   const backup = last
-    ? (await stat(join(dir, last)).catch(() => null))?.mtime
+    ? (
+        await stat(/* turbopackIgnore: true */ backupPath(last)).catch(
+          () => null,
+        )
+      )?.mtime
     : null;
   let restore: Date | null = null;
   try {
     const meta = JSON.parse(
-      await readFile(join(dir, "restore-verified.json"), "utf8"),
+      await readFile(
+        /* turbopackIgnore: true */ backupPath("restore-verified.json"),
+        "utf8",
+      ),
     );
     if (files.includes(meta.stamp + ".btbackup")) restore = new Date(meta.at);
   } catch {}
