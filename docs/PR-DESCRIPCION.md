@@ -57,7 +57,8 @@ presupuesto S/ 0. No se fusiona hasta revisión conjunta.
   estático permanece sin cambios y la aplicación completa no se ha
   verificado en internet.
 - Pendiente revisar la integración de `feat/public-booking`
-  (`TRIMLY_PREVIEW`), las 10 alertas de `npm audit` y los datos legales
-  del operador exigidos por `npm run preflight`.
+  (`TRIMLY_PREVIEW`), la migración mayor de `next-auth`/`nodemailer`
+  (3 alertas altas en `npm audit --omit=dev`; `fflate` ya corregido) y
+  los datos legales del operador exigidos por `npm run preflight`.
 - No se han habilitado altas abiertas, cobros reales ni envíos a clientes.
 ```
