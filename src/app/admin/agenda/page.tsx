@@ -89,7 +89,7 @@ function Agenda({ requested }: { requested: string | null }) {
     load();
     const timer = setInterval(() => {
       if (!document.hidden && !document.querySelector("dialog[open]")) load();
-    }, 20000);
+    }, 15000);
     return () => {
       clearInterval(timer);
       pending.current?.abort();
