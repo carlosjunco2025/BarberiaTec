@@ -11,6 +11,7 @@ Base analizada: rama `carlos` a partir de `0a6c031` (PR #8, Fase 25). Método: l
 | S-03 | `requestError` comprobaba `Content-Length`, pero rutas públicas llamaban `req.json()` sin límite ante cuerpos por chunks | `src/server/guard.ts:36-61`, `src/app/api/public/**` | `readJson()` acota bytes leyendo el stream; 413 antes de parsear (`955d105`, `14ef373`, `5bbb190`, `9d63e3f`) |
 | S-04 | `DELETE` de `repeatBooking` borraba por hash sin acotar al local | `src/app/api/public/[slug]/appointments/route.ts:31-38` | Verifica `publicAccess(slug)` y filtra por `barbershopId: shop.id` (`5bbb190`) |
 | S-05 | `.env.example` y `deploy/production.env.example` incompletos frente a las variables reales | `.env.example`, `deploy/production.env.example` | Inventario completo sin secretos y `ENVIRONMENT.md` (`c39cb9a`, `8dbe723`, `cc7085a`) |
+| S-06 | `getSite` no completaba `hidden`, `theme` ni `order` ante un JSON publicado parcial, provocando HTTP 500 al renderizar `site.hidden.includes("gallery")` en `/[slug]/layout.tsx` | `src/lib/site.ts:216-275`, `src/app/[slug]/layout.tsx:77` | Valores por defecto completos y tipados en `defaults`, con regresión en `tests/studio.test.ts` (`7a93c68`, `99007ac`); detectado durante la verificación visual aislada |
 
 ## Controles existentes verificados
 
@@ -33,6 +34,6 @@ Reglas comprobadas: cobertura del proxy en rutas mutantes, SQL dinámico, `eval`
 ## Riesgos abiertos y pendientes de verificación
 
 1. **Bloqueo de despliegue (P0)**: sin inyección segura de `DATABASE_URL` en Netlify no se puede verificar la aplicación completa en internet; ver `docs/DESPLIEGUE.md`.
-2. **Pruebas de integración multiempresa (P1)**: ejecutar en base aislada el recorrido de 5 locales, dos altas simultáneas para la última plaza de `PilotRun` y acceso cruzado a fotos/recibos; el código está auditado pero **no se ejecutó** contra PostgreSQL en esta sesión.
+2. ✅ **Pruebas de integración multiempresa — ejecutadas (P1)**: `scripts/validar-aislado.ts` completó 13/13 pasos sobre PostgreSQL aislado (`trimly_test`, guarda `TRIMLY_VALIDATE_ISOLATED=on`, sin datos reales ni cobros): 5 locales ficticios, rechazo de la sexta plaza por `PilotRun`, Reserva transaccional con `lockShop` + `assertBookable`, anti-duplicado `CONFLICT`, acceso cruzado denegado a barbero/foto/servicio de otro local, ticket y caja cuadrados por S/ 60.00 con comisión S/ 17.75, `renewals()` idempotente y 16 tablas sin referencias huérfanas (`f986299`, `a29d66c`). Respaldo cifrado y restauración verificada sobre `trimly_restore` vacía con recuentos idénticos. Evidencia en `.local-saas/validacion-aislado.json` y `.local-saas/backups-test/restore-verified.json`; detalle en `docs/INFORME-PRUEBAS.md`.
 3. **Dependencias (P1)**: `npm ci` informó 10 vulnerabilidades (3 moderadas, 3 altas, 4 críticas) en el árbol de dependencias; requiere revisión de `npm audit --omit=dev` y actualización compatible, sin romper Next.js 16 ni Prisma 5.
 4. **Revisión de roles en endpoints nuevos (P2)**: ampliar la matriz documentada de `SUPER_ADMIN`/`OWNER`/`RECEPTION`/`BARBER` con pruebas de integración por endpoint.
