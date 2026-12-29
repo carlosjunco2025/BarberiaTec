@@ -33,6 +33,35 @@ export async function centralFactor(id: string, code?: string) {
   const counter = Math.floor(clock / 30000) + drift;
   return quota("central:" + id + ":" + counter, 1, 86400 * 365 * 100);
 }
+/** Lee JSON con límite real de bytes incluso si falta Content-Length (chunked). */
+export async function readJson<T = unknown>(
+  req: Request,
+  maxBytes = 32768,
+): Promise<{ ok: true; value: T } | { ok: false; status: 400 | 413 }> {
+  const reader = req.body?.getReader();
+  if (!reader) return { ok: false, status: 400 };
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return { ok: false, status: 413 };
+    }
+    chunks.push(value);
+  }
+  if (!size) return { ok: false, status: 400 };
+  try {
+    return {
+      ok: true,
+      value: JSON.parse(Buffer.concat(chunks).toString("utf8")) as T,
+    };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
 export function requestError(req: Request) {
   const origin = req.headers.get("origin");
   if (
