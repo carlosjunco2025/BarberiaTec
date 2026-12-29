@@ -12,7 +12,7 @@ const story = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props) {
   const p = await story((await params).slug);
   return {
-    title: p.title + " · BarberiaTec",
+    title: p.title + " · Trimly",
     description: p.summary,
     openGraph: {
       title: p.title,

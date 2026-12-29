@@ -48,7 +48,7 @@ export default function Tools({
       (l?.name || "equipo") +
       ". Soy " +
       rep?.name +
-      " de BarberiaTec. ¿Cómo coordinan sus citas? Puedo mostrarles una agenda personalizada sin compromiso. " +
+      " de Trimly. ¿Cómo coordinan sus citas? Puedo mostrarles una agenda personalizada sin compromiso. " +
       url,
     "¿Probamos el primer horario juntos? La agenda se abre desde el celular y pueden seguir usando WhatsApp. " +
       url,
@@ -106,7 +106,7 @@ export default function Tools({
     g.fillStyle = "#71ebcd";
     g.font = "bold 36px Arial";
     g.fillText(
-      "BARBERIATEC   /   " + (rep?.name || "Ventas").toUpperCase(),
+      "TRIMLY   /   " + (rep?.name || "Ventas").toUpperCase(),
       68,
       86,
       925,
@@ -146,7 +146,7 @@ export default function Tools({
     g.fillText("Escanea para empezar", 344, h - 130);
     const a = document.createElement("a");
     a.href = canvas.toDataURL();
-    a.download = "BarberiaTec-" + format + ".png";
+    a.download = "Trimly-" + format + ".png";
     a.click();
   }
   const reps = (initial: string) => (
@@ -369,7 +369,7 @@ export default function Tools({
         aria-label="Presentación comercial"
       >
         <div className="row">
-          <small>BARBERIATEC · {slide + 1} / 3</small>
+          <small>TRIMLY · {slide + 1} / 3</small>
           <button className="quiet" onClick={() => dialog.current?.close()}>
             Cerrar
           </button>
@@ -429,7 +429,7 @@ export default function Tools({
         </div>
       </dialog>
       <div className="proposal24">
-        <small>BARBERIATEC / PROPUESTA COMERCIAL</small>
+        <small>TRIMLY / PROPUESTA COMERCIAL</small>
         <h2>{l?.name || "Tu barbería"}</h2>
         <p>
           Tu web, reservas sin contraseña, caja e inventario. Te ayudamos a

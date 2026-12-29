@@ -19,7 +19,7 @@ export const registration = () =>
   process.env.SAAS_SIGNUP !== "off" && (mailOn() || loopback());
 export async function sendMail(to: string, subject: string, text: string) {
   if (!mailOn() || !z.string().email().safeParse(to).success) return false;
-  const from = process.env.SMTP_FROM || "BarberiaTec <local@example.invalid>";
+  const from = process.env.SMTP_FROM || "Trimly <local@example.invalid>";
   if (preview()) {
     const { writeFile, mkdir } = await import("node:fs/promises");
     const { randomUUID } = await import("node:crypto");
@@ -70,9 +70,7 @@ export async function sendCode(email: string, purpose: "signup" | "recovery") {
   });
   await sendMail(
     email,
-    user
-      ? "Recuperar acceso a BarberiaTec"
-      : "Verifica tu correo de BarberiaTec",
+    user ? "Recuperar acceso a Trimly" : "Verifica tu correo de Trimly",
     "Pega este código en la pantalla donde lo solicitaste. Vence en 15 minutos. Si no lo pediste, ignora este mensaje.\n\n" +
       token +
       "\n",

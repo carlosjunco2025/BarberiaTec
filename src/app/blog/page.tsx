@@ -3,7 +3,7 @@ import { Brand } from "@/components/platform/UI";
 import Link from "next/link";
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "Software para barberías en Perú · Guías de BarberiaTec",
+  title: "Software para barberías en Perú · Guías de Trimly",
   description:
     "Aprende a organizar tu barbería en Perú con reservas online, agenda digital, caja y control de comisiones.",
 };

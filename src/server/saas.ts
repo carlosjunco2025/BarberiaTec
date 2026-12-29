@@ -239,7 +239,7 @@ export async function renewals() {
           if (owner)
             await sendMail(
               owner.email,
-              "Orden de renovación de BarberiaTec",
+              "Orden de renovación de Trimly",
               "Tienes una orden pendiente. Consulta el importe y la fecha de vencimiento entrando en Mi suscripción desde tu panel. No se ha efectuado ningún cargo.",
             ).catch(() => console.error("Aviso de renovación no entregado."));
         }

@@ -222,10 +222,7 @@ export default function Lab({
             <figure>
               <QRCodeSVG
                 value={
-                  "BARBERIATEC-DEMO|" +
-                  result.reference +
-                  "|PEN|" +
-                  result.cents
+                  "TRIMLY-DEMO|" + result.reference + "|PEN|" + result.cents
                 }
                 size={172}
                 marginSize={4}

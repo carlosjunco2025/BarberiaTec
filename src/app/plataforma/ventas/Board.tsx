@@ -256,7 +256,7 @@ export default function Board({
                     card.phone,
                     "Hola, equipo de " +
                       card.name +
-                      ". ¿Les gustaría probar BarberiaTec? " +
+                      ". ¿Les gustaría probar Trimly? " +
                       card.url,
                   )}
                   className="cta quiet"

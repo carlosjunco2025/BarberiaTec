@@ -15,18 +15,18 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  icons: { apple: "/bt-192.png", icon: "/bt-192.png" },
-  applicationName: "BarberiaTec",
+  icons: { apple: "/bt-192.png?v=25", icon: "/bt-192.png?v=25" },
+  applicationName: "Trimly",
   openGraph: {
-    title: "BarberiaTec · Agenda digital para barberías en Perú",
+    title: "Trimly · Agenda digital para barberías en Perú",
     description:
       "Reservas, caja y comisiones en una sola plataforma. Prueba 14 días sin tarjeta.",
     locale: "es_PE",
     type: "website",
   },
-  title: "BarberiaTec · Reservas y gestión de barberías",
+  title: "Trimly · Reservas y gestión de barberías",
   description:
-    "Agenda, ventas y comisiones para barberías. Crea tu página de reservas y prueba BarberiaTec durante 14 días.",
+    "Agenda, ventas y comisiones para barberías. Crea tu página de reservas y prueba Trimly durante 14 días.",
 };
 
 export default function RootLayout({

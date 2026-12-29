@@ -35,7 +35,7 @@ export function valuePdf(v: Value) {
         "> Tj ET",
     );
   }
-  label("BARBERIATEC   /   INFORME DE VALOR", 792, 12, 44, "0.44 0.93 0.81");
+  label("TRIMLY   /   INFORME DE VALOR", 792, 12, 44, "0.44 0.93 0.81");
   label(v.name.slice(0, 42), 748, 21, 44, "1 1 1");
   label(v.period, 709, 12, 44, "0.85 0.9 1");
   v.metrics.forEach(([k, n], i) => {
@@ -65,7 +65,7 @@ export function valuePdf(v: Value) {
     111,
     11,
   );
-  label("BarberiaTec   /   Uso interno", 48, 10);
+  label("Trimly   /   Uso interno", 48, 10);
   const stream = lines.join("\n");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",

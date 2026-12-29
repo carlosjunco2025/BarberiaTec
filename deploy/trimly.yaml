@@ -1,0 +1,67 @@
+name: trimly-live
+x-database: &db
+  DATABASE_URL: postgresql://trimly:${TRIMLY_DB_KEY:?Clave hexadecimal exclusiva}@postgres:5432/trimly
+  BACKUP_DIR: /data
+services:
+  postgres:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trimly
+      POSTGRES_PASSWORD: ${TRIMLY_DB_KEY}
+      POSTGRES_DB: trimly
+    volumes:
+      - trimlydb:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD","pg_isready","-U","trimly","-d","trimly"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  init:
+    profiles: ["bootstrap"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *db
+      PLATFORM_EMAIL:
+      PLATFORM_PASSWORD:
+    command: ["node","scripts/trimly-init.mjs"]
+  web:
+    environment: *db
+    depends_on:
+      postgres:
+        condition: service_healthy
+  renewals:
+    environment: *db
+    depends_on:
+      web:
+        condition: service_healthy
+  backup:
+    environment: *db
+    depends_on:
+      postgres:
+        condition: service_healthy
+  edge:
+    image: caddy:2-alpine
+    environment:
+      BARBER_DOMAIN: ${TRIMLY_DOMAIN:?Dominio sin protocolo}
+      TRIMLY_UPSTREAM: web:3000
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - edgeconfig:/config
+volumes:
+  trimlydb: {}
+  certificates: {}
+  edgeconfig: {}

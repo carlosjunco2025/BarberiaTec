@@ -129,6 +129,37 @@
   }
 }
 
+.startBT details form:has(textarea[name="message"]) {
+  display:grid;
+  gap:16px;
+  margin-top:12px;
+}
+.startBT details form:has(textarea[name="message"]) label {
+  display:grid;
+  gap:6px;
+  color:#ccdeef;
+  font-size:14px;
+}
+.startBT details form:has(textarea[name="message"]) :is(select,textarea) {
+  background:#081321;
+  color:#eff6ff;
+  font:inherit;
+  font-size:16px;
+  border:1px solid #364c61;
+  border-radius:6px;
+  padding:10px;
+  min-height:46px;
+  width:100%;
+}
+.startBT details form:has(textarea[name="message"]) button {
+  color:#081321;
+  background:#61e5d0;
+  font-weight:700;
+  min-height:46px;
+  border-radius:6px;
+  cursor:pointer;
+}
+.startBT details form:has(textarea[name="message"]) p:empty {display:none}
 .startBT progress {
   width: 100%;
   accent-color: var(--accent);

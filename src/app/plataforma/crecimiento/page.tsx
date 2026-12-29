@@ -262,7 +262,9 @@ export default async function Growth({
             </Link>
           </section>
         ))}
-        <Inbox page={(await searchParams).casos} />
+        <div id="soporte25">
+          <Inbox page={(await searchParams).casos} />
+        </div>
       </main>
     </div>
   );

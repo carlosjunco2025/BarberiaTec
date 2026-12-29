@@ -77,16 +77,13 @@ export function Notices({
       const incoming = items.filter((n) => !n.read && !old.has(n.key));
       if (!incoming.length) return;
       try {
-        const alert = new Notification(
-          "BarberiaTec · " + kinds[incoming[0].kind],
-          {
-            body:
-              incoming.length === 1
-                ? "Hay una actualización en tu panel."
-                : incoming.length + " novedades en el panel.",
-            tag: key + "." + incoming[0].key,
-          },
-        );
+        const alert = new Notification("Trimly · " + kinds[incoming[0].kind], {
+          body:
+            incoming.length === 1
+              ? "Hay una actualización en tu panel."
+              : incoming.length + " novedades en el panel.",
+          tag: key + "." + incoming[0].key,
+        });
         alert.onclick = () => {
           window.focus();
           router.push("/admin/avisos");

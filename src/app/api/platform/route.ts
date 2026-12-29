@@ -1,3 +1,4 @@
+import { validPassword } from "@/lib/password-policy.mjs";
 import { deal, rate } from "@/server/founders";
 import { sample } from "@/lib/pilot";
 import { getSite, layoutFor, levelFor, planIssue } from "@/lib/site";
@@ -80,8 +81,8 @@ const schema = z.discriminatedUnion("action", [
     email: z.string().trim().toLowerCase().email().max(200),
     password: z
       .string()
-      .min(12)
-      .refine((v) => Buffer.byteLength(v) <= 72),
+      .max(72)
+      .refine((v) => validPassword(v)),
     plan: id,
   }),
   z.object({
@@ -148,7 +149,7 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
     return fail(
-      "Revisa los campos. Usa una dirección sin espacios ni palabras reservadas, y una contraseña de 12 caracteres como mínimo.",
+      "Revisa los campos. Usa una dirección sin espacios ni palabras reservadas, y una contraseña de al menos 12 caracteres con una mayúscula y un número.",
     );
   const d = parsed.data;
   if (!(await ready())) return fail("Falta inicializar la plataforma.", 503);

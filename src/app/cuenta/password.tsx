@@ -1,4 +1,6 @@
 "use client";
+import NewPassword from "@/components/NewPassword";
+
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState } from "react";
@@ -30,7 +32,7 @@ export function Password({ recover = false }: { recover?: boolean }) {
           });
           if (!r.ok)
             return setMsg(
-              "Revisa la clave actual o el código y usa una contraseña nueva de 12 a 72 bytes.",
+              "Revisa la clave actual o el código y usa una contraseña diferente con mayúscula y número.",
             );
           if (recover) router.replace("/login");
           else await signOut({ redirectTo: "/login" });
@@ -65,15 +67,8 @@ export function Password({ recover = false }: { recover?: boolean }) {
         </label>
       )}
       <label>
-        Nueva contraseña · mínimo 12 caracteres
-        <input
-          className="input"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          required
-        />
+        Nueva contraseña
+        <NewPassword className="input" />
       </label>
       <label>
         Repetir contraseña

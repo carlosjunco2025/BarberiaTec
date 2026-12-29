@@ -127,7 +127,7 @@ export function calendarText(
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//BarberiaTec//Reserva//ES",
+    "PRODID:-//Trimly//Reserva//ES",
     "BEGIN:VEVENT",
     "UID:" + a.id + "@barberia",
     "DTSTAMP:" + stamp(now),

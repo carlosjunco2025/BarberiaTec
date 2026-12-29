@@ -47,6 +47,7 @@ export default async function Page() {
       orderBy: { day: "desc" },
     }),
   ]);
+  const env = process.env;
   const origin =
     process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "";
   const https = /^https:\/\//.test(origin) && !loopback();
@@ -88,6 +89,28 @@ export default async function Page() {
       "Contacto comercial",
       !!process.env.BT_CONTACT,
       process.env.BT_CONTACT ? "Configurado" : "Pendiente de configurar",
+    ],
+    [
+      "Cobro por billetera con revisión manual",
+      !!(env.BT_YAPE_QR || env.BT_PLIN_QR) && https && !mp,
+      [env.BT_YAPE_QR ? "Yape" : "", env.BT_PLIN_QR ? "Plin" : ""]
+        .filter(Boolean)
+        .join(" · ") || "Sin QR real configurado",
+      "/plataforma?tab=cobros",
+    ],
+    [
+      "Identidad y condiciones del operador",
+      !!(
+        env.BT_COMPANY &&
+        /^\d{11}$/.test(env.BT_RUC || "") &&
+        env.BT_ADDRESS &&
+        env.BT_CLAIMS_URL?.startsWith("https://") &&
+        env.BT_RETENTION &&
+        env.BT_CONTACT?.includes("@") &&
+        env.BT_LEGAL_APPROVED === "v1"
+      ),
+      "Revisión de configuración declarada. Verifica los datos antes de cobrar.",
+      "/legal",
     ],
     [
       "Mercado Pago",

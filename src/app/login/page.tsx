@@ -64,7 +64,7 @@ export default function LoginPage() {
         }}
       >
         <p className="text-xs tracking-[.2em] text-[var(--accent)]">
-          BARBERIATEC / ACCESO
+          TRIMLY / ACCESO
         </p>
         <h1 className="text-2xl font-display text-[var(--accent)]">
           {challenge ? "Verifica tu identidad" : "Iniciar sesión"}

@@ -35,7 +35,7 @@ export async function POST(req: Request) {
       items: [
         {
           id: bill.id,
-          title: "BarberiaTec · " + bill.planName,
+          title: "Trimly · " + bill.planName,
           quantity: 1,
           currency_id: "PEN",
           unit_price: bill.cents / 100,

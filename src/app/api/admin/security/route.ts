@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   if (d.action === "setup") {
     if (user.security) return fail("Ya está activo.");
     const otp = new TOTP({
-      issuer: "BarberiaTec",
+      issuer: "Trimly",
       label: user.email,
       secret: new Secret({ size: 20 }),
     });

@@ -1,4 +1,6 @@
 "use client";
+import NewPassword from "@/components/NewPassword";
+
 import { templates, isTemplate } from "@/lib/site";
 import {
   useEffectEvent,
@@ -440,15 +442,8 @@ export function Setup({
                   />
                 </label>
                 <label>
-                  Contraseña del barbero · mínimo 12 caracteres
-                  <input
-                    type="password"
-                    name="password"
-                    autoComplete="new-password"
-                    required
-                    minLength={12}
-                    maxLength={72}
-                  />
+                  Contraseña del barbero
+                  <NewPassword />
                 </label>
               </>
             )}

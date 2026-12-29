@@ -1,6 +1,8 @@
-## BarberiaTec SaaS
+## Trimly
 
-Para el piloto usa la revisión compartida en `feat/public-booking` que incluya [PILOTO.md](PILOTO.md). Revisa [la propuesta de integración](INTEGRACION-CARLOS.md) y [la activación](ACTIVACION.md). Las instrucciones antiguas de Don Filo solo describen el entorno demo. No ejecutes seed en una base con datos de clientes.
+Consulta [Primeras cinco barberías](TRIMLY.md) para operar el piloto y revisar el despliegue de la fase 25. La carpeta histórica del repositorio conserva su nombre.
+
+Consulta también [PILOTO.md](PILOTO.md). Revisa [la propuesta de integración](INTEGRACION-CARLOS.md) y [la activación](ACTIVACION.md). Las instrucciones antiguas de Don Filo solo describen el entorno demo. No ejecutes seed en una base con datos de clientes.
 
 Lee [SAAS.md](SAAS.md) para iniciar la plataforma, configurar el administrador central y operar las renovaciones. Este documento tiene prioridad sobre las instrucciones anteriores de demostración.
 

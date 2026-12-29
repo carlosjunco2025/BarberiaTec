@@ -1,3 +1,4 @@
+import { validPassword } from "@/lib/password-policy.mjs";
 import {
   getSite,
   isTemplate,
@@ -52,8 +53,8 @@ const schema = z.discriminatedUnion("action", [
       email: z.string().trim().toLowerCase().email().max(200).optional(),
       password: z
         .string()
-        .min(12)
-        .refine((v) => Buffer.byteLength(v) <= 72)
+        .max(72)
+        .refine((v) => validPassword(v))
         .optional(),
       startTime: time,
       endTime: time,

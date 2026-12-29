@@ -14,8 +14,7 @@ export async function GET(req: Request) {
       "Cache-Control": "private, no-store",
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition":
-        'attachment; filename="BarberiaTec-' + month + '.xlsx"',
+      "Content-Disposition": 'attachment; filename="Trimly-' + month + '.xlsx"',
     },
   });
 }

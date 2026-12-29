@@ -122,7 +122,7 @@ export default function Assistant() {
                 />
               ))}
             </svg>
-            <small>BARBERIATEC / CONSULTAS</small>
+            <small>TRIMLY / CONSULTAS</small>
             <h2>{current ? "Sigue consultando" : "¿Cómo va tu barbería?"}</h2>
             <form
               onSubmit={(e) => {

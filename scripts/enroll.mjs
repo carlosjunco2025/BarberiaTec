@@ -4,7 +4,7 @@ if (!process.stdout.isTTY || !process.stdin.isTTY)
   throw Error("Utiliza una terminal privada e interactiva.");
 const secret = new Secret({ size: 20 });
 console.log(
-  "Añade BarberiaTec en tu autenticador mediante una clave de configuración. No compartas esta pantalla.\n" +
+  "Añade Trimly en tu autenticador mediante una clave de configuración. No compartas esta pantalla.\n" +
     secret.base32,
 );
 const input = createInterface({ input: process.stdin, output: process.stdout });

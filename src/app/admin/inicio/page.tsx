@@ -1,3 +1,5 @@
+import Opinion from "./Opinion";
+import { progress25, prompts25, checkDays } from "@/lib/trimly";
 import Import from "./Import";
 import { levelFor } from "@/lib/site";
 import { buildDates, limaBounds } from "@/lib/public-booking";
@@ -16,6 +18,7 @@ export default async function Start() {
     where: { id: user.barbershopId },
     include: {
       activation: true,
+      pilotRun: true,
       site: { select: { version: true } },
       subscription: { select: { plan: { select: { name: true } } } },
       services: {
@@ -51,6 +54,10 @@ export default async function Start() {
       },
     },
   });
+  const pilot =
+    shop.pilotRun && !shop.pilotRun.closed
+      ? progress25(shop.pilotRun.started, shop.pilotRun.ends, new Date())
+      : null;
   const hasService = shop.services.length > 0;
   const scheduled = shop.barbers.some((b) => b.schedules.length);
   const ready = hasService && scheduled;
@@ -139,6 +146,20 @@ export default async function Start() {
   ).length;
   return (
     <div className="startBT">
+      {pilot && (
+        <Opinion
+          day={pilot.day}
+          task={
+            pilot.expired
+              ? "Revisa los resultados de la prueba"
+              : !ready
+                ? "Configura tus servicios y horarios"
+                : !turn
+                  ? "Revisa los próximos horarios disponibles"
+                  : prompts25[Math.max(1, checkDays.indexOf(pilot.due))]
+          }
+        />
+      )}
       <span>APERTURA / {shop.name}</span>
       <h1>{ready ? "Tu enlace de reservas" : "Prepara tu primera reserva"}</h1>
       <p>

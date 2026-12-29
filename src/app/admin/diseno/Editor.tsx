@@ -551,7 +551,7 @@ export function Editor({
                     checked={site.whiteLabel}
                     onChange={(e) => update({ whiteLabel: e.target.checked })}
                   />{" "}
-                  Ocultar marca de BarberiaTec · Estudio
+                  Ocultar marca de Trimly · Estudio
                 </label>
                 <label className="ed-row">
                   Color principal{" "}
