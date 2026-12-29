@@ -18,6 +18,7 @@
     "backup:daily": "node --env-file-if-exists=.env scripts/backup.mjs --daily",
     "restore": "node --env-file-if-exists=.env scripts/backup.mjs --restore",
     "preflight": "node --env-file-if-exists=.env scripts/preflight.mjs",
+    "audit:security": "node scripts/audit-security.mjs",
     "saas:init": "node --env-file-if-exists=.env --import tsx scripts/platform.ts init",
     "saas:renew": "node --env-file-if-exists=.env --import tsx scripts/platform.ts renew",
     "saas:daily": "node --env-file-if-exists=.env --import tsx scripts/platform.ts renew --daily",
