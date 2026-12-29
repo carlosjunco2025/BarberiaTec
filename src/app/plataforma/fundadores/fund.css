@@ -1,0 +1,79 @@
+.track24 {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 6%;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at top left, #1e453e, transparent 78%), #101922;
+  border: 1px solid #70e3ca44;
+  padding: clamp(18px, 4vw, 42px);
+  border-radius: 10px;
+}
+.track24 h2 {
+  font-size: clamp(48px, 6vw, 86px);
+}
+.track24 h2 span {
+  font-size: 0.36em;
+  color: #cde4e2;
+}
+.track24 s {
+  font-size: 13px;
+  color: #a3aeb9;
+}
+.track24 strong {
+  color: #f3cc85;
+}
+.segments {
+  display: flex;
+  gap: 3px;
+  margin-top: 24px;
+}
+.segments i {
+  height: 23px;
+  background: #ffffff29;
+  flex: 1;
+}
+.segments [data-paid="true"] {
+  background: var(--glow);
+}
+.founding progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--glow);
+}
+.pilot.founding .stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pilot.founding .stat strong {
+  font-size: clamp(19px, 2vw, 28px);
+}
+.founding summary {
+  font-weight: 600;
+  color: #e6f7f4;
+}
+.founding input[type="checkbox"] {
+  display: inline-block;
+  width: 22px;
+  min-height: 22px;
+  accent-color: var(--glow);
+}
+.founding label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 740px) {
+  .track24 {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .pilot.founding .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .founding .duo {
+    gap: 0;
+  }
+  .founding .pane {
+    margin: 8px 0;
+  }
+}

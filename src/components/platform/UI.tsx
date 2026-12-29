@@ -1,3 +1,4 @@
+import { prisma as records } from "@/lib/prisma";
 import CentralNav from "./CentralNav";
 import PublicSignup from "./PublicSignup";
 import { loopback } from "@/server/guard";
@@ -39,6 +40,7 @@ export function Header({ central = false }: { central?: boolean }) {
           <>
             <Link href="/plataforma">Central</Link>
             <Link href="/plataforma/ventas">Ventas</Link>
+            <Link href="/plataforma/fundadores">Fundadores</Link>
             <Link href="/plataforma/lanzamiento">Lanzamiento</Link>
             <Link href="/plataforma/crecimiento">Crecimiento</Link>
             <Link href="/plataforma?tab=planes">Planes</Link>
@@ -76,6 +78,7 @@ export function PlanSelect({
   );
 }
 export function Signup({
+  tracking,
   demo,
   plans,
   referral,
@@ -83,6 +86,7 @@ export function Signup({
   initial,
 }: {
   plans: CommercialPlan[];
+  tracking?: { seller: string; source: string };
   demo?: { token: string; name: string };
   referral?: string;
   signup?: boolean;
@@ -91,6 +95,7 @@ export function Signup({
   if (signup)
     return (
       <PublicSignup
+        tracking={tracking}
         demo={demo}
         referral={referral}
         verification={mailOn() ? <Code signup /> : null}
@@ -144,7 +149,7 @@ export function Signup({
     </Action>
   );
 }
-export function Order({
+export async function Order({
   bill,
   automatic = false,
   central = false,
@@ -159,6 +164,13 @@ export function Order({
     PAID: "Pagada",
     VOID: "Anulada",
   }[bill.state];
+  const proof =
+    central && bill.reference
+      ? await records.voucher.findUnique({
+          where: { orderId: bill.id },
+          select: { method: true },
+        })
+      : null;
   const props = { shop: bill.barbershopId, order: bill.id };
   return (
     <div className="btLine">
@@ -177,6 +189,16 @@ export function Order({
         )}
         {(bill.receipt || bill.reference) && (
           <p>
+            {proof && (
+              <a
+                className="btSoft"
+                href={"/api/admin/voucher?id=" + bill.id}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Ver {proof.method} ↗
+              </a>
+            )}{" "}
             Referencia {bill.receipt ?? bill.reference}{" "}
             {bill.paidAt ? " · " + date(bill.paidAt) : ""}
           </p>

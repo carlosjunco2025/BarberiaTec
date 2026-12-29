@@ -1,3 +1,4 @@
+import { benefits, deal, rate, serial } from "./founders";
 import type { Prisma, Subscription, BillingOrder } from "@prisma/client";
 import { addMonths, addDays } from "date-fns";
 import { prisma } from "../lib/prisma";
@@ -73,13 +74,19 @@ export async function offer(
   const plan = await tx.commercialPlan.findUnique({ where: { id: planId } });
   if (!plan?.active) throw new Rule("Plan no disponible.");
   await checkSeats(tx, barbershopId, plan.seats);
+  await serial(tx);
+  const promotion = await deal(tx, barbershopId);
+  const cents = rate(plan.cents, promotion);
   const open = await tx.billingOrder.findFirst({
     where: { barbershopId, state: { in: ["OPEN", "REVIEW"] } },
   });
   if (open?.state === "REVIEW") throw new Rule("Ya hay un pago en revisión.");
   if (
     open?.planId === planId &&
-    open.cents === plan.cents &&
+    open.cents === cents &&
+    !(await tx.quote.count({
+      where: { orderId: open.id, until: { lte: new Date() } },
+    })) &&
     open.seats === plan.seats
   )
     return;
@@ -94,13 +101,22 @@ export async function offer(
       planId,
       planName: plan.name,
       seats: plan.seats,
-      cents: plan.cents,
+      cents,
     },
   });
+  if (promotion && cents !== plan.cents)
+    await tx.quote.create({
+      data: {
+        ...promotion,
+        shopId: barbershopId,
+        orderId: order.id,
+        standard: plan.cents,
+      },
+    });
   await event(
     tx,
     actor,
-    "Orden " + order.id + " · " + plan.name + " · " + pen(plan.cents),
+    "Orden " + order.id + " · " + plan.name + " · " + pen(cents),
     barbershopId,
   );
 }
@@ -192,7 +208,13 @@ export async function renewals() {
           });
         let bill = await pending();
         const issued = !bill;
-        if (!bill) {
+        if (
+          !bill ||
+          (bill.state === "OPEN" &&
+            (await tx.quote.count({
+              where: { orderId: bill.id, until: { lte: new Date() } },
+            })))
+        ) {
           await offer(tx, barbershopId, s.planId, "Sistema");
           bill = await pending();
         }
@@ -247,8 +269,17 @@ export async function settle(
   )
     throw new Rule("Orden no disponible.");
   await checkSeats(tx, barbershopId, bill.seats);
+  await serial(tx);
   const paidAt = new Date(),
     endsAt = nextPeriod(sub, bill.cents, paidAt);
+  if (
+    bill.state === "OPEN" &&
+    (await tx.quote.count({
+      where: { orderId: bill.id, until: { lte: paidAt } },
+    }))
+  )
+    throw new Rule("La oferta caducó. Solicita otra orden.");
+  await benefits(tx, barbershopId, bill.id, paidAt);
   await tx.billingOrder.update({
     where: { id: bill.id },
     data: { state: "PAID", paidAt, receipt },

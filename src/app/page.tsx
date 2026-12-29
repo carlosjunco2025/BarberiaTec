@@ -1,3 +1,5 @@
+import { campaign, rate } from "@/server/founders";
+import "./founders.css";
 import CaseForm from "@/components/platform/CaseForm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -16,7 +18,12 @@ export const dynamic = "force-dynamic";
 export default async function Landing({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string; ref?: string }>;
+  searchParams: Promise<{
+    plan?: string;
+    ref?: string;
+    seller?: string;
+    utm_source?: string;
+  }>;
 }) {
   // Hostnames are configured only by the operator after DNS and TLS verification.
   if (process.env.BT_SHOP_DOMAINS) {
@@ -36,7 +43,11 @@ export default async function Landing({
       if (sub && levelFor(sub.plan.name) === 2) redirect("/" + mapped);
     }
   }
-  const { plan, ref } = await searchParams;
+  const { plan, ref, seller, utm_source } = await searchParams;
+  const tracking = {
+    seller: typeof seller === "string" ? seller.slice(0, 64) : "",
+    source: typeof utm_source === "string" ? utm_source.slice(0, 60) : "",
+  };
   const inviter =
     typeof ref === "string" && ref.length <= 48
       ? await prisma.barbershop.findFirst({
@@ -47,12 +58,20 @@ export default async function Landing({
           select: { name: true, slug: true },
         })
       : null;
-  const plans = (await ready())
+  const standard = (await ready())
     ? await prisma.commercialPlan.findMany({
         where: { active: true },
         orderBy: { cents: "asc" },
       })
     : [];
+  const { live, c, paid, left } = standard.length
+    ? await campaign(prisma)
+    : { live: false, c: null, paid: 0, left: 0 };
+  const plans = standard.map((p) => ({
+    ...p,
+    cents: rate(p.cents, live ? c : null),
+    standard: p.cents,
+  }));
   const signup = registration();
   const selected = plans.find((p) => p.id === plan);
   const signed = selected && signup ? await auth() : null;
@@ -70,6 +89,7 @@ export default async function Landing({
           <Link href={(inviter ? "/?ref=" + inviter.slug : "/") + "#planes"}>
             Planes
           </Link>
+          <Link href="/blog">Guías</Link>
           <Link href="/legal">Condiciones y privacidad</Link>
           <Link className="btSoft" href="/login">
             Iniciar sesión →
@@ -77,6 +97,33 @@ export default async function Landing({
         </nav>
       </header>
       <main>
+        {live && c && (
+          <section className="fund24">
+            <div>
+              <small>BARBERIATEC / FUNDADORES</small>
+              <h2>Ahorra desde S/ {c.discount / 100} al mes durante un año</h2>
+              <p>
+                Primer pago verificado hasta el{" "}
+                {c.ends.toLocaleDateString("es-PE", {
+                  timeZone: "America/Lima",
+                })}
+                . La plaza se confirma al pagar. Sujeta a disponibilidad al
+                emitir la orden. Sin permanencia.
+              </p>
+            </div>
+            <div>
+              <strong>
+                {left} de {c.limit}
+              </strong>
+              <p>plazas sin confirmar · {paid} fundadores</p>
+              <progress
+                max={c.limit}
+                value={paid}
+                aria-label="Fundadores confirmados"
+              />
+            </div>
+          </section>
+        )}
         {inviter && (
           <p className="invited">
             Te invita {inviter.name} · Registraremos esta recomendación al crear
@@ -108,6 +155,7 @@ export default async function Landing({
                   configura tus servicios, barberos y horarios.
                 </p>
                 <Signup
+                  tracking={tracking}
                   referral={inviter?.slug}
                   plans={plans}
                   initial={selected.id}
@@ -129,7 +177,9 @@ export default async function Landing({
             {plans.length > 0 ? (
               <>
                 <Pricing
-                  plans={plans.map(({ id, name, seats, cents }) => ({
+                  tracking={tracking}
+                  plans={plans.map(({ id, name, seats, cents, standard }) => ({
+                    standard,
                     id,
                     name,
                     seats,

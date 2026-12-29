@@ -1,3 +1,5 @@
+import { phoneKey } from "@/lib/customer-sheet";
+import { serial } from "@/server/founders";
 import { operator } from "@/server/pilot";
 import { prisma } from "@/lib/prisma";
 import { stages, stage, sample } from "@/lib/pilot";
@@ -47,16 +49,36 @@ export async function POST(req: Request) {
     s +
     "\n";
   if (d.action === "new") {
-    await prisma.prospect.create({
-      data: {
-        name: d.name,
-        phone: d.phone,
-        cents: d.cents,
-        nextAt: d.next ? new Date(d.next) : null,
-        notes: entry(d.note || "Contacto creado"),
-      },
+    const created = await prisma.$transaction(async (tx) => {
+      await serial(tx);
+      if (
+        (await tx.prospect.findMany({ select: { phone: true } })).some(
+          (p) => phoneKey(p.phone) === phoneKey(d.phone),
+        )
+      )
+        return null;
+      return tx.prospect.create({
+        data: {
+          name: d.name,
+          phone: d.phone,
+          cents: d.cents,
+          nextAt: d.next ? new Date(d.next) : null,
+          notes: entry(d.note || "Contacto creado"),
+        },
+      });
     });
+    if (!created) return fail("Ya existe ese teléfono en Ventas.", 409);
   } else {
+    if (
+      d.action === "edit" &&
+      (
+        await prisma.prospect.findMany({
+          where: { id: { not: d.id } },
+          select: { phone: true },
+        })
+      ).some((p) => phoneKey(p.phone) === phoneKey(d.phone))
+    )
+      return fail("Teléfono repetido.", 409);
     const row = await prisma.prospect.findUnique({ where: { id: d.id } });
     if (!row) return fail("Contacto inexistente", 404);
     if (d.action === "move" && d.stage === "lost" && !d.reason)

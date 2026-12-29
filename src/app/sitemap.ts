@@ -18,6 +18,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
   return [
     { url: root + "/" },
+    { url: root + "/blog" },
+    ...(
+      await prisma.story.findMany({
+        where: { published: true },
+        select: { slug: true, updatedAt: true },
+      })
+    ).map((p) => ({
+      url: root + "/blog/" + p.slug,
+      lastModified: p.updatedAt,
+    })),
     ...shops.flatMap((s) =>
       ["", "/servicios", "/barberos", "/contacto"].map((path) => ({
         url: root + "/" + s.slug + path,

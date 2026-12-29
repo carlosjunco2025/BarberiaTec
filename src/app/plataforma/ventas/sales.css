@@ -91,3 +91,44 @@
     grid-template-columns: 1fr auto;
   }
 }
+
+.tools24 dialog .proposal24 {
+  min-height: 18rem;
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+.tools24 dialog .row {
+  justify-content: space-between;
+}
+.proposal24 {
+  padding: clamp(16px, 4vw, 44px);
+  background: linear-gradient(140deg, #18413b, #0a111e);
+  margin-top: 20px;
+  border-radius: 8px;
+  border: 1px solid #ffffff26;
+}
+.proposal24 h2 {
+  font: 600 clamp(29px, 4vw, 51px) Georgia;
+  color: #f6d893;
+  margin: 18px 0;
+}
+@media print {
+  body:has(.proposal24)
+    :is(header, .pilot > *:not(.tools24), .tools24 > *:not(.proposal24)) {
+    display: none !important;
+  }
+  body:has(.proposal24) :is(.bt, .tools24, .proposal24, .proposal24 *) {
+    background: white !important;
+    color: black !important;
+    border-color: #ccc !important;
+    margin: 0;
+    padding: 6px;
+  }
+  .proposal24 svg {
+    width: 160px;
+    height: 160px;
+  }
+  .proposal24 {
+    break-inside: avoid;
+  }
+}

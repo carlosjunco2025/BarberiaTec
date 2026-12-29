@@ -4,10 +4,12 @@ import { Action } from "./Action";
 import Link from "next/link";
 export default function PublicSignup({
   demo,
+  tracking,
   children,
   verification,
   referral,
 }: {
+  tracking?: { seller: string; source: string };
   demo?: { token: string; name: string };
   children: React.ReactNode;
   verification: React.ReactNode;
@@ -25,6 +27,12 @@ export default function PublicSignup({
     [edited, touch] = useState(false);
   return (
     <Action label="Comenzar la prueba" action="create" signup>
+      {tracking && (
+        <>
+          <input type="hidden" name="seller" value={tracking.seller} />
+          <input type="hidden" name="source" value={tracking.source} />
+        </>
+      )}
       {demo && <input type="hidden" name="demo" value={demo.token} />}
       {referral && <input type="hidden" name="referral" value={referral} />}
       <h3>01 · Tu negocio</h3>

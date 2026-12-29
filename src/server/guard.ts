@@ -47,6 +47,7 @@ export function requestError(req: Request) {
             "/api/barbero/ficha",
             "/api/admin/support",
             "/api/admin/prospect",
+            "/api/admin/voucher",
           ].includes(new URL(req.url).pathname)
         ? 950000
         : new URL(req.url).pathname === "/api/admin/import"

@@ -1,3 +1,4 @@
+import { deal, rate } from "@/server/founders";
 import { sample } from "@/lib/pilot";
 import { getSite, layoutFor, levelFor, planIssue } from "@/lib/site";
 import { codes } from "@/lib/test-payments";
@@ -28,6 +29,7 @@ const name = z.string().trim().min(2).max(80);
 const ref = z.string().trim().min(4).max(80).toUpperCase();
 const reserved = [
   "muestra",
+  "blog",
   "vista-previa",
   "legal",
   "privacidad",
@@ -58,6 +60,8 @@ const schema = z.discriminatedUnion("action", [
       .optional(),
     proof: z.string().max(4096).optional(),
     terms: z.string().optional(),
+    seller: z.string().max(64).optional(),
+    source: z.string().max(60).optional(),
     referral: z
       .string()
       .max(48)
@@ -303,6 +307,36 @@ export async function POST(req: Request) {
               })),
             });
           }
+          const seller = d.seller
+            ? await tx.user.findFirst({
+                where: {
+                  id: d.seller,
+                  role: "SUPER_ADMIN",
+                  barbershopId: null,
+                },
+                select: { id: true },
+              })
+            : null;
+          const lead = d.demo
+            ? await tx.prospect.findUnique({
+                where: { shopId },
+                select: { id: true },
+              })
+            : null;
+          const contact = lead
+            ? await tx.outreach.findUnique({ where: { prospectId: lead.id } })
+            : null;
+          await tx.attribution.create({
+            data: {
+              shopId,
+              seller: contact?.seller || seller?.id || "",
+              source: lead
+                ? "Demo"
+                : d.referral
+                  ? "Referido"
+                  : d.source || "Web",
+            },
+          });
           const inviter =
             !central && d.referral
               ? await tx.barbershop.findFirst({
@@ -419,7 +453,7 @@ export async function POST(req: Request) {
             sub.cancelAtEnd ||
             !plan.active ||
             plan.id !== d.plan ||
-            plan.cents !== d.cents ||
+            rate(plan.cents, await deal(tx, barbershopId)) !== d.cents ||
             plan.seats !== d.seats ||
             sub.seats !== plan.seats
           )
@@ -520,8 +554,23 @@ export async function POST(req: Request) {
         return;
       }
       if (d.action === "reference") {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(724674)`;
         if (bill.state !== "OPEN")
           throw new Rule("El pago ya está en revisión.");
+        if (
+          await tx.quote.count({
+            where: { orderId: bill.id, until: { lte: new Date() } },
+          })
+        )
+          throw new Rule("La oferta caducó.");
+        if (
+          await tx.billingOrder.count({
+            where: {
+              OR: [{ receipt: d.ref }, { reference: d.ref, state: "REVIEW" }],
+            },
+          })
+        )
+          throw new Rule("Referencia ya registrada.");
         await tx.billingOrder.update({
           where: { id: bill.id },
           data: { state: "REVIEW", reference: d.ref },
