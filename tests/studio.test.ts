@@ -47,6 +47,16 @@ describe("Diseño web", () => {
       getSite({ ...shop, address: "Lima" }, JSON.stringify(site)).address,
     ).toBe("Lima");
   });
+  it("completa las preferencias ausentes cuando el JSON publicado es parcial", () => {
+    const partial = getSite(shop, JSON.stringify({ theme: "obsidian" }));
+    expect(partial.theme).toBe("obsidian");
+    expect(partial.hidden).toEqual([]);
+    expect(partial.order).toEqual(getSite(shop).order);
+    expect(siteSchema.parse(partial).theme).toBe("obsidian");
+    expect(getSite(shop, JSON.stringify({ hidden: ["gallery"] })).hidden).toEqual([
+      "gallery",
+    ]);
+  });
   it("limita las cargas grandes al editor", () => {
     const check = (path: string, size: number) =>
       requestError(

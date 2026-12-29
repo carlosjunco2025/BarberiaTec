@@ -222,30 +222,13 @@ export function getSite(shop: Branding, raw?: string | null): Site {
     facebook: shop.facebook || "",
     mapsUrl: shop.mapsUrl || "",
   };
-  if (raw) {
-    const { history: _, ...content } = JSON.parse(raw);
-    void _;
-    return {
-      font: "auto",
-      motion: "soft",
-      whiteLabel: false,
-      video: "",
-      order: [...sectionKeys],
-      media: {},
-      library: [],
-      testimonials: null,
-      ...content,
-      ...base,
-    };
-  }
-  return {
-    ...base,
+  const defaults = {
+    theme: "studio" as const,
+    font: "auto" as const,
+    motion: "soft" as const,
     media: {},
     library: [],
     testimonials: null,
-    theme: "studio",
-    font: "auto",
-    motion: "soft",
     whiteLabel: false,
     video: "",
     order: [...sectionKeys],
@@ -284,6 +267,12 @@ export function getSite(shop: Branding, raw?: string | null): Site {
       copy: "Reserva en minutos y deja los detalles en manos de nuestro equipo.",
     },
   };
+  if (raw) {
+    const { history: _, ...content } = JSON.parse(raw) as Record<string, unknown>;
+    void _;
+    return { ...defaults, ...content, ...base } as Site;
+  }
+  return { ...defaults, ...base };
 }
 export function photos(site: Site) {
   return [
