@@ -473,6 +473,7 @@ async function main() {
   assert(tarjetas.every((t) => conocidos.has(t.customer.barbershopId)), "tarjetas de lealtad sin locales ajenos");
   conteos.LoyaltyCard = tarjetas.length;
   const size = await prisma.$queryRaw<{ mb: number }[]>`SELECT round(pg_database_size(current_database()) / 1048576.0, 2)::float AS mb`;
+  step(13, "Integridad y evidencia", `13/13 pasos en ${ms(t0)} ms · ${Object.keys(conteos).length} tablas verificadas · base ${size[0]?.mb} MB`);
   const evidencia = {
     at: new Date().toISOString(),
     database: dbName,
@@ -483,7 +484,6 @@ async function main() {
   };
   await mkdir(".local-saas", { recursive: true });
   await writeFile(join(".local-saas", "validacion-aislado.json"), JSON.stringify(evidencia, null, 2));
-  step(13, "Integridad y evidencia", `13/13 pasos en ${ms(t0)} ms · ${Object.keys(conteos).length} tablas verificadas · base ${size[0]?.mb} MB`);
   console.log("VALIDACION_AISLADA_OK");
 }
 
