@@ -12,6 +12,7 @@ const schema = z.union([
     .strict(),
 ]);
 export async function POST(req: Request) {
+  if (process.env.TRIMLY_PREVIEW === "on") return Response.json({ ok: true });
   const body = schema.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({}, { status: 400 });
   const d = body.data;

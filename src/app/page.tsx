@@ -72,7 +72,8 @@ export default async function Landing({
     cents: rate(p.cents, live ? c : null),
     standard: p.cents,
   }));
-  const signup = registration();
+  const preview = process.env.TRIMLY_PREVIEW === "on";
+  const signup = !preview && registration();
   const selected = plans.find((p) => p.id === plan);
   const signed = selected && signup ? await auth() : null;
   return (
@@ -167,6 +168,7 @@ export default async function Landing({
         ) : (
           <>
             <Pitch
+              preview={preview}
               signup={signup}
               plans={plans.map(({ name, cents, seats }) => ({
                 name,
@@ -202,7 +204,21 @@ export default async function Landing({
             )}
           </>
         )}
-        <CaseForm sales />
+        {preview ? (
+          <section className="btCard" id="contactar">
+            <span className="btOver">Trimly · Acceso por invitación</span>
+            <h2>Prueba una reserva</h2>
+            <p>
+              Explora la agenda con datos de ejemplo. Las altas y los cobros
+              están desactivados durante esta demostración.
+            </p>
+            <a className="btButton" href="/demo/index.html">
+              Abrir simulador
+            </a>
+          </section>
+        ) : (
+          <CaseForm sales />
+        )}
         <Install />
         <section
           className="btCard"

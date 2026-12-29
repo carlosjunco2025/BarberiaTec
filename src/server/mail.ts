@@ -16,7 +16,9 @@ export const mailOn = () =>
     !!process.env.SMTP_PASSWORD &&
     !!process.env.SMTP_FROM);
 export const registration = () =>
-  process.env.SAAS_SIGNUP !== "off" && (mailOn() || loopback());
+  process.env.TRIMLY_PREVIEW !== "on" &&
+  process.env.SAAS_SIGNUP !== "off" &&
+  (mailOn() || loopback());
 export async function sendMail(to: string, subject: string, text: string) {
   if (!mailOn() || !z.string().email().safeParse(to).success) return false;
   const from = process.env.SMTP_FROM || "Trimly <local@example.invalid>";
