@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from "@prisma/client";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { gzipSync, gunzipSync } from "node:zlib";
+import { gunzipSync } from "node:zlib";
+import { retryBackup, writeSnapshot } from "./backup-stream.mjs";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -68,37 +69,18 @@ async function backup() {
     const [sales]=await db.$queryRaw`SELECT to_regclass('"Attribution"') IS NOT NULL AS ok`;
     const [trimly]=await db.$queryRaw`SELECT to_regclass('"PilotRun"') IS NOT NULL AS ok`;
     const included = tables.slice(0, !info.ok ? 14 : !studio.ok ? 18 : !policy.ok ? 21 : !goals.ok ? 22 : !club.ok ? 23 : !credit.ok ? 28 : !lab.ok ? 29 : !growth.ok ? 32 : !walk.ok ? 33 : !automation.ok ? 35 : !membership.ok ? 38 : !ops.ok ? tables.indexOf("supply") : !launch.ok ? tables.indexOf("supportCase") : !pilot.ok ? tables.indexOf("prospect") : !sales.ok ? tables.indexOf("founder") : !trimly.ok ? tables.indexOf("pilotRun") : tables.length);
-    const rows = await db.$transaction(
-      // Antes de migrar, el cliente regenerado ya conoce autoCents pero la tabla aún no.
-      included.map((t) => t === "appointment" ? db.$queryRaw`SELECT * FROM "Appointment"`
-        : t === "walkInDesk" ? db.$queryRaw`SELECT * FROM "WalkInDesk"`
-        : t === "walkIn" ? db.$queryRaw`SELECT * FROM "WalkIn"`
-        : t === "barber" ? db.$queryRaw`SELECT * FROM "Barber"`
-        : t === "subscription" && !credit.ok
-        ? db.$queryRaw`SELECT * FROM "Subscription"`
-        : db[t].findMany()),
-      { isolationLevel: "RepeatableRead" },
-    );
     const stamp = new Date().toISOString().replaceAll(":", "-");
     const iv = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", key, iv);
     cipher.setAAD(header);
-    const encrypted = Buffer.concat([
-      cipher.update(
-        gzipSync(JSON.stringify({ tables: included, rows, stamp })),
-      ),
-      cipher.final(),
-    ]);
-    const bytes = Buffer.concat([header, iv, cipher.getAuthTag(), encrypted]);
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const file = join(dir, stamp + ".btbackup");
-    await writeFile(file, bytes, { flag: "wx", mode: 0o600 });
-    const check = open(await readFile(file));
-    if (check.stamp !== stamp) throw Error("verify");
+    const counts = await writeSnapshot({ db, tables: included, stamp,
+      legacySubscription: !credit.ok, file, cipher, key, header, iv });
     console.log(
       "Respaldo verificado",
       stamp,
-      rows.map((r) => r.length).join(","),
+      counts.join(","),
     );
   } finally {
     await db.$disconnect();
@@ -170,7 +152,7 @@ if (key.length !== 32) {
   const daily = process.argv[2] === "--daily";
   do {
     try {
-      await backup();
+      await retryBackup(backup);
     } catch {
       console.error(
         "No se verificó el respaldo. Revisa acceso, espacio y base de datos.",
