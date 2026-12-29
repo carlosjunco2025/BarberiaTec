@@ -68,7 +68,7 @@ async function main() {
     ["Barbería Ficticia Este", "ficticio-este-04"],
     ["Barbería Ficticia Oeste", "ficticio-oeste-05"],
   ] as const;
-  const shops = [];
+  const shops: Awaited<ReturnType<typeof prisma.barbershop.create>>[] = [];
   for (const [name, slug] of nombres) {
     const shop = await prisma.barbershop.create({
       data: { name, slug, address: "Dirección ficticia", phone: "999000001" },
