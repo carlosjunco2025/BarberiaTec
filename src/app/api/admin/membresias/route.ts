@@ -6,6 +6,18 @@ import { lockShop } from "@/server/retention";
 import { enabled } from "@/server/saas";
 import { anniversary } from "@/lib/memberships";
 import { limaDay } from "@/lib/notices";
+import { listMemberships } from "@/server/membership-lists";
+import { invalidListQuery, parseListQuery } from "@/server/pagination";
+
+export async function GET(req: Request) {
+  const auth = await requireAdmin();
+  if (!auth?.barbershopId || auth.role === "RECEPTION") return new Response(null, { status: 403 });
+  const query = parseListQuery(new URL(req.url).searchParams);
+  if (!query.success) return invalidListQuery();
+  return Response.json(await listMemberships(auth.barbershopId, query.data), {
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
 const id = z.string().min(1).max(80);
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("card"), id }),

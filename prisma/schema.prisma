@@ -306,6 +306,8 @@ model CashEntry {
   concept      String
   date         DateTime      @default(now())
   createdAt    DateTime      @default(now())
+
+  @@index([barbershopId, date])
 }
 
 model CashClosing {

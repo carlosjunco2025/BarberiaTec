@@ -2,6 +2,7 @@ import { limaBounds } from "@/lib/public-booking";
 import { activePasses } from "@/server/passes";
 import { eligible } from "@/lib/memberships";
 import { expire } from "@/server/retention";
+import { createCooldown } from "@/server/cooldown";
 import { catalog, choices } from "@/server/loyalty";
 import { assertBookable } from "@/server/booking";
 import type { Prisma } from "@prisma/client";
@@ -9,6 +10,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin";
 import { z } from "zod";
+
+const expireForAgenda = createCooldown(expire, 15000);
 
 export async function GET(req: Request) {
   const authz = await requireAdmin();
@@ -29,7 +32,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Fecha inválida" }, { status: 400 });
     where.startAt = limaBounds(date);
   }
-  await expire(authz.barbershopId);
+  await expireForAgenda(authz.barbershopId);
   const appts = await prisma.appointment.findMany({
     where,
     select: {

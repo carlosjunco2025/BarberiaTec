@@ -68,6 +68,51 @@ export async function getAvailableSlots(
 }
 
 type BusyPeriod = { startAt: Date; endAt: Date };
+
+export async function getAvailableSlotsForBarbers(params: {
+  barbershopId: string; barberIds: string[]; dateStr: string; serviceDurationMin: number;
+}) {
+  const { barbershopId, dateStr, serviceDurationMin } = params;
+  const barberIds = [...new Set(params.barberIds)];
+  const result = new Map<string, Slot[]>();
+  if (!barberIds.length) return result;
+  const dayOfWeek = new Date(dateStr + "T00:00:00Z").getUTCDay();
+  const now = new Date();
+  const { gte, lt } = limaBounds(dateStr);
+  const [schedules, blocks, appts] = await Promise.all([
+    prisma.workSchedule.findMany({
+      where: { barberId: { in: barberIds }, dayOfWeek, barber: { barbershopId, active: true } },
+      select: { barberId: true, startTime: true, endTime: true, breakStart: true, breakEnd: true },
+      orderBy: { startTime: "asc" },
+    }),
+    prisma.timeBlock.findMany({
+      where: { barberId: { in: barberIds }, barber: { barbershopId }, startAt: { lt }, endAt: { gt: gte } },
+      select: { barberId: true, startAt: true, endAt: true },
+    }),
+    prisma.appointment.findMany({
+      where: { barbershopId, barberId: { in: barberIds }, status: { notIn: ["CANCELLED"] },
+        NOT: { deposit: { is: { state: "waiting", expiresAt: { lte: now } } } },
+        startAt: { lt }, endAt: { gt: gte } },
+      select: { barberId: true, startAt: true, endAt: true },
+    }),
+  ]);
+  const group = <T extends { barberId: string }>(rows: T[]) => {
+    const grouped = new Map<string, T[]>();
+    for (const row of rows) {
+      const list = grouped.get(row.barberId) ?? [];
+      list.push(row);
+      grouped.set(row.barberId, list);
+    }
+    return grouped;
+  };
+  const scheduleMap = group(schedules), blockMap = group(blocks), appointmentMap = group(appts);
+  for (const id of barberIds) result.set(id, calculateSlots({
+    dateStr, serviceDurationMin, now, schedules: scheduleMap.get(id) ?? [],
+    blocks: blockMap.get(id) ?? [], appts: appointmentMap.get(id) ?? [],
+  }));
+  return result;
+}
+
 export function calculateSlots({
   dateStr,
   serviceDurationMin,

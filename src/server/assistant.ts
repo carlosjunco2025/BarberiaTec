@@ -7,7 +7,7 @@ import {
   type Topic,
 } from "@/lib/assistant";
 import { dayInLima, forecast } from "@/lib/walk";
-import { getAvailableSlots } from "./availability";
+import { getAvailableSlotsForBarbers } from "./availability";
 import { totals } from "./till";
 const money = (n: unknown) => "S/ " + Number(n).toFixed(2);
 const clock = (iso: string) =>
@@ -233,15 +233,13 @@ export async function answer(
         "No identifiqué al barbero. Prueba con su nombre tal como figura en el panel.",
       );
     const list = named.length ? named : staff;
+    const available = await getAvailableSlotsForBarbers({
+      barbershopId, barberIds: list.map((b) => b.id), dateStr: start, serviceDurationMin: duration,
+    });
     const rows: Answer["rows"] = [];
     let free = 0;
     for (const b of list) {
-      const slots = await getAvailableSlots({
-        barbershopId,
-        barberId: b.id,
-        dateStr: start,
-        serviceDurationMin: duration,
-      });
+      const slots = available.get(b.id) ?? [];
       if (slots.length) free++;
       rows.push([
         b.displayName,

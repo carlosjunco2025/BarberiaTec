@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { contactHours, dayMs, visitCycle, defaultText } from "../lib/retention";
 import { prepareMessage } from "../lib/appointment-alerts";
 import { prisma } from "../lib/prisma";
@@ -156,25 +156,28 @@ export async function refreshQueue(barbershopId: string) {
         lastVisitId: { notIn: eligible.map((c) => c.lastVisitId) },
       },
     });
+    const byVisit = new Map(eligible.map((c) => [c.lastVisitId, c]));
+    const changes: { id: string; barberId: string; serviceId: string; scheduledAt: Date }[] = [];
     for (const j of await tx.recoveryJob.findMany({
       where: { barbershopId, state: "ready" },
+      select: { id: true, lastVisitId: true, barberId: true, serviceId: true, scheduledAt: true },
     })) {
-      const c = eligible.find((e) => e.lastVisitId === j.lastVisitId);
+      const c = byVisit.get(j.lastVisitId);
       if (
         c &&
         (j.barberId !== c.barberId ||
           j.serviceId !== c.serviceId ||
           +j.scheduledAt !== +c.scheduledAt)
       )
-        await tx.recoveryJob.update({
-          where: { id: j.id },
-          data: {
-            barberId: c.barberId,
-            serviceId: c.serviceId,
-            scheduledAt: c.scheduledAt,
-            preparedAt: null,
-          },
-        });
+        changes.push({ id: j.id, barberId: c.barberId, serviceId: c.serviceId, scheduledAt: c.scheduledAt });
+    }
+    for (let i = 0; i < changes.length; i += 200) {
+      const values = changes.slice(i, i + 200).map((c) =>
+        Prisma.sql`(${c.id}::text, ${c.barberId}::text, ${c.serviceId}::text, ${c.scheduledAt}::timestamp)`);
+      await tx.$executeRaw`UPDATE "RecoveryJob" AS j SET "barberId" = v.barber_id,
+        "serviceId" = v.service_id, "scheduledAt" = v.scheduled_at, "preparedAt" = NULL
+        FROM (VALUES ${Prisma.join(values)}) AS v(id, barber_id, service_id, scheduled_at)
+        WHERE j.id = v.id AND j."barbershopId" = ${barbershopId} AND j.state = 'ready'`;
     }
     if (eligible.length)
       await tx.recoveryJob.createMany({
