@@ -131,13 +131,16 @@ export function Navigation({
   return (
     <aside className="rail">
       <div className="identity">
-        <span className="logo-mark" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
+        <span
+          aria-hidden="true"
+          style={{
+            width: 34,
+            height: 34,
+            background: "url(/bt-mark.svg) center/cover",
+          }}
+        />
         <span>
-          Barberia<b>Tec</b>
+          Trim<b>ly</b>
         </span>
         <button
           className="nav-toggle"

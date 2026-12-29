@@ -36,11 +36,11 @@ export function Install() {
         }
       }}
     >
-      Instalar BarberiaTec
+      Instalar Trimly
     </button>
   ) : (
     <details>
-      <summary>Usar BarberiaTec como aplicación</summary>
+      <summary>Usar Trimly como aplicación</summary>
       <p>
         Desde el menú del navegador busca Instalar aplicación o Añadir a
         pantalla de inicio. En iPhone usa Compartir y Añadir a pantalla de

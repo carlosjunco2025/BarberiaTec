@@ -1,3 +1,4 @@
+import NewPassword from "@/components/NewPassword";
 import { prisma as records } from "@/lib/prisma";
 import CentralNav from "./CentralNav";
 import PublicSignup from "./PublicSignup";
@@ -5,7 +6,6 @@ import { loopback } from "@/server/guard";
 import { Code } from "./Code";
 import { mailOn } from "@/server/mail";
 import Link from "next/link";
-import { Scissors } from "lucide-react";
 
 import type { BillingOrder, CommercialPlan } from "@prisma/client";
 import { pen } from "@/server/saas";
@@ -26,8 +26,15 @@ export const date = (d: Date) => lima.format(d) + " (Lima)";
 export function Brand() {
   return (
     <Link href="/" className="btBrand">
-      <Scissors size={21} />
-      BarberiaTec
+      <span
+        aria-hidden="true"
+        style={{
+          background: "url(/bt-mark.svg) center/cover",
+          width: 36,
+          height: 36,
+        }}
+      />
+      Trimly
     </Link>
   );
 }
@@ -39,6 +46,7 @@ export function Header({ central = false }: { central?: boolean }) {
         {central ? (
           <>
             <Link href="/plataforma">Central</Link>
+            <Link href="/plataforma/pilotos">Pilotos</Link>
             <Link href="/plataforma/ventas">Ventas</Link>
             <Link href="/plataforma/fundadores">Fundadores</Link>
             <Link href="/plataforma/lanzamiento">Lanzamiento</Link>
@@ -135,15 +143,8 @@ export function Signup({
         <input type="email" name="email" autoComplete="email" required />
       </label>
       <label>
-        Contraseña · mínimo 12
-        <input
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={72}
-          required
-        />
+        Contraseña
+        <NewPassword />
       </label>
       <PlanSelect plans={plans} initial={initial} />
     </Action>

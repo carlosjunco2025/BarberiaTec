@@ -27,7 +27,7 @@ export async function GET(req: Request) {
   if (!bill?.paidAt || !bill.receipt)
     return new Response(null, { status: 404 });
   const lines = [
-    "BarberiaTec · Constancia interna de suscripción",
+    "Trimly · Constancia interna de suscripción",
     "Orden " + bill.id,
     bill.subscription.barbershop.name,
     "Plan mensual " + bill.planName + " · " + bill.seats + " plazas",
@@ -43,7 +43,7 @@ export async function GET(req: Request) {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
         "Content-Disposition":
-          'attachment; filename="BarberiaTec-' + bill.id + '.txt"',
+          'attachment; filename="Trimly-' + bill.id + '.txt"',
         "Cache-Control": "private, no-store",
       },
     },

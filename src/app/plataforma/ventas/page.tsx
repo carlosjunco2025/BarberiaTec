@@ -196,7 +196,7 @@ export default async function Page() {
             const msg =
               "Hola, equipo de " +
               b.name +
-              ". Soy de BarberiaTec. " +
+              ". Soy de Trimly. " +
               (days <= 0
                 ? "Terminó su prueba. ¿Revisamos juntos los resultados?"
                 : !hours

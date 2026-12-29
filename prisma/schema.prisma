@@ -61,7 +61,17 @@ enum LoyaltyLevel {
   ORO
 }
 
+model PilotRun {
+ shopId String @id
+ shop Barbershop @relation(fields:[shopId],references:[id],onDelete:Cascade)
+ started DateTime @default(now())
+ ends DateTime
+ closed DateTime?
+ review Int @default(0)
+}
+
 model Barbershop {
+ pilotRun PilotRun?
   lead Prospect?
   supportCases SupportCase[]
   memberPlans MemberPlan[]

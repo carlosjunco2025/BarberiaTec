@@ -1,7 +1,7 @@
 "use client";
 
-import {siteAccent} from "@/lib/site-color";
-import {MapEmbed} from "./MapEmbed";
+import { siteAccent } from "@/lib/site-color";
+import { MapEmbed } from "./MapEmbed";
 import { GuestHelp } from "./GuestHelp";
 import Image from "next/image";
 import { CheckCircle2 } from "lucide-react";
@@ -29,7 +29,12 @@ type PublicShop = {
   name: string;
   slug: string;
   logoUrl: string | null;
-  primaryColor: string;theme?:string;font?:string;motion?:string;whiteLabel?:boolean;showGallery?:boolean;
+  primaryColor: string;
+  theme?: string;
+  font?: string;
+  motion?: string;
+  whiteLabel?: boolean;
+  showGallery?: boolean;
   address: string | null;
   phone: string | null;
   whatsapp: string | null;
@@ -57,7 +62,13 @@ function socialHref(value: string | null, network: "instagram" | "facebook") {
     : `https://facebook.com/${value}`;
 }
 
-export function PublicChrome({ shop, children }: { shop: PublicShop; children: React.ReactNode }) {
+export function PublicChrome({
+  shop,
+  children,
+}: {
+  shop: PublicShop;
+  children: React.ReactNode;
+}) {
   const path = usePathname();
   const booking = path === "/" + shop.slug + "/reservar";
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,7 +90,11 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
         const items: unknown = saved ? JSON.parse(saved) : [];
         setCartCount(
           Array.isArray(items)
-            ? items.reduce((sum: number, item: { quantity?: number }) => sum + (item.quantity ?? 0), 0)
+            ? items.reduce(
+                (sum: number, item: { quantity?: number }) =>
+                  sum + (item.quantity ?? 0),
+                0,
+              )
             : 0,
         );
       } catch {
@@ -107,45 +122,74 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [menuOpen]);
-  const navigation:Record<string,number[]>={urban:[0,4,1,2,3,5],nordic:[0,1,4,3,2,5],heritage:[0,2,1,4,5,3],neon:[0,4,2,1,3,5],executive:[0,1,2,5,3,4]}
-  const orderedLinks=navigation[shop.theme??""]?.map(i=>links[i])??links
+  const navigation: Record<string, number[]> = {
+    urban: [0, 4, 1, 2, 3, 5],
+    nordic: [0, 1, 4, 3, 2, 5],
+    heritage: [0, 2, 1, 4, 5, 3],
+    neon: [0, 4, 2, 1, 3, 5],
+    executive: [0, 1, 2, 5, 3, 4],
+  };
+  const orderedLinks =
+    navigation[shop.theme ?? ""]?.map((i) => links[i]) ?? links;
   const nav = (mobile = false) => (
     <>
-      {orderedLinks.filter(link=>shop.showGallery!==false||link.href!=="#galeria").map((link) => (
-        link.href === "#galeria" && path === "/" + shop.slug ? (
-          <a
-            key={link.label}
-            href="#galeria"
-            onClick={() => mobile && setMenuOpen(false)}
-            className={mobile ? "public-drawer-link" : "public-nav-link"}
-          >
-            {link.label}
-          </a>
-        ) : <Link
-          key={link.label}
-          aria-current={path === "/" + shop.slug + link.href ? "page" : undefined}
-          href={`/${shop.slug}${link.href}`}
-          scroll={link.href !== "#galeria"}
-          onClick={() => mobile && setMenuOpen(false)}
-          className={mobile ? "public-drawer-link" : "public-nav-link"}
-        >
-          {link.label}
-        </Link>
-      ))}
+      {orderedLinks
+        .filter(
+          (link) => shop.showGallery !== false || link.href !== "#galeria",
+        )
+        .map((link) =>
+          link.href === "#galeria" && path === "/" + shop.slug ? (
+            <a
+              key={link.label}
+              href="#galeria"
+              onClick={() => mobile && setMenuOpen(false)}
+              className={mobile ? "public-drawer-link" : "public-nav-link"}
+            >
+              {link.label}
+            </a>
+          ) : (
+            <Link
+              key={link.label}
+              aria-current={
+                path === "/" + shop.slug + link.href ? "page" : undefined
+              }
+              href={`/${shop.slug}${link.href}`}
+              scroll={link.href !== "#galeria"}
+              onClick={() => mobile && setMenuOpen(false)}
+              className={mobile ? "public-drawer-link" : "public-nav-link"}
+            >
+              {link.label}
+            </Link>
+          ),
+        )}
     </>
   );
 
   return (
     <div
       className="public-site atelier"
-      data-theme={shop.theme} data-font={shop.font} data-motion={shop.motion} data-booking={booking}
-      style={{ "--shop-color": shop.primaryColor,"--public-accent":siteAccent(shop.primaryColor,shop.theme==="nordic") } as React.CSSProperties}
+      data-theme={shop.theme}
+      data-font={shop.font}
+      data-motion={shop.motion}
+      data-booking={booking}
+      style={
+        {
+          "--shop-color": shop.primaryColor,
+          "--public-accent": siteAccent(
+            shop.primaryColor,
+            shop.theme === "nordic",
+          ),
+        } as React.CSSProperties
+      }
     >
       <div className="public-topline">
         <div className="public-container flex min-h-9 items-center justify-between gap-4 text-[11px] sm:text-xs">
           <div className="flex items-center gap-4">
             {shop.phone && (
-              <a href={`tel:${shop.phone}`} className="hidden items-center gap-1.5 sm:flex">
+              <a
+                href={`tel:${shop.phone}`}
+                className="hidden items-center gap-1.5 sm:flex"
+              >
                 {shop.phone}
               </a>
             )}
@@ -162,12 +206,22 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
               {shop.todayHours}
             </span>
             {instagramUrl && (
-              <a href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram">
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Instagram"
+              >
                 <Camera size={14} />
               </a>
             )}
             {facebookUrl && (
-              <a href={facebookUrl} target="_blank" rel="noreferrer" aria-label="Facebook">
+              <a
+                href={facebookUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Facebook"
+              >
                 <Globe2 size={14} />
               </a>
             )}
@@ -175,12 +229,15 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
         </div>
       </div>
 
-      <header className={`public-header ${scrolled ? "public-header-scrolled" : ""}`}>
+      <header
+        className={`public-header ${scrolled ? "public-header-scrolled" : ""}`}
+      >
         <div className="public-container flex h-[76px] items-center justify-between gap-5">
           <Link
             href={`/${shop.slug}`}
             className="flex min-w-0 items-center gap-3"
-            data-photo="logo" aria-label={`${shop.name}, inicio`}
+            data-photo="logo"
+            aria-label={`${shop.name}, inicio`}
           >
             {shop.logoUrl && !logoFailed ? (
               <Image
@@ -202,14 +259,24 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-5 xl:flex" aria-label="Navegación principal">
+          <nav
+            className="hidden items-center gap-5 xl:flex"
+            aria-label="Navegación principal"
+          >
             {nav()}
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <form action={`/${shop.slug}/servicios`} className="public-search hidden lg:flex">
+            <form
+              action={`/${shop.slug}/servicios`}
+              className="public-search hidden lg:flex"
+            >
               <Search size={16} aria-hidden="true" />
-              <input aria-label="Buscar servicios" name="q" placeholder="Buscar" />
+              <input
+                aria-label="Buscar servicios"
+                name="q"
+                placeholder="Buscar"
+              />
             </form>
             <Link
               href={`/${shop.slug}/mi-cita`}
@@ -224,7 +291,11 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
               className="public-icon-link relative"
               aria-label={`Carrito de productos${cartCount ? `, ${cartCount} artículos` : ""}`}
               onClick={(e) => {
-                if (path === "/" + shop.slug + "/productos" && !e.metaKey && !e.ctrlKey) {
+                if (
+                  path === "/" + shop.slug + "/productos" &&
+                  !e.metaKey &&
+                  !e.ctrlKey
+                ) {
                   e.preventDefault();
                   window.dispatchEvent(new Event("open-shop-cart"));
                 }
@@ -232,7 +303,11 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
               title="Carrito"
             >
               <ShoppingBag size={19} />
-              {cartCount > 0 && <span className="public-cart-count">{cartCount > 9 ? "9+" : cartCount}</span>}
+              {cartCount > 0 && (
+                <span className="public-cart-count">
+                  {cartCount > 9 ? "9+" : cartCount}
+                </span>
+              )}
             </Link>
             <Link
               href={`/${shop.slug}/reservar`}
@@ -303,14 +378,18 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
         <div className="public-container py-14 md:py-18">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_1fr_1.2fr]">
             <div>
-              <Link href={`/${shop.slug}`} className="inline-flex items-center gap-3">
+              <Link
+                href={`/${shop.slug}`}
+                className="inline-flex items-center gap-3"
+              >
                 <span className="flex size-10 items-center justify-center rounded-full bg-[var(--public-accent)] text-[#111]">
                   <Scissors size={19} />
                 </span>
                 <span className="font-display text-2xl">{shop.name}</span>
               </Link>
               <p className="mt-4 max-w-xs text-sm leading-6 text-[var(--public-muted)]">
-                Un espacio para cuidar los detalles, encontrar tu estilo y salir sintiéndote mejor.
+                Un espacio para cuidar los detalles, encontrar tu estilo y salir
+                sintiéndote mejor.
               </p>
               <div className="mt-5 flex gap-2">
                 {instagramUrl && (
@@ -351,7 +430,9 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
               <p className="mt-4 text-sm leading-6 text-[var(--public-muted)]">
                 {shop.address ?? "Consulta nuestra ubicación por WhatsApp."}
               </p>
-              <p className="mt-3 text-sm text-[var(--public-muted)]">{shop.todayHours}</p>
+              <p className="mt-3 text-sm text-[var(--public-muted)]">
+                {shop.todayHours}
+              </p>
               <details className="public-hours-details mt-3">
                 <summary>Ver horario semanal</summary>
                 <div className="mt-2 space-y-1">
@@ -402,12 +483,17 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
           </div>
           {shop.address && (
             <div className="public-footer-map mt-10">
-              <MapEmbed mapsUrl={shop.mapsUrl} name={shop.name} address={shop.address} />
+              <MapEmbed
+                mapsUrl={shop.mapsUrl}
+                name={shop.name}
+                address={shop.address}
+              />
             </div>
           )}
           <div className="mt-12 flex flex-col gap-3 border-t border-[var(--public-border)] pt-5 text-xs text-[var(--public-muted)] sm:flex-row sm:items-center sm:justify-between">
             <p>
-              © {new Date().getFullYear()} {shop.name}. {!shop.whiteLabel&&<span> · Reservas con BarberiaTec</span>}
+              © {new Date().getFullYear()} {shop.name}.{" "}
+              {!shop.whiteLabel && <span> · Reservas con Trimly</span>}
             </p>
             <Link href="/legal#privacidad">Privacidad y condiciones</Link>
           </div>
@@ -427,7 +513,9 @@ export function PublicChrome({ shop, children }: { shop: PublicShop; children: R
         </a>
       )}
 
-      {!menuOpen && <GuestHelp key={shop.slug} shop={shop} whatsapp={whatsappUrl} />}
+      {!menuOpen && (
+        <GuestHelp key={shop.slug} shop={shop} whatsapp={whatsappUrl} />
+      )}
       <nav className="public-mobile-bar" aria-label="Accesos rápidos">
         <Link href={`/${shop.slug}`}>
           <Scissors size={18} />

@@ -20,7 +20,7 @@ export default function Legal() {
         <Link href="/">Ver planes</Link>
       </header>
       <main style={{ maxWidth: 820 }}>
-        <span className="btOver">BarberiaTec · Versión 1</span>
+        <span className="btOver">Trimly · Versión 1</span>
         <h1>Condiciones y privacidad</h1>
         {!complete && (
           <p className="btBadge">
@@ -42,7 +42,7 @@ export default function Legal() {
         <section className="btCard space-y-4">
           <h2>Servicio y precio</h2>
           <p>
-            BarberiaTec proporciona herramientas de agenda, personal, ventas e
+            Trimly proporciona herramientas de agenda, personal, ventas e
             informes a cada local. Cada barbería gestiona sus propios servicios,
             horarios, precios, cobros y cambios de cita. Para cancelar una cita,
             contacta con el local desde tu enlace de reserva.

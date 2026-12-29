@@ -1,4 +1,6 @@
 "use client";
+import NewPassword from "@/components/NewPassword";
+
 import { useState } from "react";
 import { Action } from "./Action";
 import Link from "next/link";
@@ -98,15 +100,8 @@ export default function PublicSignup({
         />
       </label>
       <label>
-        Contraseña · mínimo 12 caracteres
-        <input
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={72}
-          required
-        />
+        Contraseña
+        <NewPassword />
       </label>
       {verification}
       <label style={{ display: "block", flexBasis: "100%" }}>

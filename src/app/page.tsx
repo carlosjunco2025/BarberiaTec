@@ -100,7 +100,7 @@ export default async function Landing({
         {live && c && (
           <section className="fund24">
             <div>
-              <small>BARBERIATEC / FUNDADORES</small>
+              <small>TRIMLY / FUNDADORES</small>
               <h2>Ahorra desde S/ {c.discount / 100} al mes durante un año</h2>
               <p>
                 Primer pago verificado hasta el{" "}

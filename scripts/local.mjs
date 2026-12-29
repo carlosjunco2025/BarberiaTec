@@ -1,3 +1,4 @@
+import {validPassword} from "../src/lib/password-policy.mjs";
 import { randomBytes } from "node:crypto";
 import {
   unlinkSync,
@@ -41,7 +42,7 @@ const key = () => randomBytes(32).toString("base64url");
 let rl;
 let muted = false;
 async function ask(label, hidden = false) {
-  if (!process.stdin.isTTY) throw Error("Inicia BarberiaTec desde una consola interactiva.");
+  if (!process.stdin.isTTY) throw Error("Inicia Trimly desde una consola interactiva.");
   rl ??= createInterface({
     input: process.stdin,
     output: new Writable({
@@ -103,7 +104,7 @@ async function main() {
   const origin = "http://127.0.0.1:3311";
   const existing = await fetch(origin, {redirect:"manual", signal:AbortSignal.timeout(3000)}).catch(() => null);
   if (existing) {
-    console.log("Ya hay una web en " + origin + "/. Comprueba si es BarberiaTec antes de volver a iniciar.");
+    console.log("Ya hay una web en " + origin + "/. Comprueba si es Trimly antes de volver a iniciar.");
     return;
   }
   Object.assign(env, {
@@ -170,8 +171,8 @@ async function main() {
       while (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.PLATFORM_EMAIL || "")) {
         env.PLATFORM_EMAIL = (await ask("Correo del administrador central: ")).trim();
       }
-      while ((env.PLATFORM_PASSWORD || "").length < 16 || Buffer.byteLength(env.PLATFORM_PASSWORD) > 72) {
-        env.PLATFORM_PASSWORD = await ask("Contraseña nueva (mínimo 16 caracteres, máximo 72 bytes, no se muestra): ", true);
+      while (!validPassword(env.PLATFORM_PASSWORD || "",16)) {
+        env.PLATFORM_PASSWORD = await ask("Contraseña nueva (mínimo 16 caracteres, una mayúscula y un número, máximo 72 bytes, no se muestra): ", true);
       }
       rl?.close();
       console.log("Preparando la base de datos…");
@@ -181,7 +182,7 @@ async function main() {
     }
     // Las instalaciones previas aún no tienen las tablas de diseño y lecturas.
     const generated = "node_modules/.prisma/client/schema.prisma";
-    if (!existsSync(generated) || !readFileSync(generated,"utf8").includes("model Attribution ")) {
+    if (!existsSync(generated) || !readFileSync(generated,"utf8").includes("model PilotRun ")) {
       run(node, ["node_modules/prisma/build/index.js","generate"]);
     }
     run(node, ["scripts/studio-upgrade.mjs"]);

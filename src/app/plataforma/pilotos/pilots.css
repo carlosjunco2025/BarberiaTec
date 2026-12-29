@@ -1,0 +1,94 @@
+.bt main.trim25 {
+  max-width: 1050px;
+  padding-block: clamp(24px, 5vw, 62px);
+}
+.trim25 .row {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.trim25 small {
+  color: #80eed8;
+  letter-spacing: 0.08em;
+  font-weight: 650;
+}
+.orbit25 {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 10%;
+  padding: clamp(20px, 4vw, 44px);
+  background:
+    radial-gradient(ellipse at top left, #1f5454, transparent 70%),
+    linear-gradient(110deg, #102832, #111a25);
+  border: 1px solid #345456;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+.trim25 .orbit25 h2 {
+  font-size: clamp(60px, 6vw, 82px);
+  letter-spacing: -0.07em;
+  margin: 4px 0 15px;
+  font-variant-numeric: tabular-nums;
+}
+.orbit25 h2 span {
+  font-size: 0.5em;
+  letter-spacing: -0.03em;
+  color: #9fc6c7;
+}
+.seats25 {
+  display: flex;
+  gap: 5px;
+  margin: 12px 0;
+}
+.seats25 i {
+  height: 7px;
+  background: #ffffff22;
+  flex: 1;
+}
+.seats25 i[data-full="true"] {
+  background: #66f4cf;
+  box-shadow: 0 0 13px #55efcb35;
+}
+.list25 div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #ffffff1f;
+}
+.list25 b {
+  color: #ffda97;
+  font-size: 20px;
+}
+.trim25 article .row,
+.trim25 form {
+  margin: 12px 0;
+}
+.trim25 .pane form select {
+  flex: 1;
+  max-width: 100%;
+}
+.trim25 summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.trim25 > h2 {
+  margin-top: 36px;
+}
+@media (max-width: 660px) {
+  .orbit25 {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .trim25 .pane form select,
+  .trim25 .pane button {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+  .trim25 .pane .row {
+    align-items: flex-start;
+  }
+  .trim25 .row h2 {
+    margin: 0;
+  }
+}

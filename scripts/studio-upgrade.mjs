@@ -8,7 +8,7 @@ if (
   url.port !== "55449" ||
   url.searchParams.get("schema") !== "barberlocal"
 )
-  throw Error("Este paso solo admite la instalación local de BarberiaTec.");
+  throw Error("Este paso solo admite la instalación local de Trimly.");
 const db = new PrismaClient();
 try {
   const [status] =
@@ -110,6 +110,11 @@ try {
   if(!sales.ok){
     execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
     execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/sales.sql"],{stdio:"inherit",windowsHide:true});
+  }
+  const [trimly]=await db.$queryRaw`SELECT to_regclass('"PilotRun"') IS NOT NULL AS ok`;
+  if(!trimly.ok){
+    execFileSync(process.execPath,["scripts/backup.mjs"],{stdio:"inherit",windowsHide:true});
+    execFileSync(process.execPath,["node_modules/prisma/build/index.js","db","execute","--schema","prisma/schema.prisma","--file","prisma/trimly.sql"],{stdio:"inherit",windowsHide:true});
   }
 } finally {
   await db.$disconnect();

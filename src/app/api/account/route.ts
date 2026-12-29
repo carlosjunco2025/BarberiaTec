@@ -1,3 +1,4 @@
+import { validPassword } from "@/lib/password-policy.mjs";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
@@ -16,8 +17,8 @@ export async function POST(req: Request) {
       current: z.string().max(256).optional(),
       password: z
         .string()
-        .min(12)
-        .refine((v) => Buffer.byteLength(v) <= 72),
+        .max(72)
+        .refine((v) => validPassword(v)),
     })
     .safeParse(await req.json().catch(() => null));
   if (!parsed.success) return fail();

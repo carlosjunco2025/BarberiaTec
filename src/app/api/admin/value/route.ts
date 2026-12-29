@@ -7,7 +7,7 @@ export async function GET() {
   return new Response(valuePdf(await valueReport(a.barbershopId)), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": 'attachment; filename="BarberiaTec-valor.pdf"',
+      "Content-Disposition": 'attachment; filename="Trimly-valor.pdf"',
       "Cache-Control": "private, no-store",
     },
   });

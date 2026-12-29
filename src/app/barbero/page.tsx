@@ -326,7 +326,7 @@ export default async function BarberPage({
         <div className="bp-flex">
           <div className="bp-brand">
             <Scissors size={21} />
-            BarberiaTec <span>{b.barbershop.name}</span>
+            Trimly <span>{b.barbershop.name}</span>
           </div>
           <div className="bp-user">
             <Personal day={day} today={today} events={events} ownerKey={b.id} />

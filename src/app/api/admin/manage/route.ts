@@ -1,3 +1,4 @@
+import { validPassword } from "@/lib/password-policy.mjs";
 import { consume } from "@/server/consume";
 import { activePasses } from "@/server/passes";
 import { eligible } from "@/lib/memberships";
@@ -138,8 +139,8 @@ const schema = z.discriminatedUnion("action", [
     email: z.string().trim().toLowerCase().email(),
     password: z
       .string()
-      .min(12)
-      .refine((v) => Buffer.byteLength(v) <= 72)
+      .max(72)
+      .refine((v) => validPassword(v))
       .optional(),
   }),
   z.object({

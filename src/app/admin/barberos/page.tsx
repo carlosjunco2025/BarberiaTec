@@ -1,3 +1,4 @@
+import NewPassword from "@/components/NewPassword";
 import { prisma } from "@/lib/prisma";
 import { context, Field, Toggle } from "../common";
 import { Edit } from "../controls";
@@ -7,18 +8,17 @@ function Person({ item: b }: { item?: Barber & { user: { email: string } } }) {
   return (
     <Edit
       action="barber"
-      media={{kind:"barber",label:"Editar retrato"}}
+      media={{ kind: "barber", label: "Editar retrato" }}
       id={b?.id}
       label={b ? "Guardar perfil" : "Crear barbero"}
     >
       <Field title="Nombre público" k="displayName" v={b?.displayName} />
       <Field title="Correo" type="email" k="email" v={b?.user.email} />
       {!b && (
-        <Field
-          title="Contraseña inicial (mín. 12)"
-          type="password"
-          k="password"
-        />
+        <label>
+          Contraseña inicial
+          <NewPassword className="input" />
+        </label>
       )}
       <Field title="Especialidad" k="specialty" optional v={b?.specialty} />
       <Field title="Biografía" k="bio" optional v={b?.bio} />

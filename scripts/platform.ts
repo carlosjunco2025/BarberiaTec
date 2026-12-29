@@ -1,3 +1,4 @@
+import {validPassword} from "../src/lib/password-policy.mjs";
 import { prisma } from "../src/lib/prisma";
 import { ready, event, renewals } from "../src/server/saas";
 import { readFileSync } from "node:fs";
@@ -34,7 +35,7 @@ async function main() {
   const password = z
     .string()
     .min(16)
-    .refine((s) => Buffer.byteLength(s) <= 72)
+    .refine((s) => validPassword(s,16),"Usa 16 caracteres, una mayúscula y un número. Máximo 72 bytes.")
     .parse(process.env.PLATFORM_PASSWORD);
   const passwordHash = await bcrypt.hash(password, 12);
   await prisma.$transaction(
@@ -69,8 +70,8 @@ async function main() {
         await tx.commercialPlan.createMany({
           data: [
             { name: "Inicio", cents: 4900, seats: 2 },
-            { name: "Equipo", cents: 9900, seats: 6 },
-            { name: "Estudio", cents: 17900, seats: 20 },
+            { name: "Equipo", cents: 7900, seats: 6 },
+            { name: "Estudio", cents: 9900, seats: 20 },
           ],
         });
     },
