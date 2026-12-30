@@ -4,6 +4,8 @@ La aplicación Next.js sirve las barberías mediante rutas `/{slug}`. El conteni
 
 La nueva revisión pública permite avisar a quien permanezca en la portada. El usuario decide cuándo actualizar. La agenda, las reservas y el carrito mantienen sus propios flujos.
 
+El panel `/plataforma/infraestructura` muestra métricas obtenidas de PostgreSQL. La fecha de publicación se registra a partir de esta versión.
+
 ## Componentes y estado
 
 | Componente | Estado |

@@ -50,6 +50,7 @@ export function Header({ central = false }: { central?: boolean }) {
             <Link href="/plataforma/ventas">Ventas</Link>
             <Link href="/plataforma/fundadores">Fundadores</Link>
             <Link href="/plataforma/lanzamiento">Lanzamiento</Link>
+            <Link href="/plataforma/infraestructura">Infraestructura</Link>
             <Link href="/plataforma/crecimiento">Crecimiento</Link>
             <Link href="/plataforma?tab=planes">Planes</Link>
             <Link href="/plataforma?tab=cobros">Cobros</Link>

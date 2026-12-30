@@ -5,6 +5,7 @@
 - La publicación incrementa `SiteEdition.publishedRevision` en la misma transacción que guarda el diseño publicado. Guardar o descartar borradores no incrementa esa revisión.
 - La portada pública consulta la revisión cada 60 segundos mientras está visible. Si cambia, ofrece actualizar manualmente. Las rutas de reserva y compra no activan esta comprobación.
 - El editor permite exportar e importar un diseño visual en JSON. La importación muestra una vista previa y requiere aplicarse al editor antes de guardar o publicar.
+- El panel central de infraestructura muestra recuentos de barberías, publicaciones, almacenamiento de imágenes y fecha de última publicación registrada.
 - Las imágenes locales del diseño se incorporan al archivo exportado. Los enlaces externos permanecen como enlaces. Las imágenes de catálogo se asocian por nombre cuando existe una coincidencia única.
 
 ## Estado pendiente
@@ -17,7 +18,7 @@ No se modificó ningún servicio externo. La preparación para cinco barberías 
 
 ## Cambio de base de datos
 
-Aplicar `prisma/site-publication.sql` en una base de ensayo antes de desplegar el código nuevo. La columna tiene valor inicial 0 para registros existentes. El SQL es idempotente. Generar el cliente Prisma con el esquema actualizado durante la compilación.
+Aplicar `prisma/site-publication.sql` y `prisma/site-publication-date.sql` en una base de ensayo antes de desplegar el código nuevo. La revisión inicial es 0 y las fechas anteriores quedan sin registrar. Los SQL son idempotentes. Generar el cliente Prisma con el esquema actualizado durante la compilación.
 
 Para producción, acordar una ventana, verificar el respaldo y obtener autorización del operador. No ejecutar `db push` sobre una base poblada.
 
