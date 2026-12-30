@@ -1,0 +1,30 @@
+# Fase 29 · avance para revisión
+
+## Implementado en esta entrega
+
+- La publicación incrementa `SiteEdition.publishedRevision` en la misma transacción que guarda el diseño publicado. Guardar o descartar borradores no incrementa esa revisión.
+- La portada pública consulta la revisión cada 60 segundos mientras está visible. Si cambia, ofrece actualizar manualmente. Las rutas de reserva y compra no activan esta comprobación.
+- El editor permite exportar e importar un diseño visual en JSON. La importación muestra una vista previa y requiere aplicarse al editor antes de guardar o publicar.
+- Las imágenes locales del diseño se incorporan al archivo exportado. Los enlaces externos permanecen como enlaces. Las imágenes de catálogo se asocian por nombre cuando existe una coincidencia única.
+
+## Estado pendiente
+
+La gestión de dominios propios y subdominios automáticos, el almacenamiento independiente del proveedor, la transferencia de catálogos y horarios como nueva barbería y la integración de los avances de Jeremy siguen pendientes. El archivo visual no crea una barbería.
+
+La revisión específica de ciberseguridad y las pruebas de aislamiento solicitadas requieren una revisión independiente. No se han ejecutado en esta entrega.
+
+No se modificó ningún servicio externo. La preparación para cinco barberías reales sigue sin verificarse.
+
+## Cambio de base de datos
+
+Aplicar `prisma/site-publication.sql` en una base de ensayo antes de desplegar el código nuevo. La columna tiene valor inicial 0 para registros existentes. El SQL es idempotente. Generar el cliente Prisma con el esquema actualizado durante la compilación.
+
+Para producción, acordar una ventana, verificar el respaldo y obtener autorización del operador. No ejecutar `db push` sobre una base poblada.
+
+## Verificación
+
+- Prisma Client generado, TypeScript y ESLint aprobados.
+- Compilación de producción con Webpack aprobada.
+- 164 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
+- En PostgreSQL 16 temporal se aplicó dos veces el SQL sobre el esquema anterior. La ruta pública devolvió la revisión esperada antes y después de actualizarla.
+- Queda pendiente la validación visual del editor y de la notificación en navegador.

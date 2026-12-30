@@ -56,3 +56,9 @@ No se ejecutaron pruebas de cuota contra las cuentas reales de Netlify o Neon; l
 | Correo y pagos | `BT_MAIL_MODE=off`, `MP_MODE=off` en piloto | Sin gastos ni envíos a clientes reales |
 
 **Decisión de lanzamiento**: con el bloqueo actual no se puede incorporar la primera barbería en internet de forma segura; sí se puede avanzar con la validación local aislada y preparar el entorno propio sin costo adicional.
+
+## Publicación de la fase 29
+
+Antes de desplegar esta versión, aplicar prisma/site-publication.sql sobre una copia de ensayo y verificar el resultado. El parche agrega publishedRevision con valor inicial 0. Generar Prisma con npm run db:generate y compilar. La operación en producción requiere autorización del operador y un respaldo verificado.
+
+Ver [FASE-29.md](./FASE-29.md) para el alcance pendiente y [PORTABILIDAD.md](./PORTABILIDAD.md) para transferir diseños.
