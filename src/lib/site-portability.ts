@@ -8,7 +8,7 @@ export type TransferCatalog = {
   barbers: { id: string; displayName: string }[];
 };
 const kinds = ["product", "service", "barber"] as const;
-const portableSchema = z.object({
+export const portableSchema = z.object({
   format: z.literal("trimly-site"),
   version: z.literal(1),
   site: siteSchema,

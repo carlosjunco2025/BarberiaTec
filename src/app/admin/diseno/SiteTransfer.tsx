@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Site } from "@/lib/site";
+import { downloadTransfer, loadTransferImage } from "@/lib/download-transfer";
 import {
   embedSiteImages,
   parsePortableSite,
@@ -9,21 +10,6 @@ import {
   prepareSiteImport,
   type TransferCatalog,
 } from "@/lib/site-portability";
-
-async function loadImage(path: string): Promise<string> {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error("No se pudo leer una imagen del diseño.");
-  const blob = await response.blob();
-  if (blob.type !== "image/webp") throw new Error("Una imagen no está en formato WebP.");
-  return await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => typeof reader.result === "string"
-      ? resolve(reader.result)
-      : reject(new Error("No se pudo leer la imagen."));
-    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
-    reader.readAsDataURL(blob);
-  });
-}
 
 export default function SiteTransfer({
   site,
@@ -47,14 +33,9 @@ export default function SiteTransfer({
     setBusy(true);
     setMessage("");
     try {
-      const embedded = await embedSiteImages(site, loadImage);
+      const embedded = await embedSiteImages(site, loadTransferImage);
       const bundle = portableSite(embedded, catalog);
-      const url = URL.createObjectURL(new Blob([JSON.stringify(bundle)], { type: "application/json" }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "trimly-diseno.json";
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadTransfer(bundle, "trimly-diseno.json");
       setMessage("Diseño exportado. Los enlaces de imágenes externas se conservan.");
     } catch {
       setMessage("No se pudo exportar. Revisa las imágenes del diseño e inténtalo de nuevo.");

@@ -78,6 +78,8 @@ const groups = [
       ["suscripcion", "Suscripción", CreditCard],
       ["cuenta", "Mi cuenta", KeyRound],
       ["diseno", "Diseño web", Paintbrush],
+      ["dominio", "Dominio y publicación", ArrowUpRight],
+      ["portabilidad", "Portabilidad", Layers],
       ["configuracion", "Configuración", Settings],
     ],
   ],
