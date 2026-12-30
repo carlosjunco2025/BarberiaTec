@@ -615,6 +615,11 @@ export function BookingFlow({
                       aria-label="Buscar un servicio"
                     />
                   </label>
+                  {(search || category !== "TODOS") && (
+                    <div className="catalog-summary"><span role="status">{filteredServices.length} de {services.length} servicios</span>
+                      <button type="button" onClick={() => { setCategory("TODOS"); setSearch(""); }}>Limpiar filtros</button>
+                    </div>
+                  )}
                   {loadingData ? (
                     <div className="mt-5 grid gap-3">
                       {[1, 2, 3].map((item) => (
@@ -1360,7 +1365,7 @@ export function BookingFlow({
                   Duración aprox. {selectedService.durationMin} min
                 </p>
               )}
-              <div className="mt-4 flex items-center gap-2 rounded-lg bg-[#0f0f11] p-3 text-[10px] leading-4 text-[var(--public-muted)]">
+              <div className="mt-4 flex items-center gap-2 rounded-lg bg-[var(--public-surface)] p-3 text-[10px] leading-4 text-[var(--public-muted)]">
                 <ShieldCheck
                   size={17}
                   className="shrink-0 text-[var(--public-accent)]"

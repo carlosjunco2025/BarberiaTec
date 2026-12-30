@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeSearch } from "@/lib/public-booking";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -109,7 +110,7 @@ export function ProductCatalog({
   const visibleProducts = useMemo(() => {
     const filtered = products.filter((product) => {
       const categoryMatches = category === "TODOS" || productCategory(product.name) === category;
-      const searchMatches = product.name.toLowerCase().includes(search.trim().toLowerCase());
+      const searchMatches = normalizeSearch(product.name).includes(normalizeSearch(search));
       const priceMatches = priceRange === "all" || (priceRange === "under30" ? product.price < 30 : priceRange === "30to50" ? product.price >= 30 && product.price <= 50 : product.price > 50);
       return categoryMatches && searchMatches && priceMatches;
     });
@@ -127,18 +128,22 @@ export function ProductCatalog({
       <Link href={`/${slug}`} className="public-text-link text-sm">← Inicio</Link>
       <section className="public-page-banner public-product-banner mt-5">
         <PublicImage slot={"banner-products"} src={publicImages.products[1]} alt="" className="absolute inset-0 size-full" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0c0c0e]/95 via-[#0c0c0e]/75 to-transparent" />
+        <div className="absolute inset-0 catalog-shade" />
         <div className="relative max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[.24em] text-[var(--public-accent)]">Tu rutina, mejor cuidada</p><h1 className="mt-3 font-display text-4xl sm:text-5xl">Esenciales con buen criterio.</h1><p className="mt-4 max-w-lg text-sm leading-6 text-white/70">Productos para llevar el cuidado del barbero a tu día a día.</p>        <button className="public-ghost-button mt-6 px-4 py-2.5 text-xs" type="button" onClick={() => setCartOpen(true)}><ShoppingBag size={15} /> Ver carrito ({cartQuantity})</button></div>
       </section>
 
-      <div className="mt-9 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-3xl">La selección</h2><p className="mt-2 text-sm text-[var(--public-muted)]">{products.length} productos disponibles</p></div><div className="flex flex-wrap gap-2"><label className="public-booking-search min-w-[180px]"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar producto" aria-label="Buscar producto" /></label><label className="public-sort-select"><SlidersHorizontal size={15} /><span className="sr-only">Ordenar productos</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Nombre: A–Z</option><option value="price-low">Precio: menor</option><option value="price-high">Precio: mayor</option></select></label></div></div>
+      <div className="mt-9 flex flex-wrap items-end justify-between gap-4"><div><h2 className="font-display text-3xl">La selección</h2><p className="mt-2 text-sm text-[var(--public-muted)]">{products.length} productos disponibles</p></div><div className="flex flex-wrap gap-2"><label className="public-booking-search min-w-[180px]"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar producto" aria-label="Buscar producto" /></label><label className="public-sort-select"><SlidersHorizontal size={15} /><span className="sr-only">Ordenar productos</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="name">Nombre: A–Z</option><option value="price-low">Precio: menor</option><option value="price-high">Precio: mayor</option></select></label></div></div>
 
       <div className="mt-6 grid items-start gap-7 lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside className="public-product-filters">
-          <div><h3 className="text-xs font-bold uppercase tracking-[.15em]">Categorías</h3><div className="mt-3 flex flex-wrap gap-2 lg:flex-col">{[["TODOS", "Todo el catálogo"], ["STYLING", "Styling"], ["BARBA", "Barba"], ["CUIDADO", "Cuidado"]].map(([value, label]) => <button key={value} type="button" onClick={() => setCategory(value)} className={`public-filter-option ${category === value ? "public-filter-selected" : ""}`}>{label}<span>{value === "TODOS" ? products.length : products.filter((product) => productCategory(product.name) === value).length}</span></button>)}</div></div>
-          <div className="mt-6 border-t border-[var(--public-border)] pt-5"><h3 className="text-xs font-bold uppercase tracking-[.15em]">Rango de precio</h3><div className="mt-3 flex flex-col gap-2">{[["all", "Cualquier precio"], ["under30", "Menos de S/ 30"], ["30to50", "S/ 30 – 50"], ["over50", "Más de S/ 50"]].map(([value, label]) => <label key={value} className="flex cursor-pointer items-center gap-2 text-xs text-[var(--public-muted)]"><input type="radio" name="price" value={value} checked={priceRange === value} onChange={() => setPriceRange(value)} />{label}</label>)}</div></div>
-          <div className="mt-6 rounded-xl border border-[var(--public-border)] bg-[#121214] p-4"><p className="text-xs font-semibold">¿No sabes cuál elegir?</p><p className="mt-2 text-[11px] leading-5 text-[var(--public-muted)]">Pídenos una recomendación según tu tipo de cabello y rutina.</p>{whatsappNumber && <a className="mt-3 inline-flex items-center gap-1 text-[11px] text-[var(--public-accent)]" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Hola, ¿me pueden recomendar un producto para mi rutina?")}`} target="_blank" rel="noreferrer">Consultar <ArrowUpRight size={13} /></a>}</div>
+          <div><h3 className="text-xs font-bold uppercase tracking-[.15em]">Categorías</h3><div className="product-categories mt-3 flex flex-wrap gap-2 lg:flex-col">{[["TODOS", "Todo el catálogo"], ["STYLING", "Styling"], ["BARBA", "Barba"], ["CUIDADO", "Cuidado"]].map(([value, label]) => <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)} className={`public-filter-option ${category === value ? "public-filter-selected" : ""}`}>{label}<span>{value === "TODOS" ? products.length : products.filter((product) => productCategory(product.name) === value).length}</span></button>)}</div></div>
+          <div className="mt-6 border-t border-[var(--public-border)] pt-5"><h3 className="text-xs font-bold uppercase tracking-[.15em]">Rango de precio</h3><div className="price-options mt-3 flex flex-col gap-2">{[["all", "Cualquier precio"], ["under30", "Menos de S/ 30"], ["30to50", "S/ 30 – 50"], ["over50", "Más de S/ 50"]].map(([value, label]) => <label key={value} className="price-choice flex cursor-pointer items-center gap-2 text-xs text-[var(--public-muted)]"><input type="radio" name="price" value={value} checked={priceRange === value} onChange={() => setPriceRange(value)} />{label}</label>)}</div></div>
+          <div className="product-advice mt-6 rounded-xl border border-[var(--public-border)] bg-[var(--public-surface)] p-4"><p className="text-xs font-semibold">¿No sabes cuál elegir?</p><p className="mt-2 text-[11px] leading-5 text-[var(--public-muted)]">Pídenos una recomendación según tu tipo de cabello y rutina.</p>{whatsappNumber && <a className="mt-3 inline-flex items-center gap-1 text-[11px] text-[var(--public-accent)]" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Hola, ¿me pueden recomendar un producto para mi rutina?")}`} target="_blank" rel="noreferrer">Consultar <ArrowUpRight size={13} /></a>}</div>
         </aside>
+        <div className="min-w-0">
+          <div className="catalog-summary"><span role="status">{visibleProducts.length} de {products.length} productos</span>
+            {(search || category !== "TODOS" || priceRange !== "all") && <button type="button" onClick={() => { setSearch(""); setCategory("TODOS"); setPriceRange("all"); }}>Limpiar filtros</button>}
+          </div>
         {visibleProducts.length ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {visibleProducts.map((product) => {
@@ -147,11 +152,11 @@ export function ProductCatalog({
                 <article key={product.id} className="public-product-card group">
                   <div className="relative">
                     <Link href={`/${slug}/productos/${product.id}`} aria-label={`Ver ${product.name}`}><PublicImage slot={"product-"+product.id} src={product.imageUrl ?? publicImages.products[0]} alt={product.name} className="h-44 w-full transition-transform duration-500 group-hover:scale-105 sm:h-60" sizes="(max-width: 640px) 50vw, 320px" /></Link>
-                    <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2.5 py-1 text-[9px] uppercase tracking-wider text-[var(--public-accent)]">{productCategory(product.name).toLowerCase()}</span>
-                    {product.stock > 0 && product.stock <= product.lowStockAlert && <span className="absolute right-2 top-2 rounded-full bg-[#9e6135] px-2 py-1 text-[9px] text-white">Quedan {product.stock}</span>}
+                    <span className="absolute left-2 top-2 rounded-full catalog-label px-2.5 py-1 text-[9px] uppercase tracking-wider text-white">{productCategory(product.name).toLowerCase()}</span>
+                    {product.stock > 0 && product.stock <= product.lowStockAlert && <span className="stock-label absolute right-2 top-2 rounded-full bg-[#844721] px-2 py-1 text-[9px] text-white">Quedan {product.stock}</span>}
                     <button type="button" className="public-quick-view" onClick={() => setQuickProduct(product)}>Vista rápida</button>
                   </div>
-                  <div className="p-3 sm:p-4"><Link href={`/${slug}/productos/${product.id}`} className="line-clamp-1 text-xs font-semibold hover:text-[var(--public-accent)] sm:text-sm">{product.name}</Link><div className="mt-2 flex items-center justify-between gap-2"><span className="text-sm font-semibold text-[var(--public-accent)]">S/ {product.price.toFixed(2)}</span><button type="button" onClick={() => addToCart(product)} disabled={product.stock < 1} className="public-add-cart" aria-label={`Añadir ${product.name} al carrito`}>{product.stock < 1 ? "Agotado" : inCart ? <><Check size={13} /> {inCart}</> : <><Plus size={14} /> Añadir</>}</button></div></div>
+                  <div className="p-3 sm:p-4"><Link href={`/${slug}/productos/${product.id}`} className="line-clamp-1 text-xs font-semibold hover:text-[var(--public-accent)] sm:text-sm">{product.name}</Link><div className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-[var(--public-accent)]">S/ {product.price.toFixed(2)}</span><button type="button" onClick={() => addToCart(product)} disabled={product.stock < 1} className="public-add-cart" aria-label={`Añadir ${product.name} al carrito`}>{product.stock < 1 ? "Agotado" : inCart ? <><Check size={13} /> {inCart}</> : <><Plus size={14} /> Añadir</>}</button></div></div>
                 </article>
               );
             })}
@@ -159,6 +164,7 @@ export function ProductCatalog({
         ) : (
           <div className="public-booking-empty min-h-48"><ShoppingBag size={30} className="text-[var(--public-accent)]" /><div><h3 className="font-display text-xl">{products.length ? "No encontramos productos." : "Pronto tendremos productos para ti."}</h3><p className="mt-1 text-sm text-[var(--public-muted)]">{products.length ? "Ajusta los filtros para ver otras opciones." : "Consúltanos en tienda sobre nuestros productos de cuidado."}</p></div></div>
         )}
+      </div>
       </div>
 
       <AnimatePresence>

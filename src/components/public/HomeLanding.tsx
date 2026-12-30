@@ -263,7 +263,7 @@ services:(!site.hidden.includes("services") && <>      <section data-block="serv
                   <article className="public-service-card group">
                     <div className="relative">
                       <PublicImage slot={"service-"+service.id} src={service.imageUrl||publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="cutFrame w-full" />
-                      <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-[10px] uppercase tracking-wider text-[var(--public-accent)] backdrop-blur">{service.category.toLowerCase()}</span>
+                      <span className="absolute left-3 top-3 rounded-full border border-white/15 catalog-label px-3 py-1 text-[10px] uppercase tracking-wider text-white backdrop-blur">{service.category.toLowerCase()}</span>
                       <button type="button" onClick={() => setQuickService(service)} className="public-quick-view">Vista rápida</button>
                     </div>
                     <div className="p-5">

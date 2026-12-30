@@ -35,11 +35,16 @@ export async function centralFactor(id: string, code?: string) {
 }
 export function requestError(req: Request) {
   const origin = req.headers.get("origin");
-  if (
-    req.headers.get("sec-fetch-site") === "cross-site" ||
-    (origin && origin !== new URL(process.env.NEXTAUTH_URL || req.url).origin)
-  )
-    return 403;
+  const configured = new URL(process.env.NEXTAUTH_URL || req.url);
+  if (req.headers.get("sec-fetch-site") === "cross-site") return 403;
+  if (origin && origin !== configured.origin) {
+    // En desarrollo, el alias local debe coincidir con el host y puerto de la petición.
+    if (process.env.NODE_ENV !== "development" || !loopback()) return 403;
+    configured.hostname =
+      configured.hostname === "localhost" ? "127.0.0.1" : "localhost";
+    if (origin !== configured.origin || req.headers.get("host") !== configured.host)
+      return 403;
+  }
   const maxBytes =
     new URL(req.url).pathname === "/api/admin/diseno"
       ? 8 * 1024 * 1024

@@ -37,7 +37,7 @@ export function ContactForm({
           <button type="submit" className="public-button w-full py-3.5">Preparar mensaje <Send size={15} /></button>
         </form>
       ) : (
-        <div className="rounded-xl border border-[var(--public-border)] bg-[#111113] p-5"><p className="text-sm text-[var(--public-muted)]">Este local todavía no tiene WhatsApp configurado.</p>{phone && <a className="public-button mt-4 px-5 py-3 text-sm" href={`tel:${phone}`}>Llamar ahora <ArrowUpRight size={15} /></a>}</div>
+        <div className="rounded-xl border border-[var(--public-border)] bg-[var(--public-surface)] p-5"><p className="text-sm text-[var(--public-muted)]">Este local todavía no tiene WhatsApp configurado.</p>{phone && <a className="public-button mt-4 px-5 py-3 text-sm" href={`tel:${phone}`}>Llamar ahora <ArrowUpRight size={15} /></a>}</div>
       )}
     </div>
   );
