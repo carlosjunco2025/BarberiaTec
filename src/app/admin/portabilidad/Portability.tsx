@@ -17,6 +17,24 @@ const catalogResponse = z.object({
   counts: z.object({ services: z.number(), products: z.number(), schedules: z.number() }),
 });
 
+const days = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const currency = new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" });
+
+function PreviewList({ title, items }: { title: string; items: string[] }) {
+  const [all, setAll] = useState(false);
+  return (
+    <details>
+      <summary>{title} · {items.length}</summary>
+      {items.length === 0 ? <p>Sin elementos.</p> : (
+        <ul>{items.slice(0, all ? items.length : 10).map((item, index) => <li key={index}>{item}</li>)}</ul>
+      )}
+      {items.length > 10 && (
+        <button type="button" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : "Mostrar todos"}</button>
+      )}
+    </details>
+  );
+}
+
 export default function Portability() {
   const [bundle, setBundle] = useState<Configuration | null>(null);
   const [design, setDesign] = useState<PortableSite | null>(null);
@@ -29,9 +47,17 @@ export default function Portability() {
     setMessage("");
     try {
       const response = await fetch("/api/admin/portabilidad", { cache: "no-store" });
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        setMessage(result?.error || "No se pudo exportar la configuración.");
+        return;
+      }
       const data = configurationSchema.parse(await response.json());
       data.design.site = await embedSiteImages(data.design.site, loadTransferImage);
+      if (new TextEncoder().encode(JSON.stringify(data)).byteLength > 80 * 1024 * 1024) {
+        setMessage("La configuración supera 80 MiB. Reduce las imágenes antes de exportar.");
+        return;
+      }
       downloadTransfer(data, "trimly-configuracion.json");
       setMessage(data.notes.length ? "Archivo exportado. " + data.notes.join(" · ") : "Archivo exportado.");
     } catch {
@@ -102,6 +128,13 @@ export default function Portability() {
           <h3>Vista previa</h3>
           <p>{bundle.catalog.services.length} servicios · {bundle.catalog.products.length} productos · {bundle.catalog.schedules.length} horarios</p>
           <p>Diseño · {bundle.design.site.theme} · {bundle.design.site.title}</p>
+          <PreviewList title="Servicios" items={bundle.catalog.services.map((s) =>
+            `${s.name} · ${s.durationMin} min · ${currency.format(s.priceCents / 100)}${s.visible ? "" : " · oculto"}`)} />
+          <PreviewList title="Productos" items={bundle.catalog.products.map((p) =>
+            `${p.name} · ${currency.format(p.priceCents / 100)}${p.visible ? "" : " · oculto"}`)} />
+          <PreviewList title="Horarios" items={bundle.catalog.schedules.map((s) =>
+            `${s.barberName} · ${days[s.dayOfWeek]} · ${s.startTime}–${s.endTime}` +
+            (s.breakStart && s.breakEnd ? ` · descanso ${s.breakStart}–${s.breakEnd}` : ""))} />
           {bundle.notes.map((note, i) => <p key={i}>{note}</p>)}
           <button type="button" disabled={busy || done} onClick={() => void apply()}>Crear catálogo y horarios</button>
         </div>

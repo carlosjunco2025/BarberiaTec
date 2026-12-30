@@ -13,7 +13,7 @@ El archivo no incluye cuentas, contraseñas, clientes, reservas, movimientos fin
 
 1. Crear la barbería y sus barberos mediante el flujo habitual. Usar nombres visibles únicos que coincidan con los del origen.
 2. Entrar como propietario en el destino y abrir **Portabilidad**. El destino debe tener el catálogo vacío y los barberos coincidentes sin horarios.
-3. Seleccionar el JSON y revisar los recuentos y avisos de la vista previa.
+3. Seleccionar el JSON y revisar los servicios, precios, productos, horarios y avisos de la vista previa.
 4. Confirmar **Crear catálogo y horarios**. La operación crea servicios, productos y turnos en una transacción. Los nombres duplicados, horarios superpuestos y coincidencias ambiguas requieren corrección antes de importar.
 5. Descargar el diseño preparado. Abrir **Diseño web**, importar ese archivo, revisar el borrador y publicar cuando corresponda.
 6. Revisar precios, disponibilidad, fotografías y existencias en destino.

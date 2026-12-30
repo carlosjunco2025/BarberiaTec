@@ -2,9 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { getSite } from "@/lib/site";
 import { portableSite } from "@/lib/site-portability";
 import {
-  catalogNameConflicts, configurationSchema, matchSchedules, type CatalogTransfer,
+  catalogNameConflicts, configurationSchema, duplicateScheduledNames, matchSchedules, type CatalogTransfer,
 } from "@/lib/configuration-portability";
 import { accessible, lockShop } from "@/server/saas";
+
+export class ConfigurationExportError extends Error {}
 
 export async function exportConfiguration(barbershopId: string) {
   const [shop, services, products, barbers] = await Promise.all([
@@ -16,6 +18,10 @@ export async function exportConfiguration(barbershopId: string) {
       schedules: { orderBy: [{ dayOfWeek: "asc" }, { startTime: "asc" }] },
     } }),
   ]);
+  const duplicates = duplicateScheduledNames(barbers);
+  if (duplicates.length) {
+    throw new ConfigurationExportError("Los horarios requieren nombres de barbero únicos · " + duplicates.join(", "));
+  }
   const notes: string[] = [];
   const site = getSite(shop, shop.site?.published);
   function image(url: string | null, label: string, key: string) {

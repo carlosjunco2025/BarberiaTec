@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  catalogNameConflicts, catalogTransferSchema, matchSchedules,
+  catalogNameConflicts, catalogTransferSchema, duplicateScheduledNames, matchSchedules,
 } from "../src/lib/configuration-portability";
 
 const shift = {
@@ -9,6 +9,13 @@ const shift = {
 };
 
 describe("configuración portátil", () => {
+  it("detects ambiguous source barbers before exporting schedules", () => {
+    expect(duplicateScheduledNames([
+      { displayName: "Ana", schedules: [shift] },
+      { displayName: " ana ", schedules: [] },
+    ])).toEqual(["Ana"]);
+  });
+
   it("matches schedules by unique display name", () => {
     const result = matchSchedules([shift], [{ id: "new", displayName: " carlos " }]);
     expect(result.errors).toEqual([]);

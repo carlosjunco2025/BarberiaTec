@@ -28,7 +28,7 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 
 - Prisma Client generado, TypeScript y ESLint aprobados.
 - Compilación de producción con Webpack aprobada.
-- 167 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
+- 168 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
 - La transferencia de catálogo y horarios se verificó con PostgreSQL 16 temporal, incluyendo un destino sin coincidencia y un segundo intento de importación.
 - En PostgreSQL 16 temporal se aplicó dos veces el SQL sobre el esquema anterior. La ruta pública devolvió la revisión esperada antes y después de actualizarla.
 - Se capturaron 48 pantallas públicas con Chrome y datos ficticios, correspondientes a las seis plantillas en ocho anchos entre 320 y 1920 píxeles. Los tamaños reales coinciden con los solicitados.

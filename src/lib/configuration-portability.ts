@@ -43,6 +43,17 @@ export type CatalogTransfer = z.infer<typeof catalogTransferSchema>;
 export type Configuration = z.infer<typeof configurationSchema>;
 export const foldName = (value: string) => value.trim().normalize("NFC").toLocaleLowerCase("es-PE");
 
+export function duplicateScheduledNames(barbers: { displayName: string; schedules: unknown[] }[]) {
+  const counts = new Map<string, number>();
+  for (const barber of barbers) {
+    const key = foldName(barber.displayName);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...new Set(barbers
+    .filter((barber) => barber.schedules.length && (counts.get(foldName(barber.displayName)) ?? 0) > 1)
+    .map((barber) => barber.displayName))];
+}
+
 export function matchSchedules(
   schedules: CatalogTransfer["schedules"],
   barbers: { id: string; displayName: string }[],

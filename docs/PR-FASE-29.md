@@ -14,7 +14,7 @@
 
 - Prisma Client, TypeScript y ESLint completados.
 - Build de producción con Webpack completado.
-- 167 pruebas funcionales aprobadas. Tres suites especializadas de seguridad quedaron fuera de esta ejecución.
+- 168 pruebas funcionales aprobadas. Tres suites especializadas de seguridad quedaron fuera de esta ejecución.
 - La transferencia se comprobó en PostgreSQL 16 temporal con datos ficticios.
 - Los dos parches SQL se aplicaron dos veces sobre PostgreSQL 16 temporal. Se comprobaron la revisión pública, la fecha y las consultas de métricas.
 - Chrome generó 48 capturas públicas de seis plantillas en ocho anchos. Se revisaron resúmenes de escritorio y móvil. Algunas imágenes externas aparecieron pendientes de carga.

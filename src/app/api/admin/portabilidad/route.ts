@@ -1,13 +1,18 @@
 import { requireAdmin } from "@/lib/admin";
 import { catalogTransferSchema } from "@/lib/configuration-portability";
-import { exportConfiguration, importCatalog } from "@/server/configuration-transfer";
+import { ConfigurationExportError, exportConfiguration, importCatalog } from "@/server/configuration-transfer";
 
 export const dynamic = "force-dynamic";
 export async function GET() {
   const auth = await requireAdmin();
   if (!auth?.barbershopId || auth.role === "RECEPTION") return new Response(null, { status: 403 });
-  const bundle = await exportConfiguration(auth.barbershopId);
-  return Response.json(bundle, { headers: { "Cache-Control": "private, no-store" } });
+  try {
+    const bundle = await exportConfiguration(auth.barbershopId);
+    return Response.json(bundle, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    if (error instanceof ConfigurationExportError) return Response.json({ error: error.message }, { status: 409 });
+    throw error;
+  }
 }
 
 export async function POST(request: Request) {

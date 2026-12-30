@@ -1,6 +1,6 @@
 # Costos y límites de referencia
 
-Consulta de documentación oficial del 30 de diciembre de 2026. Los planes pueden cambiar. No se activó facturación ni se contrataron servicios.
+Consulta de documentación oficial durante esta revisión. Los planes pueden cambiar. No se activó facturación ni se contrataron servicios.
 
 ## Límites publicados
 
