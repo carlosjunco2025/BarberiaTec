@@ -3,6 +3,8 @@ import { publicAccess } from "@/server/saas";
 import { notFound } from "next/navigation";
 import { ServiceCatalog } from "@/components/public/ServiceCatalog";
 import { prisma } from "@/lib/prisma";
+import PublicationMaintenance from "@/components/public/PublicationMaintenance";
+import { publicMaintenance } from "@/server/publication-mode";
 
 export default async function ServiciosPage({
   params,
@@ -13,6 +15,8 @@ export default async function ServiciosPage({
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   if (!(await publicAccess(slug))) notFound();
+  const paused = await publicMaintenance(slug);
+  if (paused) return <PublicationMaintenance name={paused} slug={slug} />;
   const shop = await prisma.barbershop.findUnique({
     where: { slug },
     select: { id: true, name: true },

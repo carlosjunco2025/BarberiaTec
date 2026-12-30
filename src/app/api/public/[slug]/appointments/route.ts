@@ -51,6 +51,7 @@ import { assertBookable } from "@/server/booking";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { assertOnlineBookingOpen, PublicationPaused } from "@/server/publication-mode";
 
 const bodySchema = z.object({
   remember: z.boolean().optional(),
@@ -123,6 +124,7 @@ export async function POST(
     const token = parsed.data.remember ? randomBytes(32).toString("hex") : null;
     const result = await prisma.$transaction(async (tx) => {
       await lockShop(tx, shop.id);
+      await assertOnlineBookingOpen(tx, shop.id);
       await assertBookable(tx, shop.id, barberId, start, service.durationMin);
       let customer = await tx.customer.findFirst({
         where: { barbershopId: shop.id, whatsapp: customerWhatsapp },
@@ -262,6 +264,8 @@ export async function POST(
       });
     return response;
   } catch (e) {
+    if (e instanceof PublicationPaused)
+      return NextResponse.json({ error: "Reservas en mantenimiento" }, { status: 409 });
     if (e instanceof Error && e.message === "CONFLICT") {
       return NextResponse.json(
         { error: "Horario ocupado o fuera de disponibilidad" },

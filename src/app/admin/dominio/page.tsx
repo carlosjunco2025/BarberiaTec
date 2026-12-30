@@ -6,7 +6,8 @@ export default async function DomainPage() {
   const { barbershopId } = await context(true);
   const shop = await prisma.barbershop.findUniqueOrThrow({
     where: { id: barbershopId },
-    select: { slug: true, site: { select: { publishedAt: true } } },
+    select: { slug: true, site: { select: { publishedAt: true, maintenanceMode: true } } },
   });
-  return <DomainPublication slug={shop.slug} publishedAt={shop.site?.publishedAt?.toISOString() ?? null} />;
+  return <DomainPublication slug={shop.slug} publishedAt={shop.site?.publishedAt?.toISOString() ?? null}
+    maintenanceMode={shop.site?.maintenanceMode ?? false} />;
 }

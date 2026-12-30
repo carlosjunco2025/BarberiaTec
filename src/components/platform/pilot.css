@@ -70,6 +70,24 @@
   font-size: clamp(23px, 2.3vw, 34px);
   letter-spacing: -0.04em;
 }
+.pilot .infra-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.pilot .infra-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+.pilot .infra-list span,
+.pilot .infra-list time {
+  color: var(--muted);
+  font-size: 14px;
+}
 .pilot p,
 .pilot label {
   font-size: 14px;

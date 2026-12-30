@@ -15,6 +15,9 @@ import { cleanPhoto } from "@/server/site-photo";
 import { quota } from "@/server/guard";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { SITE_STORAGE_LIMIT } from "@/lib/site-storage";
+import { recordPublicationEvent } from "@/server/publication-events";
+import { lockShop } from "@/server/saas";
 
 const request = z.object({
   action: z.enum(["draft", "publish", "discard"]),
@@ -89,8 +92,10 @@ export async function POST(req: Request) {
   } catch {
     return error("Una imagen no es válida. Elige otra foto.");
   }
+  let committed = false;
   try {
     const result = await prisma.$transaction(async (tx) => {
+      await lockShop(tx, id);
       const shop = await tx.barbershop.findUniqueOrThrow({
         where: { id },
         include: {
@@ -158,7 +163,7 @@ export async function POST(req: Request) {
       const [usage] = await tx.$queryRaw<{ bytes: bigint }[]>`
         SELECT COALESCE(SUM(length("webp")),0)::bigint AS bytes FROM "SiteAsset"
         WHERE "barbershopId" = ${id} AND id = ANY(${keep}::text[])`;
-      if (Number(usage.bytes) > 64 * 1024 * 1024)
+      if (Number(usage.bytes) > SITE_STORAGE_LIMIT)
         throw new Conflict(
           "Límite de 64 MiB de almacenamiento, incluido el historial. Reduce las fotos antes de guardar.",
         );
@@ -187,12 +192,17 @@ export async function POST(req: Request) {
             facebook: facebook || null,
           },
         });
+        await recordPublicationEvent(tx, id, "ok", (shop.site?.publishedRevision ?? 0) + 1);
       }
       return { slug: shop.slug, site: next, history, version: version + 1 };
     });
+    committed = true;
     revalidatePath("/" + result.slug, "layout");
     return Response.json(result);
   } catch (e) {
+    if (action === "publish" && !committed) {
+      await recordPublicationEvent(prisma, id, e instanceof Conflict ? "conflict" : "failed").catch(() => undefined);
+    }
     if (e instanceof Conflict) return error(e.message, 409);
     return error("No se pudo guardar. Vuelve a intentarlo.", 500);
   }

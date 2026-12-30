@@ -438,6 +438,7 @@ model SiteEdition {
   version Int @default(0)
   publishedRevision Int @default(0)
   publishedAt DateTime?
+    maintenanceMode Boolean @default(false)
   published String?
   draft String?
 }

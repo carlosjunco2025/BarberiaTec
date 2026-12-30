@@ -2,6 +2,8 @@ import { publicAccess } from "@/server/saas";
 import { BookingFlow } from "@/components/public/BookingFlow";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import PublicationMaintenance from "@/components/public/PublicationMaintenance";
+import { publicMaintenance } from "@/server/publication-mode";
 
 export default async function ReservarPage({
   params,
@@ -16,6 +18,8 @@ export default async function ReservarPage({
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   if (!(await publicAccess(slug))) notFound();
+  const paused = await publicMaintenance(slug);
+  if (paused) return <PublicationMaintenance name={paused} slug={slug} />;
   const shop = await prisma.barbershop.findUnique({
     where: { slug },
     select: { name: true, whatsapp: true, bookingPolicy: true },

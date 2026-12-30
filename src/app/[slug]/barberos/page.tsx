@@ -2,6 +2,8 @@ import { publicAccess } from "@/server/saas";
 import { notFound } from "next/navigation";
 import { BarberDirectory } from "@/components/public/BarberDirectory";
 import { prisma } from "@/lib/prisma";
+import PublicationMaintenance from "@/components/public/PublicationMaintenance";
+import { publicMaintenance } from "@/server/publication-mode";
 
 export default async function BarberosPage({
   params,
@@ -10,6 +12,8 @@ export default async function BarberosPage({
 }) {
   const { slug } = await params;
   if (!(await publicAccess(slug))) notFound();
+  const paused = await publicMaintenance(slug);
+  if (paused) return <PublicationMaintenance name={paused} slug={slug} />;
   const shop = await prisma.barbershop.findUnique({
     where: { slug },
     select: { id: true, name: true },
