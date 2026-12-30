@@ -449,8 +449,21 @@ model SiteAsset {
   shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
   published Boolean @default(false)
   webp String
+    storageProvider String @default("database")
+    storageKey String?
+    encodedBytes Int?
   @@index([barbershopId])
+    @@unique([storageProvider, storageKey])
 }
+
+  model SiteAssetCleanup {
+    objectKey String @id
+    provider String
+    nextAttemptAt DateTime
+    attempts Int @default(0)
+    createdAt DateTime @default(now())
+    @@index([nextAttemptAt])
+  }
 
 model NoticeRead {
   barbershopId String

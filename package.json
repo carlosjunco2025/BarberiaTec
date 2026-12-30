@@ -16,6 +16,7 @@
     "recover": "node --env-file-if-exists=.env --import tsx scripts/recover.ts",
     "backup": "node --env-file-if-exists=.env scripts/backup.mjs",
     "backup:daily": "node --env-file-if-exists=.env scripts/backup.mjs --daily",
+    "assets:cleanup": "node --env-file-if-exists=.env --import tsx scripts/cleanup-site-assets.ts",
     "restore": "node --env-file-if-exists=.env scripts/backup.mjs --restore",
     "preflight": "node --env-file-if-exists=.env scripts/preflight.mjs",
     "audit:security": "node scripts/audit-security.mjs",
@@ -30,6 +31,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1199.0",
     "@fullcalendar/core": "^6.1.22",
     "@fullcalendar/daygrid": "^6.1.22",
     "@fullcalendar/interaction": "^6.1.22",

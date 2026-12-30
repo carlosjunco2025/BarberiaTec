@@ -2,6 +2,7 @@ import { PrismaClient, Prisma } from "@prisma/client";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { retryBackup, writeSnapshot } from "./backup-stream.mjs";
+import { portableAssetRow } from "../src/server/site-asset-store.mjs";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -76,7 +77,8 @@ async function backup() {
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const file = join(dir, stamp + ".btbackup");
     const counts = await writeSnapshot({ db, tables: included, stamp,
-      legacySubscription: !credit.ok, file, cipher, key, header, iv });
+      legacySubscription: !credit.ok, file, cipher, key, header, iv,
+      transformRow: (table, row) => table === "siteAsset" ? portableAssetRow(row) : row });
     console.log(
       "Respaldo verificado",
       stamp,

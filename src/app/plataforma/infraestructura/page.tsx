@@ -33,7 +33,7 @@ export default async function Infrastructure({ searchParams }: {
               {[
                 ["Barberías registradas", data.shops],
                 ["Páginas publicadas", data.published],
-                ["Imágenes en base de datos", formatSiteStorage(data.bytes)],
+                ["Imágenes de diseño", formatSiteStorage(data.bytes)],
                 ["Barberías cerca del límite", data.near],
               ].map(([label, value]) => (
                 <div className="stat" key={label}>
@@ -96,7 +96,7 @@ export default async function Infrastructure({ searchParams }: {
         <section className="pane">
           <h2>Integraciones pendientes</h2>
           <p>Los dominios personalizados y certificados aún no tienen seguimiento conectado. No hay métricas disponibles para ellos.</p>
-          <p>Las cifras de imágenes representan el texto guardado en PostgreSQL, sin incluir índices ni otros datos.</p>
+          <p>Las cifras de imágenes usan el tamaño equivalente en base64, incluido el contenido alojado externamente.</p>
         </section>
       </main>
     </div>

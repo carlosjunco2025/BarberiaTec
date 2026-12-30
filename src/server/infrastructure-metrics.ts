@@ -12,7 +12,7 @@ export async function infrastructureSummary() {
       SELECT COALESCE(SUM(usage.bytes), 0)::bigint AS bytes,
         COUNT(*) FILTER (WHERE usage.bytes >= ${SITE_STORAGE_WARNING})::bigint AS near
       FROM (
-        SELECT "barbershopId", SUM(length("webp")) AS bytes
+        SELECT "barbershopId", SUM(COALESCE("encodedBytes", length("webp"))) AS bytes
         FROM "SiteAsset" GROUP BY "barbershopId"
       ) usage
     `,
@@ -37,7 +37,7 @@ export function shopMetrics(page: number) {
     SELECT b.id, b.name, b.slug, (s.published IS NOT NULL) AS published,
       s."publishedAt", s."publishedRevision",
       COALESCE((
-        SELECT SUM(length(a.webp)) FROM "SiteAsset" a WHERE a."barbershopId" = b.id
+        SELECT SUM(COALESCE(a."encodedBytes", length(a.webp))) FROM "SiteAsset" a WHERE a."barbershopId" = b.id
       ), 0)::bigint AS bytes
     FROM selected b LEFT JOIN "SiteEdition" s ON s."barbershopId" = b.id
     ORDER BY b.name, b.id

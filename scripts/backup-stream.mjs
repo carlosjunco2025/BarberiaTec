@@ -11,7 +11,7 @@ const models = new Map(Prisma.dmmf.datamodel.models.map((m) => [m.name[0].toLowe
 const quote = (name) => '"' + name.replaceAll('"', '""') + '"';
 const batchSize = 250;
 
-async function* snapshot(tx, tables, stamp, legacySubscription, counts) {
+async function* snapshot(tx, tables, stamp, legacySubscription, counts, transformRow) {
   yield '{"tables":' + JSON.stringify(tables) + ',"rows":[';
   for (const [index, table] of tables.entries()) {
     const model = models.get(table);
@@ -38,7 +38,7 @@ async function* snapshot(tx, tables, stamp, legacySubscription, counts) {
       }
       for (let i = 0; i < rows.length; i++) {
         if (offset || i) yield ",";
-        yield JSON.stringify(rows[i]);
+        yield JSON.stringify(await transformRow(table, rows[i]));
       }
       offset += rows.length;
       if (rows.length < batchSize) break;
@@ -68,7 +68,8 @@ async function verify(file, key, header, stamp) {
   if (!tail.endsWith('],"stamp":' + JSON.stringify(stamp) + "}")) throw Error("verificación");
 }
 
-export async function writeSnapshot({ db, tables, stamp, legacySubscription, file, cipher, key, header, iv }) {
+export async function writeSnapshot({ db, tables, stamp, legacySubscription, file, cipher, key, header, iv,
+  transformRow = (_table, row) => row }) {
   let created = false;
   const partial = file + ".partial";
   const counts = [];
@@ -78,7 +79,7 @@ export async function writeSnapshot({ db, tables, stamp, legacySubscription, fil
     try { await handle.writeFile(Buffer.concat([header, iv, Buffer.alloc(16)])); }
     finally { await handle.close(); }
     await db.$transaction(async (tx) => {
-      await pipeline(Readable.from(snapshot(tx, tables, stamp, legacySubscription, counts)),
+      await pipeline(Readable.from(snapshot(tx, tables, stamp, legacySubscription, counts, transformRow)),
         createGzip(), cipher, createWriteStream(partial, { flags: "r+", start: 32 }));
     }, { isolationLevel: "RepeatableRead", timeout: 600000 });
     const out = await open(partial, "r+");

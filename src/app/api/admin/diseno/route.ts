@@ -18,6 +18,7 @@ import { revalidatePath } from "next/cache";
 import { SITE_STORAGE_LIMIT } from "@/lib/site-storage";
 import { recordPublicationEvent } from "@/server/publication-events";
 import { lockShop } from "@/server/saas";
+import { commitSiteAssets, queueRemovedSiteAssets, stageSiteAssets } from "@/server/site-assets";
 
 const request = z.object({
   action: z.enum(["draft", "publish", "discard"]),
@@ -94,6 +95,7 @@ export async function POST(req: Request) {
   }
   let committed = false;
   try {
+    const stored = await stageSiteAssets(uploads);
     const result = await prisma.$transaction(async (tx) => {
       await lockShop(tx, id);
       const shop = await tx.barbershop.findUniqueOrThrow({
@@ -142,7 +144,7 @@ export async function POST(req: Request) {
         throw new Conflict(
           "El diseño cambió en otra ventana. Recarga antes de guardar.",
         );
-      if (uploads.length) await tx.siteAsset.createMany({ data: uploads });
+      await commitSiteAssets(tx, stored);
       const live = assetIds(published),
         keep = [
           ...new Set([
@@ -161,12 +163,13 @@ export async function POST(req: Request) {
           "Una foto ya no está disponible. Recarga el editor.",
         );
       const [usage] = await tx.$queryRaw<{ bytes: bigint }[]>`
-        SELECT COALESCE(SUM(length("webp")),0)::bigint AS bytes FROM "SiteAsset"
+        SELECT COALESCE(SUM(COALESCE("encodedBytes", length("webp"))),0)::bigint AS bytes FROM "SiteAsset"
         WHERE "barbershopId" = ${id} AND id = ANY(${keep}::text[])`;
       if (Number(usage.bytes) > SITE_STORAGE_LIMIT)
         throw new Conflict(
           "Límite de 64 MiB de almacenamiento, incluido el historial. Reduce las fotos antes de guardar.",
         );
+      await queueRemovedSiteAssets(tx, barbershopId, keep);
       await tx.siteAsset.deleteMany({
         where: { barbershopId, id: { notIn: keep } },
       });
