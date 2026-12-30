@@ -822,6 +822,35 @@
 .atelier .public-maintenance-actions .public-maintenance-secondary {
   color: var(--public-cream);
 }
+.atelier .public-publication-notice {
+  padding: 10px 16px;
+  border-block: 1px solid var(--edge);
+  background: var(--wash);
+  color: var(--public-cream);
+}
+.atelier .public-publication-notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+.atelier .public-publication-notice svg {
+  flex: none;
+  color: var(--public-accent);
+}
+.atelier .public-publication-notice button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--public-accent);
+  font-weight: 600;
+}
+.atelier .public-publication-notice button:focus-visible {
+  outline: 2px solid var(--public-accent);
+  outline-offset: 2px;
+}
 @media (max-width: 480px) {
   .atelier .public-maintenance-actions a { width: 100%; }
 }

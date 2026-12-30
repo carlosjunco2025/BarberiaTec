@@ -23,6 +23,7 @@
 - Se restauró un respaldo completo en una segunda base temporal. El ciclo del adaptador de objetos se comprobó con un almacén simulado.
 - Se verificó el catálogo inicial y la continuación de horarios en PostgreSQL temporal.
 - Chrome generó 48 capturas públicas de seis plantillas en ocho anchos. Se revisaron resúmenes de escritorio y móvil. Algunas imágenes externas aparecieron pendientes de carga.
+- Se revisaron el editor, la infraestructura y el aviso en Chrome. La actualización manual retiró el aviso al recibir la nueva revisión.
 
 ## Antes de desplegar
 
@@ -30,7 +31,7 @@ Aplicar los cuatro SQL documentados en `docs/FASE-29.md` primero en un entorno d
 
 ## Alcance pendiente
 
-La conexión real de dominios y subdominios y la validación del proveedor externo de imágenes siguen pendientes. Los barberos se crean mediante el flujo habitual y el diseño se publica tras revisarlo. Las fotos privadas permanecen en PostgreSQL. La revisión específica de seguridad y aislamiento requiere una evaluación independiente. Faltan las pruebas visuales del editor y del panel central.
+La conexión real de dominios y subdominios y la validación del proveedor externo de imágenes siguen pendientes. Los barberos se crean mediante el flujo habitual y el diseño se publica tras revisarlo. Las fotos privadas permanecen en PostgreSQL. La revisión específica de seguridad y aislamiento requiere una evaluación independiente.
 
 ## Integración
 

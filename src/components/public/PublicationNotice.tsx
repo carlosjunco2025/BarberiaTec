@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { publicationRevision } from "@/lib/publication-revision";
+import { RefreshCw } from "lucide-react";
 
 export default function PublicationNotice({
   slug,
@@ -58,14 +59,14 @@ export default function PublicationNotice({
 
   if (!home || !latest || latest.slug !== slug || latest.revision === revision) return null;
   return (
-    <aside
-      aria-label="Actualización de la página"
-      style={{ padding: "0.75rem 1rem", textAlign: "center" }}
-    >
-      <span role="status">Hay una nueva versión de esta página. </span>
-      <button type="button" onClick={() => router.refresh()}>
-        Actualizar página
-      </button>
+    <aside aria-label="Actualización de la página" className="public-publication-notice">
+      <div>
+        <RefreshCw size={18} aria-hidden />
+        <span role="status">Hay una nueva versión de esta página.</span>
+        <button type="button" onClick={() => router.refresh()}>
+          Actualizar página
+        </button>
+      </div>
     </aside>
   );
 }

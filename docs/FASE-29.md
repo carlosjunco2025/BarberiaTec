@@ -39,4 +39,4 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 - El alta con catálogo inicial y la continuación de horarios se verificaron en PostgreSQL temporal.
 - Se capturaron 48 pantallas públicas con Chrome y datos ficticios, correspondientes a las seis plantillas en ocho anchos entre 320 y 1920 píxeles. Los tamaños reales coinciden con los solicitados.
 - Se revisó la vista de mantenimiento en Chrome a 390 y 1440 píxeles. Durante la pausa, la navegación ofrece consultar citas o contactar con la barbería.
-- La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Queda pendiente validar visualmente el editor, el panel central y la interacción de la notificación en navegador.
+- La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Se revisaron en Chrome el editor, el panel central y el aviso de publicación. Al pulsar Actualizar página, el aviso desapareció tras cargar la revisión nueva.
