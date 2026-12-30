@@ -12,6 +12,7 @@
     "db:seed": "prisma db seed",
     "db:push": "prisma db push",
     "test": "vitest run",
+    "test:assets:s3": "node tests/site-asset-s3.integration.mjs",
     "test:watch": "vitest",
     "recover": "node --env-file-if-exists=.env --import tsx scripts/recover.ts",
     "backup": "node --env-file-if-exists=.env scripts/backup.mjs",

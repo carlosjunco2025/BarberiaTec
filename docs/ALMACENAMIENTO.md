@@ -20,3 +20,14 @@ Las fotos existentes conservan su ubicación. Cambiar el proveedor predeterminad
 Las cargas externas se registran antes de enviarse. Las imágenes que dejan de estar referenciadas se incorporan a una cola. Ejecutar periódicamente `npm run assets:cleanup` desde un proceso del operador para procesarla. Los fallos se reintentan con espera creciente. La limpieza comprueba que no haya referencias activas antes de eliminar un objeto.
 
 Los respaldos incorporan el contenido de las imágenes externas. La restauración recupera las fotos en PostgreSQL. El consumo del panel se expresa como tamaño equivalente en base64 para mantener el límite del editor entre proveedores.
+
+## Prueba local con un servicio compatible con S3
+
+La prueba de integración usa el adaptador y el SDK contra un servicio HTTP local. Crea dos objetos con nombres aleatorios, comprueba su lectura y su conversión al formato de respaldo, y elimina los objetos al terminar. Solo admite direcciones de bucle local.
+
+1. Iniciar un servicio S3 compatible local y crear un bucket de prueba vacío.
+2. Definir `SITE_ASSET_S3_ENDPOINT`, `SITE_ASSET_S3_BUCKET` y `SITE_ASSET_S3_REGION` únicamente en la sesión de la terminal. Proporcionar al SDK las credenciales del servicio temporal mediante su entorno habitual.
+3. Ejecutar `npm run test:assets:s3`.
+4. Detener el servicio temporal y retirar sus variables de la sesión.
+
+Se verificó este recorrido con S3rver 3.7.1 local. También se comprobó con PostgreSQL 16 temporal el registro, la confirmación y la limpieza mediante la cola. La disponibilidad, cuotas y comportamiento de un proveedor en la nube todavía requieren una prueba en la cuenta del operador.
