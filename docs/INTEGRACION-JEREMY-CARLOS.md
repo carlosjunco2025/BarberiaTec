@@ -1,11 +1,31 @@
 # Integración de Jeremy y Carlos
 
-El 30 de diciembre de 2026, la consulta remota mostró `carlos` y `master` en `89dc56a` y `feat/public-booking` en `b75b65c`.
+## Comparación de ramas
 
-La rama de Jeremy contiene cambios del editor, navegación visual, exportación estática y estilos que todavía no están integrados en `carlos`. Esta entrega mantiene ambas ramas intactas fuera de `carlos`.
+La consulta remota mostró `master` en `89dc56a` y `feat/public-booking` en `b75b65c`. La rama `carlos` se subió a `origin/carlos`. La comparación se hizo sobre el historial local disponible, sin cambiar de rama.
 
-Antes de integrar, ambos deben comparar el historial y acordar cómo combinar el editor, la exportación estática y el nuevo intercambio de diseños. Prestar especial atención a `Editor.tsx`, `Studio.tsx`, `Live.tsx`, `src/lib/site.ts` y el esquema Prisma.
+La base común con Jeremy es `0a6c031`. En el momento de la comparación, Carlos tenía 54 commits propios y Jeremy 6. Se modificaron nueve archivos en ambos lados desde la base común.
 
-En una rama de integración acordada por ambos, resolver diferencias conservando los cambios de cada uno. Ejecutar tipos, lint, pruebas y compilación. Probar borradores, publicación, restauración de versiones y reservas antes de proponer la fusión.
+## Archivos compartidos
 
-No se realizó una fusión ni se publicó esta entrega en GitHub.
+- `package.json` y `package-lock.json`
+- `src/app/admin/controls.tsx`
+- `src/app/admin/diseno/Editor.tsx`
+- `src/app/api/public/launch/route.ts`
+- `src/components/platform/UI.tsx`
+- `src/lib/site.ts`
+- `src/server/guard.ts`
+- `tests/studio.test.ts`
+
+La lista identifica cambios simultáneos. Los conflictos efectivos solo se conocen al preparar una integración.
+
+## Secuencia para integrar
+
+1. Acordar una rama de integración entre ambos colaboradores.
+2. Comparar el editor, la navegación, las plantillas y la transferencia de diseño. Conservar los cambios de cada lado y revisar las dependencias y sus archivos de bloqueo.
+3. Revisar los cambios compartidos antes de resolver conflictos. Pedir una decisión conjunta cuando haya comportamientos incompatibles.
+4. Generar Prisma y ejecutar tipos, lint, pruebas funcionales y compilación.
+5. Probar borradores, publicación, mantenimiento, restauración de versiones, transferencia de diseño y reservas en una base aislada.
+6. Preparar el PR para revisión conjunta. La fusión definitiva y el despliegue requieren una decisión de los colaboradores.
+
+No se realizó una fusión. `master` y `feat/public-booking` permanecieron intactas.
