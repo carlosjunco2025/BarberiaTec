@@ -27,6 +27,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { PublicImage } from "@/components/public/PublicImage";
+import SiteTransfer from "./SiteTransfer";
 import "./editor.css";
 
 const tabs = [
@@ -75,6 +76,7 @@ export function Editor({
   const [busy, lock] = useState(false),
     [dirty, change] = useState(false),
     [hasDraft, mark] = useState(draft),
+    [conflict, setConflict] = useState(false),
     [message, say] = useState("");
   const [history, remember] = useState(previous);
   const [saved, checkpoint] = useState(initial);
@@ -197,6 +199,9 @@ export function Editor({
       }
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 409 && data.error === "El diseño cambió en otra ventana. Recarga antes de guardar.") {
+          setConflict(true);
+        }
         say(data.error);
         return;
       }
@@ -206,6 +211,7 @@ export function Editor({
       forward([]);
       remember(data.history);
       revision(data.version);
+      setConflict(false);
       mark(action === "draft");
       change(false);
       say(
@@ -395,12 +401,12 @@ export function Editor({
         </div>
         <div className="ed-row">
           {(dirty || hasDraft) && (
-            <button disabled={busy} onClick={() => save("discard")}>
+            <button disabled={busy || conflict} onClick={() => save("discard")}>
               Descartar
             </button>
           )}
           <button
-            disabled={busy || !!issue || !dirty}
+            disabled={busy || conflict || !!issue || !dirty}
             onClick={() => save("draft")}
           >
             Guardar borrador
@@ -412,13 +418,24 @@ export function Editor({
           )}
           <button
             className="ed-publish"
-            disabled={busy || !!issue || (!hasDraft && !dirty)}
+            disabled={busy || conflict || !!issue || (!hasDraft && !dirty)}
             onClick={() => save("publish")}
           >
             Publicar
           </button>
         </div>
       </div>
+      {conflict && (
+        <div role="alert" className="box">
+          <p>Otra ventana guardó una versión nueva. Tus cambios siguen en este editor. Exporta el diseño si deseas conservarlos antes de recargar.</p>
+          <button type="button" onClick={() => {
+            if (!dirty || confirm("¿Recargar y descartar los cambios sin guardar?")) {
+              window.location.reload();
+            }
+          }}>Recargar versión guardada</button>
+        </div>
+      )}
+      <SiteTransfer site={site} catalog={catalog} disabled={busy} onApply={update} />
       <fieldset disabled={busy}>
         <div className="ed-tabs">
           {[7, 8, 0, 1, 2, 3, 4, 5, 6].map((i) => {
