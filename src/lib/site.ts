@@ -142,7 +142,7 @@ export const testimonial = z.object({
   comment: text(360),
   rating: z.number().int().min(1).max(5),
 });
-const pair = z.object({ title: text(70), copy: text(200) });
+const pair = z.object({ title: text(140), copy: text(600) });
 export const siteSchema = z.object({
   media: media.default({}),
   library: z.array(image).max(200).default([]),
@@ -181,9 +181,9 @@ export const siteSchema = z.object({
       .max(80),
   ]),
   mapsUrl: z.union([https, z.literal("")]),
-  title: text(34),
-  highlight: text(34),
-  intro: text(220),
+  title: text(72),
+  highlight: text(72),
+  intro: text(420),
   slides: z.array(photo).min(1).max(6),
   gallery: z.array(photo).min(1).max(9),
   left: photo,

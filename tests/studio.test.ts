@@ -11,6 +11,27 @@ const shop = {
   facebook: null,
 };
 describe("Diseño web", () => {
+  it("acepta los nuevos límites del editor y rechaza textos más largos", () => {
+    const site = {
+      ...getSite(shop),
+      title: "a".repeat(72),
+      highlight: "b".repeat(72),
+      intro: "c".repeat(420),
+      services: { title: "d".repeat(140), copy: "e".repeat(600) },
+    };
+    expect(siteSchema.safeParse(site).success).toBe(true);
+    for (const key of ["title", "highlight", "intro"] as const)
+      expect(
+        siteSchema.safeParse({ ...site, [key]: site[key] + "x" }).success,
+      ).toBe(false);
+    for (const key of ["title", "copy"] as const)
+      expect(
+        siteSchema.safeParse({
+          ...site,
+          services: { ...site.services, [key]: site.services[key] + "x" },
+        }).success,
+      ).toBe(false);
+  });
   it("mantiene una portada completa para una tienda sin edición", () => {
     const site = siteSchema.parse(getSite(shop));
     expect(site.slides).toHaveLength(3);

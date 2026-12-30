@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { publicImages } from "@/lib/images";
+import { StyleCompare } from "./StyleCompare";
 import { PublicImage } from "@/components/public/PublicImage";
 import { Reviews } from "./Reviews";
 import { MapEmbed } from "@/components/public/MapEmbed";
@@ -158,7 +159,7 @@ export function HomeLanding({site,
   const [serviceTab, setServiceTab] = useState<"popular" | "new" | "combos">("popular");
   const [quickService, setQuickService] = useState<Service | null>(null);
   const [galleryImage, setGalleryImage] = useState<string | null>(null);
-  const [compare, setCompare] = useState(50);
+
 
 
   const [paused, setPaused] = useState(false);
@@ -354,25 +355,7 @@ gallery:(!site.hidden.includes("gallery") && <><section data-block="gallery" id=
             </button>
           ))}
         </div></section></>),
-compare:(!site.hidden.includes("compare") && <><section data-block="compare" id={site.hidden.includes("gallery")?"galeria":"comparador"} tabIndex={-1} className="public-container py-8">        <div className="public-compare mt-4">
-<PublicImage slot={"right"} framing={site.right.framing} src={site.right.image} alt={site.right.title} className="absolute inset-0 size-full" />
-          <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - compare}% 0 0)` }}>
-<PublicImage slot={"left"} framing={site.left.framing} src={site.left.image} alt={site.left.title} className="absolute inset-0 size-full" />
-          </div>
-          <span className="public-compare-label left-4">{site.left.title}</span>
-          <span className="public-compare-label right-4">{site.right.title}</span>
-          <span className="public-compare-handle" style={{ left: `${compare}%` }}><span /></span>
-          <label className="sr-only" htmlFor="style-comparison">Desliza para comparar dos referencias de estilo</label>
-          <input
-            id="style-comparison"
-            className="public-compare-range"
-            type="range"
-            min="5"
-            max="95"
-            value={compare}
-            onChange={(event) => setCompare(Number(event.target.value))}
-          />
-        </div></section></>),
+compare:(!site.hidden.includes("compare") && <><section data-block="compare" id={site.hidden.includes("gallery")?"galeria":"comparador"} tabIndex={-1} className="public-container py-8">        <StyleCompare left={site.left} right={site.right} /></section></>),
 products:(!site.hidden.includes("products") && <>      <section data-block="products" className="bg-[#121214] py-16 md:py-24">
         <div className="public-container">
           <Reveal>

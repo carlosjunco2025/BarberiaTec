@@ -1,7 +1,7 @@
 "use client";
 import { Export } from "./Export";
 import { Studio, Opinions, type Catalog } from "./Studio";
-import { resize } from "@/lib/resize-photo";
+import { resize as compress } from "@/lib/resize-photo";
 import { Live, type Data } from "./Live";
 import {
   templates,
@@ -30,6 +30,7 @@ import {
 import { PublicImage } from "@/components/public/PublicImage";
 import "./editor.css";
 
+const resize = (file: File, logo: boolean) => compress(file, logo, true);
 const tabs = [
   "Plantillas",
   "Portada",
@@ -82,7 +83,9 @@ export function Editor({
   const [past, back] = useState<Site[]>([]),
     [future, forward] = useState<Site[]>([]);
   const [keepOrder, preserve] = useState(true);
+  const [typing, groupTyping] = useState(false);
   function travel(to: Site, undo: boolean) {
+    groupTyping(false);
     if (undo) {
       back(past.slice(0, -1));
       forward([...future, site]);
@@ -161,7 +164,7 @@ export function Editor({
     return () => window.removeEventListener("beforeunload", leave);
   }, [dirty]);
   function update(patch: Partial<Site>) {
-    back((prev) => [...prev.slice(-19), site]);
+    if (!typing) back((prev) => [...prev.slice(-29), site]);
     forward([]);
     set((s) => ({ ...s, ...patch }));
     change(true);
@@ -203,6 +206,7 @@ export function Editor({
       }
       set(data.site);
       checkpoint(data.site);
+      groupTyping(false);
       back([]);
       forward([]);
       remember(data.history);
@@ -256,15 +260,26 @@ export function Editor({
     label: string,
     value: string,
     apply: (v: string) => void,
-    max = 70,
+    max = 140,
     hint = "",
   ) {
     return (
-      <label className="ed-field">
-        {label}
-        {max === 200 || max === 220 ? (
+      <label
+        className="ed-field"
+        onChange={() => groupTyping(true)}
+        onBlur={() => groupTyping(false)}
+      >
+        <span>
+          {label}
+          {max < 1024 && (
+            <small aria-hidden="true" className="ed-count">
+              {value.length} / {max}
+            </small>
+          )}
+        </span>
+        {max >= 140 && max < 1024 ? (
           <textarea
-            rows={3}
+            rows={max === 140 ? 2 : 5}
             maxLength={max}
             value={value}
             onChange={(e) => apply(e.target.value)}
@@ -353,7 +368,13 @@ export function Editor({
     <div className="ed">
       <div className="ed-row">
         <h1>Diseño web</h1>
-        <Export data={content} site={site} hours={hours} disabled={busy||!!issue} dirty={dirty}/>
+        <Export
+          data={content}
+          site={site}
+          hours={hours}
+          disabled={busy || !!issue}
+          dirty={dirty}
+        />
         <a href={"/" + slug} target="_blank" rel="noreferrer">
           Ver web publicada <ExternalLink size={15} />
         </a>
@@ -591,18 +612,18 @@ export function Editor({
             )}
             {tab === 1 && (
               <>
-                {field("Título", site.title, (title) => update({ title }), 34)}
+                {field("Título", site.title, (title) => update({ title }), 72)}
                 {field(
                   "Texto destacado",
                   site.highlight,
                   (highlight) => update({ highlight }),
-                  34,
+                  72,
                 )}
                 {field(
                   "Descripción",
                   site.intro,
                   (intro) => update({ intro }),
-                  220,
+                  420,
                 )}
                 {field(
                   "Vídeo de portada · URL HTTPS opcional",
@@ -691,7 +712,7 @@ export function Editor({
                       "Descripción",
                       site[k].copy,
                       (copy) => update({ [k]: { ...site[k], copy } }),
-                      200,
+                      600,
                     )}
                   </details>
                 ))}
@@ -758,15 +779,27 @@ export function Editor({
               </>
             )}
             <p>
-              Fotos fijas JPG, JPEG, PNG o WebP. Máximo 12 MB y 32 megapíxeles
-              por archivo. Sin SVG ni animaciones.
+              Fotos fijas JPG, JPEG, PNG o WebP. Máximo 24 MB y 50 megapíxeles
+              por archivo. Se optimizan antes de subirlas. Sin SVG ni
+              animaciones.
             </p>
           </div>
           <Live
+            barbers={catalog.barbers}
+            products={catalog.products.filter((p) => p.visible)}
+            undo={
+              past.length && !busy
+                ? () => travel(past[past.length - 1], true)
+                : undefined
+            }
+            redo={
+              future.length && !busy
+                ? () => travel(future[future.length - 1], false)
+                : undefined
+            }
             direct={direct}
             toggle={toggle}
             edit={(id) => {
-              select(7);
               edit(id);
             }}
             site={site}

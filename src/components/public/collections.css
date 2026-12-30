@@ -1335,3 +1335,22 @@
   .price-choice input { flex-shrink: 0; }
   .public-site.atelier .public-product-filters { min-width: 0; }
 }
+
+.public-site.atelier [data-block] :is(h2,h3,p) { overflow-wrap:anywhere; min-width:0; }
+.atelier .compare-tools {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.atelier .compare-tools strong {font-size:clamp(17px,2vw,26px);letter-spacing:-.03em}
+.atelier .compare-tools button {display:flex;align-items:center;gap:7px;padding:0 12px;min-height:44px;border:1px solid var(--public-border);border-radius:6px;font-size:13px;color:var(--public-cream)}
+.atelier .compare-tools button:hover {border-color:var(--public-accent)}
+.public-site.atelier .compare-stage .public-compare {height:clamp(410px,44vw,760px);isolation:isolate;user-select:none}
+.compare-cut {clip-path:inset(0 calc(100% - var(--split,50%)) 0 0)}
+.compare-stage .public-compare-handle {left:var(--split,50%);box-shadow:0 0 8px #0009}
+.compare-stage .public-compare-handle span {width:46px;height:46px;background:#111b22ed;box-shadow:0 2px 16px #0005}
+.compare-stage .public-compare-label {pointer-events:none;background:#0b1118db;border-radius:5px;letter-spacing:.06em;font-weight:600}
+.compare-stage .public-compare-range {touch-action:pan-y;appearance:none;background:transparent}
+.compare-stage .public-compare-range::-webkit-slider-thumb {appearance:none;width:2px;height:46px}
+.compare-stage .public-compare-range::-moz-range-thumb {width:2px;height:46px;border:none}
+.compare-stage .public-compare:focus-within {outline:3px solid var(--public-accent);outline-offset:3px}
+.compare-stage .public-compare:active .public-compare-handle span {border-color:var(--public-accent)}
+@media(max-width:700px) {
+  .public-site.atelier .compare-stage .public-compare {height:clamp(270px,104vw,480px);max-height:68svh}
+}

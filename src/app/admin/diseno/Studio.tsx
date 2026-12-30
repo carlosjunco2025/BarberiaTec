@@ -23,9 +23,24 @@ import "./studio.css";
 
 type Item = { name: string; id: string; imageUrl: string | null };
 export type Catalog = {
-  products: Item[];
+  products: (Item & {
+    price: number;
+    stock: number;
+    lowStockAlert: number;
+    visible: boolean;
+  })[];
   services: Item[];
-  barbers: { displayName: string; id: string; photoUrl: string | null }[];
+  barbers: {
+    displayName: string;
+    id: string;
+    photoUrl: string | null;
+    reviews: {
+      id: string;
+      rating: number;
+      customerName: string;
+      comment: string | null;
+    }[];
+  }[];
 };
 type Patch = { site: Site; update: (patch: Partial<Site>) => void };
 type Props = Patch & {
@@ -443,6 +458,7 @@ function Picker({
               />
             </label>
           ))}
+          <small>JPG, PNG o WebP · Hasta 24 MB y 50 MP por foto</small>
           {isProduct && photo && list.length > 1 && (
             <>
               <button

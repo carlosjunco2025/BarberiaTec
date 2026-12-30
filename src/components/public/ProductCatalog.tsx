@@ -45,6 +45,7 @@ export function ProductCatalog({
   shopPhone,
   products,
   initialCartOpen,
+  preview = false,
 }: {
   slug: string;
   shopName: string;
@@ -52,6 +53,7 @@ export function ProductCatalog({
   shopPhone: string | null;
   products: Product[];
   initialCartOpen: boolean;
+  preview?: boolean;
 }) {
   const [category, setCategory] = useState("TODOS");
   const [search, setSearch] = useState("");
@@ -89,6 +91,7 @@ export function ProductCatalog({
   };
 
   const addToCart = (product: Product) => {
+    if (preview) return;
     if (product.stock < 1) return toast.error("Este producto no está disponible por el momento.");
     const existing = cart.find((item) => item.id === product.id);
     if (existing && existing.quantity >= product.stock) return toast.error("Ya tienes todo el stock disponible en tu carrito.");
