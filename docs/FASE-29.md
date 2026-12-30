@@ -8,13 +8,14 @@
 - El panel central de infraestructura muestra recuentos de barberías, publicaciones, almacenamiento de imágenes y fecha de última publicación registrada.
 - Las imágenes locales del diseño se incorporan al archivo exportado. Los enlaces externos permanecen como enlaces. Las imágenes de catálogo se asocian por nombre cuando existe una coincidencia única.
 - La portabilidad incluye catálogo y horarios. Crea el catálogo en un destino vacío y prepara el diseño para su revisión y publicación manual.
+- El alta central admite un catálogo inicial. Tras crear los barberos, Portabilidad permite completar horarios y preparar el diseño conservando el catálogo existente.
 - El panel de dominio muestra la dirección actual, la fecha registrada y el código QR.
 - El panel de infraestructura muestra consumo por barbería, alertas de almacenamiento y actividad reciente de publicación.
 - El propietario puede pausar la portada y las nuevas reservas en línea mediante mantenimiento. Las citas existentes permanecen disponibles.
 
 ## Estado pendiente
 
-La conexión de dominios propios y subdominios automáticos, la validación con un proveedor externo real y la integración de los avances de Jeremy siguen pendientes. El adaptador S3 para imágenes de diseño está disponible y PostgreSQL sigue siendo el proveedor predeterminado. Las fotos privadas continúan en la base. La barbería y los barberos de destino se crean mediante el flujo habitual antes de importar el catálogo.
+La conexión de dominios propios y subdominios automáticos, la validación con un proveedor externo real y la integración de los avances de Jeremy siguen pendientes. El adaptador S3 para imágenes de diseño está disponible y PostgreSQL sigue siendo el proveedor predeterminado. Las fotos privadas continúan en la base. Los barberos de destino se crean mediante el flujo habitual antes de completar los horarios.
 
 La revisión específica de ciberseguridad y las pruebas de aislamiento solicitadas requieren una revisión independiente. No se han ejecutado en esta entrega.
 
@@ -30,10 +31,12 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 
 - Prisma Client generado, TypeScript y ESLint aprobados.
 - Compilación de producción con Webpack aprobada.
-- 172 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
+- 173 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
 - La transferencia de catálogo y horarios se verificó con PostgreSQL 16 temporal, incluyendo un destino sin coincidencia y un segundo intento de importación.
 - En PostgreSQL 16 temporal se aplicó dos veces el SQL sobre el esquema anterior. La ruta pública devolvió la revisión esperada antes y después de actualizarla.
 - El SQL de mantenimiento se aplicó dos veces en PostgreSQL 16 temporal. Se verificaron la pausa, la reactivación, la revisión y la actividad registrada.
 - El SQL de almacenamiento se aplicó dos veces. Se verificaron un respaldo y una restauración completos en bases temporales. El ciclo del adaptador se probó con un almacén simulado.
+- El alta con catálogo inicial y la continuación de horarios se verificaron en PostgreSQL temporal.
 - Se capturaron 48 pantallas públicas con Chrome y datos ficticios, correspondientes a las seis plantillas en ocho anchos entre 320 y 1920 píxeles. Los tamaños reales coinciden con los solicitados.
+- Se revisó la vista de mantenimiento en Chrome a 390 y 1440 píxeles. Durante la pausa, la navegación ofrece consultar citas o contactar con la barbería.
 - La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Queda pendiente validar visualmente el editor, el panel central y la interacción de la notificación en navegador.

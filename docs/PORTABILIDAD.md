@@ -11,10 +11,18 @@ El archivo no incluye cuentas, contraseñas, clientes, reservas, movimientos fin
 
 ## Importar en otra instalación
 
+### Crear la barbería desde el panel central
+
+1. En el alta central, seleccionar el archivo de portabilidad en **Configuración inicial opcional**.
+2. Revisar el recuento y completar el alta habitual. Se crean servicios y productos junto con la barbería. El inventario inicial es cero.
+3. Conservar el archivo original. Una vez creados los barberos de destino, continuar con **Completar catálogo existente** desde Portabilidad.
+
+### Destino ya preparado
+
 1. Crear la barbería y sus barberos mediante el flujo habitual. Usar nombres visibles únicos que coincidan con los del origen.
-2. Entrar como propietario en el destino y abrir **Portabilidad**. El destino debe tener el catálogo vacío y los barberos coincidentes sin horarios.
+2. Entrar como propietario en el destino y abrir **Portabilidad**. Para crear el catálogo, debe estar vacío. Para completarlo, los nombres de servicios y productos deben coincidir de forma única.
 3. Seleccionar el JSON y revisar los servicios, precios, productos, horarios y avisos de la vista previa.
-4. Confirmar **Crear catálogo y horarios**. La operación crea servicios, productos y turnos en una transacción. Los nombres duplicados, horarios superpuestos y coincidencias ambiguas requieren corrección antes de importar.
+4. Confirmar **Crear catálogo y horarios** o **Completar catálogo existente**. La segunda opción conserva los precios y demás datos actuales y añade únicamente horarios. Los barberos coincidentes deben estar sin horarios. Los nombres duplicados, horarios superpuestos y coincidencias ambiguas requieren corrección.
 5. Descargar el diseño preparado. Abrir **Diseño web**, importar ese archivo, revisar el borrador y publicar cuando corresponda.
 6. Revisar precios, disponibilidad, fotografías y existencias en destino.
 
