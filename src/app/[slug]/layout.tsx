@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { PublicChrome } from "@/components/public/PublicChrome";
 import { prisma } from "@/lib/prisma";
 import { getPublicHours } from "@/lib/public-hours";
+import PublicationNotice from "@/components/public/PublicationNotice";
 
 type Props = {
   children: React.ReactNode;
@@ -21,7 +22,7 @@ const getShop = cache(async (slug: string) => {
     where: { slug },
     select: {
       id: true,
-      site: { select: { published: true } },
+      site: { select: { published: true, publishedRevision: true } },
       name: true,
       slug: true,
       logoUrl: true,
@@ -82,6 +83,7 @@ export default async function PublicLayout({ children, params }: Props) {
         weeklyHours: hours.weekly,
       }}
     >
+      <PublicationNotice slug={slug} revision={edition?.publishedRevision ?? 0} />
       <MediaProvider media={site.media}>{children}</MediaProvider>
     </PublicChrome>
   );

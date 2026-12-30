@@ -436,6 +436,7 @@ model SiteEdition {
   barbershopId String @id
   shop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
   version Int @default(0)
+  publishedRevision Int @default(0)
   published String?
   draft String?
 }

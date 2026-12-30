@@ -123,6 +123,7 @@ export async function POST(req: Request) {
         where: { barbershopId, version },
         data: {
           version: { increment: 1 },
+          ...(action === "publish" ? { publishedRevision: { increment: 1 } } : {}),
           draft: action === "draft" ? JSON.stringify(next) : null,
           published:
             action === "publish"
