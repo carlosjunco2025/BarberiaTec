@@ -1,6 +1,12 @@
 import { requireAdmin } from "@/lib/admin";
 import { catalogTransferSchema } from "@/lib/configuration-portability";
-import { ConfigurationExportError, exportConfiguration, importCatalog } from "@/server/configuration-transfer";
+import { ConfigurationExportError, completeCatalog, exportConfiguration, importCatalog } from "@/server/configuration-transfer";
+import { z } from "zod";
+
+const input = z.union([
+  catalogTransferSchema,
+  z.object({ mode: z.literal("complete"), catalog: catalogTransferSchema }),
+]);
 
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -18,8 +24,10 @@ export async function GET() {
 export async function POST(request: Request) {
   const auth = await requireAdmin();
   if (!auth?.barbershopId || auth.role !== "OWNER") return new Response(null, { status: 403 });
-  const parsed = catalogTransferSchema.safeParse(await request.json().catch(() => null));
+  const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "El catálogo no tiene un formato compatible." }, { status: 400 });
-  const result = await importCatalog(auth.barbershopId, parsed.data);
+  const result = "mode" in parsed.data
+    ? await completeCatalog(auth.barbershopId, parsed.data.catalog)
+    : await importCatalog(auth.barbershopId, parsed.data);
   return Response.json(result, { status: result.ok ? 200 : 409 });
 }

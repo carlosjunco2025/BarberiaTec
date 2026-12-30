@@ -762,6 +762,69 @@
 
 .atelier .hero-copy h1,.atelier .font-display { overflow-wrap:anywhere }
 .atelier .public-compare-label {max-width:40%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.atelier .public-maintenance {
+  width: min(100% - 2rem, 780px);
+  margin: clamp(32px, 6vw, 90px) auto;
+}
+.atelier .public-maintenance-card {
+  padding: clamp(22px, 4vw, 48px);
+  border: 1px solid var(--public-border);
+  border-top: 3px solid var(--public-accent);
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--wash), var(--public-surface) 55%);
+}
+.atelier .public-maintenance-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--public-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.atelier .public-maintenance h1 {
+  margin: 22px 0 16px;
+  color: var(--public-cream);
+  font-size: clamp(30px, 5vw, 52px);
+  overflow-wrap: anywhere;
+}
+.atelier .public-maintenance p {
+  max-width: 58ch;
+  margin: 8px 0;
+  color: var(--public-muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.atelier .public-maintenance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+.atelier .public-maintenance-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--public-border);
+  border-radius: 7px;
+  font-weight: 600;
+}
+.atelier .public-maintenance-actions .public-maintenance-primary {
+  background: var(--public-accent);
+  border-color: var(--public-accent);
+  color: var(--public-bg);
+}
+.atelier .public-maintenance-actions .public-maintenance-secondary {
+  color: var(--public-cream);
+}
+@media (max-width: 480px) {
+  .atelier .public-maintenance-actions a { width: 100%; }
+}
 .atelier[data-theme="editorial"] { --public-bg:#161412; --public-surface:#211e19; --public-border:#493f34 }
 .atelier[data-theme="editorial"] :is(.font-display,.hero-copy h1) {font-family:Georgia,serif; font-weight:400;letter-spacing:-.045em}
 .atelier[data-theme="editorial"] .hero-copy h1 em { font-style:italic }

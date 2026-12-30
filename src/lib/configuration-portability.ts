@@ -32,6 +32,7 @@ export const catalogTransferSchema = z.object({
   })).max(500),
   schedules: z.array(schedule).max(2000),
 });
+export const initialCatalogSchema = catalogTransferSchema.pick({ services: true, products: true });
 export const configurationSchema = z.object({
   format: z.literal("trimly-configuration"),
   version: z.literal(1),
@@ -42,6 +43,13 @@ export const configurationSchema = z.object({
 export type CatalogTransfer = z.infer<typeof catalogTransferSchema>;
 export type Configuration = z.infer<typeof configurationSchema>;
 export const foldName = (value: string) => value.trim().normalize("NFC").toLocaleLowerCase("es-PE");
+
+export function sameCatalogNames(current: { name: string }[], incoming: { name: string }[]) {
+  const names = new Set(current.map((item) => foldName(item.name)));
+  const other = new Set(incoming.map((item) => foldName(item.name)));
+  return names.size === current.length && other.size === incoming.length &&
+    names.size === other.size && [...names].every((name) => other.has(name));
+}
 
 export function duplicateScheduledNames(barbers: { displayName: string; schedules: unknown[] }[]) {
   const counts = new Map<string, number>();

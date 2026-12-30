@@ -5,6 +5,8 @@ import { getSite, layoutFor, levelFor, planIssue } from "@/lib/site";
 import { codes } from "@/lib/test-payments";
 import { loopback } from "@/server/guard";
 import { gateway } from "@/server/payment";
+import { initialCatalogSchema } from "@/lib/configuration-portability";
+import { createInitialCatalog } from "@/server/configuration-transfer";
 import { z } from "zod";
 import { addDays } from "date-fns";
 import bcrypt from "bcryptjs";
@@ -84,6 +86,7 @@ const schema = z.discriminatedUnion("action", [
       .max(72)
       .refine((v) => validPassword(v)),
     plan: id,
+    initialCatalog: z.string().max(1024 * 1024).optional(),
   }),
   z.object({
     action: z.literal("plan"),
@@ -190,6 +193,16 @@ export async function POST(req: Request) {
       return fail("Sin permiso.", 403);
   }
   try {
+    let initialCatalog: ReturnType<typeof initialCatalogSchema.parse> | null = null;
+    if (d.action === "create" && d.initialCatalog) {
+      if (d.demo) return fail("Elige una demostración o un archivo de configuración.");
+      let value: unknown;
+      try { value = JSON.parse(d.initialCatalog); }
+      catch { return fail("El catálogo inicial no es válido."); }
+      const parsedCatalog = initialCatalogSchema.safeParse(value);
+      if (!parsedCatalog.success) return fail("El catálogo inicial no es compatible.");
+      initialCatalog = parsedCatalog.data;
+    }
     const hash = d.action === "create" ? await bcrypt.hash(d.password, 12) : "";
     await prisma.$transaction(async (tx) => {
       if (d.action === "plan") {
@@ -308,6 +321,7 @@ export async function POST(req: Request) {
               })),
             });
           }
+          if (initialCatalog) await createInitialCatalog(tx, shopId, initialCatalog);
           const seller = d.seller
             ? await tx.user.findFirst({
                 where: {

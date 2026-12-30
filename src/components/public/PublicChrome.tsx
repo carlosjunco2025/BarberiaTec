@@ -26,6 +26,7 @@ import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 
 type PublicShop = {
+  maintenanceMode?: boolean;
   name: string;
   slug: string;
   logoUrl: string | null;
@@ -310,10 +311,10 @@ export function PublicChrome({
               )}
             </Link>
             <Link
-              href={`/${shop.slug}/reservar`}
+              href={`/${shop.slug}/${shop.maintenanceMode ? "mi-cita" : "reservar"}`}
               className="public-button hidden px-4 py-2.5 text-sm md:inline-flex"
             >
-              Reservar cita <ArrowUpRight size={16} />
+              {shop.maintenanceMode ? "Consultar cita" : "Reservar cita"} <ArrowUpRight size={16} />
             </Link>
             <button
               type="button"
@@ -361,11 +362,11 @@ export function PublicChrome({
                 {nav(true)}
               </nav>
               <Link
-                href={`/${shop.slug}/reservar`}
+                href={`/${shop.slug}/${shop.maintenanceMode ? "mi-cita" : "reservar"}`}
                 onClick={() => setMenuOpen(false)}
                 className="public-button mt-8 w-full justify-center py-3"
               >
-                Reservar cita <ArrowUpRight size={17} />
+                {shop.maintenanceMode ? "Consultar cita" : "Reservar cita"} <ArrowUpRight size={17} />
               </Link>
             </motion.aside>
           </motion.div>
@@ -525,9 +526,9 @@ export function PublicChrome({
           <Search size={18} />
           <span>Servicios</span>
         </Link>
-        <Link href={`/${shop.slug}/reservar`} className="public-mobile-book">
-          <CalendarDays size={20} />
-          <span>Reservar</span>
+        <Link href={`/${shop.slug}/${shop.maintenanceMode ? "contacto" : "reservar"}`} className="public-mobile-book">
+          {shop.maintenanceMode ? <MessageCircle size={20} /> : <CalendarDays size={20} />}
+          <span>{shop.maintenanceMode ? "Contacto" : "Reservar"}</span>
         </Link>
         <Link href={`/${shop.slug}/mi-cita`}>
           <CheckCircle2 size={18} />

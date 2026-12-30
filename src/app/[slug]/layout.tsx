@@ -22,7 +22,7 @@ const getShop = cache(async (slug: string) => {
     where: { slug },
     select: {
       id: true,
-      site: { select: { published: true, publishedRevision: true } },
+      site: { select: { published: true, publishedRevision: true, maintenanceMode: true } },
       name: true,
       slug: true,
       logoUrl: true,
@@ -73,6 +73,7 @@ export default async function PublicLayout({ children, params }: Props) {
     <PublicChrome
       shop={{
         ...data,
+        maintenanceMode: edition?.maintenanceMode ?? false,
         theme: site.theme,
         font:site.font,motion:site.motion,whiteLabel:site.whiteLabel,showGallery:
           !site.hidden.includes("gallery") || !site.hidden.includes("compare"),

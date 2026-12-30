@@ -2,6 +2,7 @@ import NewPassword from "@/components/NewPassword";
 import { prisma as records } from "@/lib/prisma";
 import CentralNav from "./CentralNav";
 import PublicSignup from "./PublicSignup";
+import ConfigurationFile from "./ConfigurationFile";
 import { loopback } from "@/server/guard";
 import { Code } from "./Code";
 import { mailOn } from "@/server/mail";
@@ -148,6 +149,7 @@ export function Signup({
         <NewPassword />
       </label>
       <PlanSelect plans={plans} initial={initial} />
+      <ConfigurationFile />
     </Action>
   );
 }

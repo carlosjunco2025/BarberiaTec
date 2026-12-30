@@ -82,13 +82,16 @@ export default function Portability() {
     } finally { setBusy(false); }
   }
 
-  async function apply() {
-    if (!bundle || done || !confirm("¿Crear estos servicios, productos y horarios en esta barbería?")) return;
+  async function apply(complete = false) {
+    if (!bundle || done || !confirm(complete
+      ? "¿Añadir horarios al catálogo existente y preparar el diseño? Los precios actuales se conservarán."
+      : "¿Crear estos servicios, productos y horarios en esta barbería?")) return;
     setBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/admin/portabilidad", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bundle.catalog),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(complete ? { mode: "complete", catalog: bundle.catalog } : bundle.catalog),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
@@ -114,7 +117,7 @@ export default function Portability() {
       <p>Exporta el diseño publicado, servicios, productos y horarios. No se incluyen clientes, cuentas ni movimientos financieros.</p>
       <button type="button" disabled={busy} onClick={() => void exportFile()}>Exportar configuración</button>
       <h2>Importar configuración</h2>
-      <p>Crea primero la barbería de destino y sus barberos. Los horarios se asignan por nombre visible único. El destino debe estar sin servicios ni productos y los barberos coincidentes sin horarios.</p>
+      <p>Crea primero la barbería y sus barberos. Si el catálogo ya se creó durante el alta, puedes completar los horarios sin modificar los precios.</p>
       <label>
         Archivo de configuración
         <input type="file" accept=".json,application/json" disabled={busy} onChange={(event) => {
@@ -137,6 +140,7 @@ export default function Portability() {
             (s.breakStart && s.breakEnd ? ` · descanso ${s.breakStart}–${s.breakEnd}` : ""))} />
           {bundle.notes.map((note, i) => <p key={i}>{note}</p>)}
           <button type="button" disabled={busy || done} onClick={() => void apply()}>Crear catálogo y horarios</button>
+          <button type="button" disabled={busy || done} onClick={() => void apply(true)}>Completar catálogo existente</button>
         </div>
       )}
       {message && <p role="status">{message}</p>}

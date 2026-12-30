@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  catalogNameConflicts, catalogTransferSchema, duplicateScheduledNames, matchSchedules,
+  catalogNameConflicts, catalogTransferSchema, duplicateScheduledNames, matchSchedules, sameCatalogNames,
 } from "../src/lib/configuration-portability";
 
 const shift = {
@@ -9,6 +9,11 @@ const shift = {
 };
 
 describe("configuración portátil", () => {
+  it("solo asocia catálogos con los mismos nombres únicos", () => {
+    expect(sameCatalogNames([{ name: "Corte" }], [{ name: " corte " }])).toBe(true);
+    expect(sameCatalogNames([{ name: "Corte" }], [{ name: "Barba" }])).toBe(false);
+    expect(sameCatalogNames([{ name: "Corte" }, { name: "corte" }], [{ name: "Corte" }])).toBe(false);
+  });
   it("detects ambiguous source barbers before exporting schedules", () => {
     expect(duplicateScheduledNames([
       { displayName: "Ana", schedules: [shift] },
