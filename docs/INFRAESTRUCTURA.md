@@ -6,6 +6,12 @@ La nueva revisión pública permite avisar a quien permanezca en la portada. El 
 
 El panel `/plataforma/infraestructura` muestra métricas obtenidas de PostgreSQL. La fecha de publicación se registra a partir de esta versión.
 
+El panel lista barberías por páginas, publicación registrada, revisión y consumo de imágenes por barbería. Avisa al llegar al 80 % del límite de 64 MiB del editor. Las cifras cuentan el texto base64 de `SiteAsset` y excluyen índices y otros datos.
+
+La actividad muestra las últimas 20 publicaciones y los conflictos o fallos de la transacción de publicación registrados desde esta versión. Si la base de datos no responde, puede faltar el registro del fallo. Las solicitudes rechazadas antes de guardar no generan actividad.
+
+También registra la activación y desactivación del mantenimiento. El cambio incrementa la revisión pública y se coordina con las nuevas reservas en línea.
+
 ## Componentes y estado
 
 | Componente | Estado |

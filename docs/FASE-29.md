@@ -9,6 +9,8 @@
 - Las imágenes locales del diseño se incorporan al archivo exportado. Los enlaces externos permanecen como enlaces. Las imágenes de catálogo se asocian por nombre cuando existe una coincidencia única.
 - La portabilidad incluye catálogo y horarios. Crea el catálogo en un destino vacío y prepara el diseño para su revisión y publicación manual.
 - El panel de dominio muestra la dirección actual, la fecha registrada y el código QR.
+- El panel de infraestructura muestra consumo por barbería, alertas de almacenamiento y actividad reciente de publicación.
+- El propietario puede pausar la portada y las nuevas reservas en línea mediante mantenimiento. Las citas existentes permanecen disponibles.
 
 ## Estado pendiente
 
@@ -20,7 +22,7 @@ No se modificó ningún servicio externo. La preparación para cinco barberías 
 
 ## Cambio de base de datos
 
-Aplicar `prisma/site-publication.sql` y `prisma/site-publication-date.sql` en una base de ensayo antes de desplegar el código nuevo. La revisión inicial es 0 y las fechas anteriores quedan sin registrar. Los SQL son idempotentes. Generar el cliente Prisma con el esquema actualizado durante la compilación.
+Aplicar `prisma/site-publication.sql`, `prisma/site-publication-date.sql` y `prisma/site-maintenance.sql` en una base de ensayo antes de desplegar el código nuevo. La revisión inicial es 0, las fechas anteriores quedan sin registrar y el mantenimiento queda desactivado. Los SQL son idempotentes. Generar el cliente Prisma con el esquema actualizado durante la compilación.
 
 Para producción, acordar una ventana, verificar el respaldo y obtener autorización del operador. No ejecutar `db push` sobre una base poblada.
 
@@ -28,8 +30,9 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 
 - Prisma Client generado, TypeScript y ESLint aprobados.
 - Compilación de producción con Webpack aprobada.
-- 168 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
+- 170 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
 - La transferencia de catálogo y horarios se verificó con PostgreSQL 16 temporal, incluyendo un destino sin coincidencia y un segundo intento de importación.
 - En PostgreSQL 16 temporal se aplicó dos veces el SQL sobre el esquema anterior. La ruta pública devolvió la revisión esperada antes y después de actualizarla.
+- El SQL de mantenimiento se aplicó dos veces en PostgreSQL 16 temporal. Se verificaron la pausa, la reactivación, la revisión y la actividad registrada.
 - Se capturaron 48 pantallas públicas con Chrome y datos ficticios, correspondientes a las seis plantillas en ocho anchos entre 320 y 1920 píxeles. Los tamaños reales coinciden con los solicitados.
 - La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Queda pendiente validar visualmente el editor, el panel central y la interacción de la notificación en navegador.
