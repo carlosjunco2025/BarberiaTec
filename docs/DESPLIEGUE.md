@@ -59,6 +59,6 @@ No se ejecutaron pruebas de cuota contra las cuentas reales de Netlify o Neon; l
 
 ## Publicación de la fase 29
 
-Antes de desplegar esta versión, aplicar `prisma/site-publication.sql`, `prisma/site-publication-date.sql` y `prisma/site-maintenance.sql` sobre una copia de ensayo y verificar el resultado. Los parches agregan la revisión, la fecha y el modo de mantenimiento. Generar Prisma con `npm run db:generate` y compilar. La operación en producción requiere autorización del operador y un respaldo verificado.
+Antes de desplegar esta versión, aplicar `prisma/site-publication.sql`, `prisma/site-publication-date.sql`, `prisma/site-maintenance.sql` y `prisma/site-asset-storage.sql` sobre una copia de ensayo y verificar el resultado. Los parches agregan la revisión, la fecha, el modo de mantenimiento y los metadatos de almacenamiento. Generar Prisma con `npm run db:generate` y compilar. La operación en producción requiere autorización del operador y un respaldo verificado. Consultar [ALMACENAMIENTO.md](./ALMACENAMIENTO.md).
 
 Ver [FASE-29.md](./FASE-29.md) para el alcance pendiente y [PORTABILIDAD.md](./PORTABILIDAD.md) para transferir diseños.

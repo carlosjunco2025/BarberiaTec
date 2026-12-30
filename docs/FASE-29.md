@@ -14,7 +14,7 @@
 
 ## Estado pendiente
 
-La conexión de dominios propios y subdominios automáticos, el almacenamiento externo independiente del proveedor y la integración de los avances de Jeremy siguen pendientes. La barbería y los barberos de destino se crean mediante el flujo habitual antes de importar el catálogo.
+La conexión de dominios propios y subdominios automáticos, la validación con un proveedor externo real y la integración de los avances de Jeremy siguen pendientes. El adaptador S3 para imágenes de diseño está disponible y PostgreSQL sigue siendo el proveedor predeterminado. Las fotos privadas continúan en la base. La barbería y los barberos de destino se crean mediante el flujo habitual antes de importar el catálogo.
 
 La revisión específica de ciberseguridad y las pruebas de aislamiento solicitadas requieren una revisión independiente. No se han ejecutado en esta entrega.
 
@@ -22,7 +22,7 @@ No se modificó ningún servicio externo. La preparación para cinco barberías 
 
 ## Cambio de base de datos
 
-Aplicar `prisma/site-publication.sql`, `prisma/site-publication-date.sql` y `prisma/site-maintenance.sql` en una base de ensayo antes de desplegar el código nuevo. La revisión inicial es 0, las fechas anteriores quedan sin registrar y el mantenimiento queda desactivado. Los SQL son idempotentes. Generar el cliente Prisma con el esquema actualizado durante la compilación.
+Aplicar `prisma/site-publication.sql`, `prisma/site-publication-date.sql`, `prisma/site-maintenance.sql` y `prisma/site-asset-storage.sql` en una base de ensayo antes de desplegar el código nuevo. La revisión inicial es 0, las fechas anteriores quedan sin registrar y el mantenimiento queda desactivado. Los SQL son idempotentes. Generar el cliente Prisma con el esquema actualizado durante la compilación.
 
 Para producción, acordar una ventana, verificar el respaldo y obtener autorización del operador. No ejecutar `db push` sobre una base poblada.
 
@@ -30,9 +30,10 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 
 - Prisma Client generado, TypeScript y ESLint aprobados.
 - Compilación de producción con Webpack aprobada.
-- 170 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
+- 172 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
 - La transferencia de catálogo y horarios se verificó con PostgreSQL 16 temporal, incluyendo un destino sin coincidencia y un segundo intento de importación.
 - En PostgreSQL 16 temporal se aplicó dos veces el SQL sobre el esquema anterior. La ruta pública devolvió la revisión esperada antes y después de actualizarla.
 - El SQL de mantenimiento se aplicó dos veces en PostgreSQL 16 temporal. Se verificaron la pausa, la reactivación, la revisión y la actividad registrada.
+- El SQL de almacenamiento se aplicó dos veces. Se verificaron un respaldo y una restauración completos en bases temporales. El ciclo del adaptador se probó con un almacén simulado.
 - Se capturaron 48 pantallas públicas con Chrome y datos ficticios, correspondientes a las seis plantillas en ocho anchos entre 320 y 1920 píxeles. Los tamaños reales coinciden con los solicitados.
 - La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Queda pendiente validar visualmente el editor, el panel central y la interacción de la notificación en navegador.

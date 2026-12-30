@@ -6,7 +6,7 @@ La nueva revisión pública permite avisar a quien permanezca en la portada. El 
 
 El panel `/plataforma/infraestructura` muestra métricas obtenidas de PostgreSQL. La fecha de publicación se registra a partir de esta versión.
 
-El panel lista barberías por páginas, publicación registrada, revisión y consumo de imágenes por barbería. Avisa al llegar al 80 % del límite de 64 MiB del editor. Las cifras cuentan el texto base64 de `SiteAsset` y excluyen índices y otros datos.
+El panel lista barberías por páginas, publicación registrada, revisión y consumo de imágenes por barbería. Avisa al llegar al 80 % del límite de 64 MiB del editor. Las cifras usan el tamaño equivalente en base64 de las imágenes de diseño, tanto locales como externas.
 
 La actividad muestra las últimas 20 publicaciones y los conflictos o fallos de la transacción de publicación registrados desde esta versión. Si la base de datos no responde, puede faltar el registro del fallo. Las solicitudes rechazadas antes de guardar no generan actividad.
 
@@ -18,8 +18,8 @@ También registra la activación y desactivación del mantenimiento. El cambio i
 | --- | --- |
 | Aplicación Next.js | Existe en el repositorio |
 | PostgreSQL y Prisma | Existen. La columna nueva requiere aplicar el SQL |
-| Imágenes de diseño | Persisten en PostgreSQL mediante `SiteAsset` |
-| Almacenamiento externo | Pendiente de integrar y validar |
+| Imágenes de diseño | PostgreSQL por defecto, con adaptador S3 opcional |
+| Almacenamiento externo | Adaptador disponible, pendiente de validar con el proveedor elegido |
 | Dominios personalizados | Pendientes |
 | Publicación en internet | Depende del entorno y de las decisiones de los operadores |
 

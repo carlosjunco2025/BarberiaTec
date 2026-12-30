@@ -7,6 +7,7 @@
 - Transferencia de servicios, productos y horarios a un destino preparado, con diseño remapeado para publicar manualmente.
 - Página administrativa con enlace público y QR.
 - Mantenimiento de la página y pausa de nuevas reservas en línea, con actividad y almacenamiento por barbería.
+- Adaptador opcional S3 para imágenes de diseño, con cola de limpieza y respaldo portátil.
 - Aviso de conflicto al guardar desde otra ventana, con opción de exportar los cambios locales.
 - Panel central de infraestructura con métricas reales de PostgreSQL y fecha de nuevas publicaciones.
 - Documentación de alcance, costos estimados e integración con Jeremy.
@@ -15,18 +16,19 @@
 
 - Prisma Client, TypeScript y ESLint completados.
 - Build de producción con Webpack completado.
-- 170 pruebas funcionales aprobadas. Tres suites especializadas de seguridad quedaron fuera de esta ejecución.
+- 172 pruebas funcionales aprobadas. Tres suites especializadas de seguridad quedaron fuera de esta ejecución.
 - La transferencia se comprobó en PostgreSQL 16 temporal con datos ficticios.
 - Los parches SQL se aplicaron dos veces en PostgreSQL 16 temporal. Se comprobaron la revisión pública, la fecha, las métricas y el modo mantenimiento.
+- Se restauró un respaldo completo en una segunda base temporal. El ciclo del adaptador de objetos se comprobó con un almacén simulado.
 - Chrome generó 48 capturas públicas de seis plantillas en ocho anchos. Se revisaron resúmenes de escritorio y móvil. Algunas imágenes externas aparecieron pendientes de carga.
 
 ## Antes de desplegar
 
-Aplicar los tres SQL documentados en `docs/FASE-29.md` primero en un entorno de ensayo. Verificar un respaldo y obtener autorización del operador antes de cualquier cambio en producción.
+Aplicar los cuatro SQL documentados en `docs/FASE-29.md` primero en un entorno de ensayo. Verificar un respaldo y obtener autorización del operador antes de cualquier cambio en producción.
 
 ## Alcance pendiente
 
-La conexión real de dominios y subdominios, el almacenamiento externo y la creación automática de una nueva barbería durante la importación siguen pendientes. La revisión específica de seguridad y aislamiento requiere una evaluación independiente. Faltan las pruebas visuales del editor y del panel central.
+La conexión real de dominios y subdominios, la validación del proveedor externo de imágenes y la creación automática de una nueva barbería durante la importación siguen pendientes. Las fotos privadas permanecen en PostgreSQL. La revisión específica de seguridad y aislamiento requiere una evaluación independiente. Faltan las pruebas visuales del editor y del panel central.
 
 ## Integración
 
