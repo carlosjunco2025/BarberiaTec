@@ -28,4 +28,5 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 - Compilación de producción con Webpack aprobada.
 - 164 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
 - En PostgreSQL 16 temporal se aplicó dos veces el SQL sobre el esquema anterior. La ruta pública devolvió la revisión esperada antes y después de actualizarla.
-- Queda pendiente la validación visual del editor y de la notificación en navegador.
+- Se capturaron 48 pantallas públicas con Chrome y datos ficticios, correspondientes a las seis plantillas en ocho anchos entre 320 y 1920 píxeles. Los tamaños reales coinciden con los solicitados.
+- La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Queda pendiente validar visualmente el editor, el panel central y la interacción de la notificación en navegador.

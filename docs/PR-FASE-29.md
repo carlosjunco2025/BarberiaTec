@@ -1,0 +1,29 @@
+# Borrador de PR · publicación e infraestructura
+
+## Cambios
+
+- Revisión de publicación para avisar a visitantes de la portada cuando hay una versión nueva.
+- Transferencia de diseños visuales mediante JSON con vista previa y asociación de imágenes de catálogo por nombre.
+- Aviso de conflicto al guardar desde otra ventana, con opción de exportar los cambios locales.
+- Panel central de infraestructura con métricas reales de PostgreSQL y fecha de nuevas publicaciones.
+- Documentación de alcance, costos estimados e integración con Jeremy.
+
+## Verificación realizada
+
+- Prisma Client, TypeScript y ESLint completados.
+- Build de producción con Webpack completado.
+- 164 pruebas funcionales aprobadas. Tres suites especializadas de seguridad quedaron fuera de esta ejecución.
+- Los dos parches SQL se aplicaron dos veces sobre PostgreSQL 16 temporal. Se comprobaron la revisión pública, la fecha y las consultas de métricas.
+- Chrome generó 48 capturas públicas de seis plantillas en ocho anchos. Se revisaron resúmenes de escritorio y móvil. Algunas imágenes externas aparecieron pendientes de carga.
+
+## Antes de desplegar
+
+Aplicar los dos SQL documentados en `docs/FASE-29.md` primero en un entorno de ensayo. Verificar un respaldo y obtener autorización del operador antes de cualquier cambio en producción.
+
+## Alcance pendiente
+
+La gestión real de dominios y subdominios, el almacenamiento externo y la importación de catálogos y horarios como nueva barbería siguen pendientes. La revisión específica de seguridad y aislamiento requiere una evaluación independiente. Faltan las pruebas visuales del editor y del panel central.
+
+## Integración
+
+Comparar los cambios con `feat/public-booking` antes de fusionar. Consultar `docs/INTEGRACION-JEREMY-CARLOS.md` para los archivos compartidos. No se ha realizado la fusión.
