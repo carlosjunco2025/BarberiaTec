@@ -7,10 +7,12 @@
 - El editor permite exportar e importar un diseño visual en JSON. La importación muestra una vista previa y requiere aplicarse al editor antes de guardar o publicar.
 - El panel central de infraestructura muestra recuentos de barberías, publicaciones, almacenamiento de imágenes y fecha de última publicación registrada.
 - Las imágenes locales del diseño se incorporan al archivo exportado. Los enlaces externos permanecen como enlaces. Las imágenes de catálogo se asocian por nombre cuando existe una coincidencia única.
+- La portabilidad incluye catálogo y horarios. Crea el catálogo en un destino vacío y prepara el diseño para su revisión y publicación manual.
+- El panel de dominio muestra la dirección actual, la fecha registrada y el código QR.
 
 ## Estado pendiente
 
-La gestión de dominios propios y subdominios automáticos, el almacenamiento independiente del proveedor, la transferencia de catálogos y horarios como nueva barbería y la integración de los avances de Jeremy siguen pendientes. El archivo visual no crea una barbería.
+La conexión de dominios propios y subdominios automáticos, el almacenamiento externo independiente del proveedor y la integración de los avances de Jeremy siguen pendientes. La barbería y los barberos de destino se crean mediante el flujo habitual antes de importar el catálogo.
 
 La revisión específica de ciberseguridad y las pruebas de aislamiento solicitadas requieren una revisión independiente. No se han ejecutado en esta entrega.
 
@@ -26,7 +28,8 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 
 - Prisma Client generado, TypeScript y ESLint aprobados.
 - Compilación de producción con Webpack aprobada.
-- 164 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
+- 167 pruebas funcionales aprobadas. No se ejecutaron tres suites especializadas de seguridad.
+- La transferencia de catálogo y horarios se verificó con PostgreSQL 16 temporal, incluyendo un destino sin coincidencia y un segundo intento de importación.
 - En PostgreSQL 16 temporal se aplicó dos veces el SQL sobre el esquema anterior. La ruta pública devolvió la revisión esperada antes y después de actualizarla.
 - Se capturaron 48 pantallas públicas con Chrome y datos ficticios, correspondientes a las seis plantillas en ocho anchos entre 320 y 1920 píxeles. Los tamaños reales coinciden con los solicitados.
 - La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Queda pendiente validar visualmente el editor, el panel central y la interacción de la notificación en navegador.

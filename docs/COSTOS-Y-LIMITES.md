@@ -7,6 +7,8 @@ Consulta de documentación oficial del 30 de diciembre de 2026. Los planes puede
 - [Netlify](https://www.netlify.com/pricing/) ofrece un plan Free con 300 créditos mensuales. [La documentación](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/how-credits-work/) indica 15 créditos por despliegue de producción, 20 por GB de transferencia web, 2 por 10 000 solicitudes y 10 por GB-hora de funciones. La cuenta puede tener condiciones de plan diferentes.
 - [Netlify admite Next.js](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/) mediante su adaptador. El agotamiento de créditos Free pausa los proyectos hasta el siguiente ciclo, según su [documentación de facturación](https://docs.netlify.com/manage/billing/billing-for-credit-based-plans/billing-faq-for-credit-based-plans/).
 - [Neon Free](https://neon.com/docs/introduction/plans) publica 1 GB de PostgreSQL, 100 CU-horas y 5 GB de transferencia mensual por proyecto. El almacenamiento de objetos tiene 5 GB por proyecto según su [documentación](https://neon.com/docs/storage/overview). La transferencia pública se comparte entre servicios del proyecto.
+- [Cloudinary](https://cloudinary.com/pricing) ofrece un plan gratuito con créditos compartidos entre almacenamiento, transformaciones y transferencia. Su [documentación de créditos](https://cloudinary.com/documentation/billing_and_plans) explica el cómputo. Es una alternativa a evaluar, sin integración habilitada en Trimly.
+- El código actual guarda imágenes en PostgreSQL. El uso de la base incluye la representación base64 y sus metadatos. El almacenamiento externo de objetos todavía requiere una integración y una migración.
 
 ## Estimación ilustrativa
 
