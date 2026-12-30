@@ -36,3 +36,5 @@ La conexión real de dominios y subdominios y la validación del proveedor exter
 ## Integración
 
 Comparar los cambios con `feat/public-booking` antes de fusionar. Consultar `docs/INTEGRACION-JEREMY-CARLOS.md` para los archivos compartidos. No se ha realizado la fusión.
+
+La simulación con `b75b65c` encontró un conflicto de contenido en `src/app/api/public/launch/route.ts`. Queda pendiente acordar su resolución y verificar la combinación.

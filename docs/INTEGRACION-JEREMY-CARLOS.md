@@ -19,6 +19,12 @@ La base común con Jeremy es `0a6c031`. En el momento de la comparación, Carlos
 
 La lista identifica cambios simultáneos. Los conflictos efectivos solo se conocen al preparar una integración.
 
+## Simulación de integración
+
+Se simuló la integración en una copia temporal de `carlos` con el commit remoto `b75b65c55e99c64bfc519070833b3e7e67a973fc` de Jeremy. Git encontró un conflicto de contenido en `src/app/api/public/launch/route.ts`. Los demás archivos compartidos se combinaron automáticamente en la simulación.
+
+El conflicto requiere acordar el comportamiento de ambas versiones antes de resolverlo. La combinación automática también necesita pruebas funcionales. La copia temporal se eliminó y no se creó una fusión en `carlos`.
+
 ## Secuencia para integrar
 
 1. Acordar una rama de integración entre ambos colaboradores.
