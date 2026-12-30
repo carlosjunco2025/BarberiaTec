@@ -41,4 +41,5 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 - Se revisó la vista de mantenimiento en Chrome a 390 y 1440 píxeles. Durante la pausa, la navegación ofrece consultar citas o contactar con la barbería.
 - El adaptador se probó por HTTP contra S3rver local. Se verificaron escritura, lectura, conversión al respaldo portátil y eliminación de objetos de prueba.
 - Con PostgreSQL 16 temporal y S3rver se verificaron el registro de la carga, su confirmación, lectura, conversión portátil y limpieza mediante la cola.
+- Se ejecutó un respaldo completo con una imagen S3 local y se restauró en una segunda base temporal. La imagen restaurada quedó en PostgreSQL con los mismos bytes.
 - La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Se revisaron en Chrome el editor, el panel central y el aviso de publicación. Al pulsar Actualizar página, el aviso desapareció tras cargar la revisión nueva.

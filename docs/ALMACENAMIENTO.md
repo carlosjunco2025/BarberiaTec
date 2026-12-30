@@ -31,3 +31,9 @@ La prueba de integración usa el adaptador y el SDK contra un servicio HTTP loca
 4. Detener el servicio temporal y retirar sus variables de la sesión.
 
 Se verificó este recorrido con S3rver 3.7.1 local. También se comprobó con PostgreSQL 16 temporal el registro, la confirmación y la limpieza mediante la cola. La disponibilidad, cuotas y comportamiento de un proveedor en la nube todavía requieren una prueba en la cuenta del operador.
+
+## Restauración con imágenes externas
+
+`npm run test:assets:backup` comprueba el respaldo y la restauración completos con un objeto S3 local. Requiere dos bases PostgreSQL desechables y vacías llamadas `trimly_check` y `trimly_restore`, configuradas en `DATABASE_URL` y `RESTORE_DATABASE_URL`. También requiere las variables del servicio S3 local indicadas arriba y `TRIMLY_PREVIEW_DB=on` en la sesión.
+
+La prueba crea registros en las bases y deja esos registros para desechar las bases al terminar. Usa únicamente entornos temporales. El objeto de prueba se elimina al finalizar. Se genera una clave temporal y se elimina la carpeta de respaldo de la prueba.
