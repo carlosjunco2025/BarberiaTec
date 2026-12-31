@@ -466,3 +466,23 @@ body:has(.ed-right[data-full="true"]) {
 .desk .ed .classics button[data-look="cinema"] span:after {
   background: linear-gradient(#080c12 11%, transparent 11% 89%, #080c12 89%);
 }
+
+.ed .ed-field .ed-count {font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;justify-self:end}
+.ed .ed-field textarea {resize:vertical;line-height:1.5}
+.ed .liveBar button {min-width:40px;min-height:44px}
+.ed .ed-right[data-full="true"] {display:flex;flex-direction:column}
+.ed .ed-right[data-full="true"] .liveBox {flex:1;min-height:0}
+.ed .ed-right[data-full="true"] .liveBar {flex-wrap:wrap}
+
+.ed .ed-field .ed-count {float:right;margin-left:8px}
+ .ed .ed-right .liveBox {overflow:hidden}
+@media(max-width:520px){
+  .desk .ed .ed-right .liveBar {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .desk .ed .ed-right .liveBar strong {display:none}
+  .desk .ed .ed-right .liveBar .edit-switch {grid-column:1/-1;grid-row:2}
+  .desk .ed .ed-right .liveBar button {min-width:0}
+  .ed .ed-right:not([data-full="true"]) .liveBox {height:50dvh}
+}
+@media(max-height:540px){
+  .design-preview :is(.guestLauncher,.public-whatsapp) {display:none}
+}

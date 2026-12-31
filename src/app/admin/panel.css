@@ -11,8 +11,8 @@
   padding: 30px 16px;
 }
 .desk .brand,
-.desk nav a,
-.desk nav button {
+.desk :where(.rail) nav a,
+.desk :where(.rail) nav button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -25,21 +25,21 @@
   padding: 0 10px 34px;
   overflow-wrap: anywhere;
 }
-.desk nav {
+.desk :where(.rail) nav {
   display: grid;
   gap: 4px;
 }
-.desk nav a,
-.desk nav button {
+.desk :where(.rail) nav a,
+.desk :where(.rail) nav button {
   padding: 12px 14px;
   color: var(--low);
   border-radius: 7px;
   font-size: 14px;
   white-space: nowrap;
 }
-.desk nav [aria-current],
-.desk nav a:hover,
-.desk nav button:hover {
+.desk :where(.rail) nav [aria-current],
+.desk :where(.rail) nav a:hover,
+.desk :where(.rail) nav button:hover {
   background: #d4a8531a;
   color: #efc678;
 }
@@ -163,6 +163,17 @@
   font-size: 15px;
   color-scheme: dark;
 }
+.desk a:is(.gold, .outline) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .desk .gold,
 .desk .outline,
 .desk .tag {
@@ -220,12 +231,12 @@
   .desk .brand {
     padding: 0 8px 12px;
   }
-  .desk nav {
+  .desk :where(.rail) nav {
     display: flex;
     overflow: auto;
   }
-  .desk nav a,
-  .desk nav button {
+  .desk :where(.rail) nav a,
+  .desk :where(.rail) nav button {
     padding: 10px;
   }
   .desk .stat {
@@ -309,8 +320,8 @@
     max-height: 100vh;
     overflow-y: auto;
   }
-  .desk nav a,
-  .desk nav button {
+  .desk :where(.rail) nav a,
+  .desk :where(.rail) nav button {
     padding: 9px 12px;
   }
 }
@@ -339,7 +350,7 @@
 .desk .nav-toggle {
   display: none;
 }
-.desk
+.desk :where(.rail)
   nav
   a:is(
     [data-section="caja"],
@@ -349,7 +360,7 @@
   margin-top: 10px;
   box-shadow: 0 -8px 0 -7px var(--line);
 }
-.desk nav [aria-current] {
+.desk :where(.rail) nav [aria-current] {
   box-shadow: inset 3px 0 #efc678 !important;
   background: #e6b8641c;
   color: #ffda94;
@@ -578,16 +589,16 @@
     padding: 10px 16px;
     border-bottom: 1px solid var(--line);
   }
-  .desk nav {
+  .desk :where(.rail) nav {
     display: none;
   }
-  .desk nav.expanded {
+  .desk :where(.rail) nav.expanded {
     display: grid;
     grid-template-columns: 1fr 1fr;
     margin-top: 10px;
     gap: 3px;
   }
-  .desk nav a[data-section] {
+  .desk :where(.rail) nav a[data-section] {
     margin-top: 0 !important;
     white-space: normal;
     gap: 6px;

@@ -153,7 +153,7 @@ export default async function Follow() {
         <Stat title="Envíos registrados" value={sent} />
         <Stat title="Reservas confirmadas tras el aviso" value={returns} />
       </div>
-      <div className="returnGrid">
+      <div className={demo() ? "returnGrid" : "returnGrid limited"}>
         <section className="box">
           <small>01 · SIMULADOR LOCAL</small>
           <h2>Proteger horarios</h2>
@@ -227,7 +227,7 @@ export default async function Follow() {
               </div>
             </Control>
           ) : (
-            <p>Disponible solo en el entorno local.</p>
+            <p className="localOnly">El simulador de adelantos solo está disponible en desarrollo local.</p>
           )}
         </section>
         <section className="box">

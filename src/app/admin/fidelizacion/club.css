@@ -42,6 +42,7 @@
   gap: 8px;
 }
 .club nav a {
+  min-height: 44px;
   color: var(--low);
   padding: 13px 12px;
   border-bottom: 2px solid transparent;

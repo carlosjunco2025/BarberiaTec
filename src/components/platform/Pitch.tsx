@@ -259,9 +259,11 @@ function Demo() {
   );
 }
 export default function Pitch({
+  preview = false,
   signup,
   plans,
 }: {
+  preview?: boolean;
   signup: boolean;
   plans: Plan[];
 }) {
@@ -293,8 +295,11 @@ export default function Pitch({
               {signup ? "Probar 14 días gratis" : "Ver planes"}{" "}
               <ArrowUpRight size={17} />
             </a>
-            <a className="btSoft" href="#contactar">
-              Hablar con ventas
+            <a
+              className="btSoft"
+              href={preview ? "/demo/index.html" : "#contactar"}
+            >
+              {preview ? "Simular reserva" : "Hablar con ventas"}
             </a>
           </div>
           <small>

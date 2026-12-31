@@ -24,12 +24,29 @@ export default async function Design({
   const [products, barbers, services] = await Promise.all([
     prisma.product.findMany({
       where: { barbershopId },
-      select: { id: true, name: true, imageUrl: true },
+      select: {
+        id: true,
+        name: true,
+        imageUrl: true,
+        price: true,
+        stock: true,
+        lowStockAlert: true,
+        visible: true,
+      },
       orderBy: { name: "asc" },
     }),
     prisma.barber.findMany({
       where: { barbershopId },
-      select: { id: true, displayName: true, photoUrl: true },
+      select: {
+        id: true,
+        displayName: true,
+        photoUrl: true,
+        reviews: {
+          orderBy: { createdAt: "desc" },
+          take: 4,
+          select: { id: true, rating: true, customerName: true, comment: true },
+        },
+      },
       orderBy: { displayName: "asc" },
     }),
     prisma.service.findMany({
@@ -45,7 +62,11 @@ export default async function Design({
   return (
     <Editor
       start={typeof foto === "string" ? foto : ""}
-      catalog={{ products, barbers, services }}
+      catalog={{
+        products: products.map((p) => ({ ...p, price: Number(p.price) })),
+        barbers,
+        services,
+      }}
       initial={site}
       level={levelFor(shop.subscription?.plan.name)}
       previous={snapshots(shop.site?.published)}

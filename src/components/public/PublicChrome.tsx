@@ -66,11 +66,14 @@ function socialHref(value: string | null, network: "instagram" | "facebook") {
 export function PublicChrome({
   shop,
   children,
+  previewPath,
 }: {
+  previewPath?: string;
   shop: PublicShop;
   children: React.ReactNode;
 }) {
-  const path = usePathname();
+  const pathname = usePathname();
+  const path = previewPath ?? pathname;
   const booking = path === "/" + shop.slug + "/reservar";
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);

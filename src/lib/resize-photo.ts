@@ -1,10 +1,12 @@
 import { inspectPhoto } from "./photo-format";
-export async function resize(file: File, logo: boolean) {
+export async function resize(file: File, logo: boolean, studio = false) {
   if (
-    file.size > 12 * 1024 * 1024 ||
+    file.size > (studio ? 24 : 12) * 1024 * 1024 ||
     !["image/jpeg", "image/png", "image/webp"].includes(file.type)
   )
-    throw Error("Elige una imagen JPG, PNG o WebP de hasta 12 MB.");
+    throw Error(
+      `Elige una imagen JPG, PNG o WebP de hasta ${studio ? 24 : 12} MB.`,
+    );
   const type: Record<string, string> = {
     jpg: "image/jpeg",
     jpeg: "image/jpeg",
@@ -13,8 +15,21 @@ export async function resize(file: File, logo: boolean) {
   };
   if (type[file.name.split(".").pop()?.toLowerCase() ?? ""] !== file.type)
     throw Error("La extensión no coincide con el tipo de foto.");
-  inspectPhoto(new Uint8Array(await file.arrayBuffer()), file.type);
-  const bitmap = await createImageBitmap(file);
+  const { w, h } = inspectPhoto(
+    new Uint8Array(await file.arrayBuffer()),
+    file.type,
+    studio ? 50_000_000 : 32_000_000,
+  );
+  const edge = logo ? 512 : 1800;
+  const bitmap = await createImageBitmap(
+    file,
+    Math.max(w, h) > edge
+      ? {
+          ...(w >= h ? { resizeWidth: edge } : { resizeHeight: edge }),
+          resizeQuality: "high",
+        }
+      : {},
+  );
   const scale = Math.min(
     1,
     (logo ? 512 : 1800) / Math.max(bitmap.width, bitmap.height),

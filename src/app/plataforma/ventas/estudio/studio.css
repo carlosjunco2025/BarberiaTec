@@ -1,0 +1,114 @@
+.bt main.studio27 {
+  max-width: 1420px;
+  margin: auto;
+  padding: 26px 4% 90px;
+}
+.studio27 h1 {
+  margin: 16px 0;
+}
+.studio27 .row {
+  gap: 12px;
+}
+.studio27 h2,
+.studio27 h3 {
+  margin: 0 auto 0 0;
+}
+.grid27,
+.list27 {
+  display: grid;
+  grid-template-columns: minmax(360px, 0.88fr) minmax(0, 1.2fr);
+  gap: 24px;
+  margin-top: 22px;
+  align-items: start;
+}
+.grid27 fieldset,
+.grid27 .pane {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+}
+.grid27 aside {
+  background: #111b28;
+  border: 1px solid #273747;
+  border-radius: 10px;
+  padding: 16px;
+  position: sticky;
+  top: 16px;
+}
+.grid27 aside .row strong {
+  margin-right: auto;
+}
+.grid27 :is(input, select, textarea, label, form, .duo > *),
+.activate27 input {
+  max-width: 100%;
+  min-width: 0;
+}
+.grid27 input[type="color"] {
+  height: 46px;
+  padding: 4px;
+}
+.grid27 .line27,
+.activate27 {
+  border-top: 1px solid #314252;
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+.share27,
+.activate27 {
+  margin-top: 16px;
+}
+.activate27 .btFields label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-basis: 100%;
+  min-height: 44px;
+}
+.activate27 .btFields input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  min-height: 21px;
+  flex-shrink: 0;
+  accent-color: var(--glow);
+}
+.activate27 .btFields,
+.activate27 .btFields select {
+  min-width: 0;
+  max-width: 100%;
+}
+.studio27 .tag {
+  letter-spacing: 0.08em;
+}
+.studio27 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 860px) {
+  .grid27,
+  .list27 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid27 aside {
+    grid-row: 1;
+    position: relative;
+    top: auto;
+    padding: 10px;
+  }
+  .grid27 aside .row strong {
+    width: 100%;
+  }
+  .grid27 aside > div + div {
+    max-height: 54vh;
+    overflow-y: auto !important;
+  }
+  .studio27 h1 {
+    font-size: 32px;
+  }
+  .grid27 fieldset {
+    padding: 0;
+  }
+  .grid27 .duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -31,7 +31,7 @@ export function ServiceCatalog({
   initialCategory: string;
   initialSearch: string;
 }) {
-  const [category, setCategory] = useState(categoryLabels[initialCategory] ? initialCategory : "TODOS");
+  const [category, setCategory] = useState(services.some((s) => s.category === initialCategory) ? initialCategory : "TODOS");
   const [search, setSearch] = useState(initialSearch);
   const [sort, setSort] = useState("recommended");
   const [quickService, setQuickService] = useState<Service | null>(null);
@@ -55,7 +55,7 @@ export function ServiceCatalog({
       <Link href={`/${slug}`} className="public-text-link text-sm"><ArrowLeft size={15} /> Inicio</Link>
       <section className="public-page-banner public-service-banner mt-5">
         <PublicImage slot={"banner-services"} src={publicImages.hero[1]} alt="" className="absolute inset-0 size-full" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0c0c0e]/95 via-[#0c0c0e]/75 to-transparent" />
+        <div className="absolute inset-0 catalog-shade" />
         <div className="relative max-w-2xl">
           <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[var(--public-accent)]">Carta de servicios</p>
           <h1 className="mt-3 font-display text-4xl sm:text-5xl">Servicios y precios</h1>
@@ -76,8 +76,11 @@ export function ServiceCatalog({
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        {categories.map((value) => <button key={value} type="button" onClick={() => setCategory(value)} className={`public-chip ${category === value ? "public-chip-active" : ""}`}>{value === "TODOS" ? "Todos" : categoryLabels[value] ?? value}</button>)}
+        {categories.map((value) => <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)} className={`public-chip ${category === value ? "public-chip-active" : ""}`}>{value === "TODOS" ? "Todos" : categoryLabels[value] ?? value}</button>)}
       </div>
+          <div className="catalog-summary"><span role="status">{shownServices.length} de {services.length} servicios</span>
+            {(search || category !== "TODOS") && <button type="button" onClick={() => { setSearch(""); setCategory("TODOS"); }}>Limpiar filtros</button>}
+          </div>
 
       {shownServices.length ? (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -85,7 +88,7 @@ export function ServiceCatalog({
             <article key={service.id} className="public-service-card group">
               <div className="relative">
                 <PublicImage slot={"service-"+service.id} src={service.imageUrl ?? publicImages.services[index % publicImages.services.length]} alt={`Servicio ${service.name}`} className="cutFrame w-full" />
-                <span className="absolute left-3 top-3 rounded-full border border-white/10 bg-black/55 px-3 py-1 text-[10px] uppercase tracking-wider text-[var(--public-accent)]">{categoryLabels[service.category] ?? service.category}</span>
+                <span className="absolute left-3 top-3 rounded-full border border-white/10 catalog-label px-3 py-1 text-[10px] uppercase tracking-wider text-white">{categoryLabels[service.category] ?? service.category}</span>
                 <button type="button" className="public-quick-view" onClick={() => setQuickService(service)}>Vista rápida</button>
               </div>
               <div className="p-5">

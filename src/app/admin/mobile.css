@@ -800,3 +800,48 @@ dialog.btTicket .club-price strong {
  .desk .serviceTools > .quick{margin-top:10px}
  .desk .serviceTools > .quick .outline{width:100%}
 }
+
+.desk .firstBookingHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.desk .firstBookingHead h2 { margin: 0 0 6px; }
+.desk .firstBooking .actions {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 18px;
+}
+.desk .fields[data-edit="barber"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.desk .fields[data-edit="barber"] > :is(.mediaActions, small, button) {
+  grid-column: 1 / -1;
+}
+.desk .fields[data-edit="barber"] > button {
+  justify-self: end;
+  min-height: 46px;
+}
+@media (min-width: 1101px) {
+  .desk .fields[data-edit="barber"] > button {
+    grid-column: 2 / -1;
+    align-self: end;
+  }
+}
+@media (max-width: 1100px) {
+  .desk .fields[data-edit="barber"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk .fields[data-edit="barber"] label:has([name="password"]) { grid-column: 1 / -1; }
+}
+@media (max-width: 620px) {
+  .desk .fields[data-edit="barber"] { grid-template-columns: minmax(0, 1fr); }
+  .desk .fields[data-edit="barber"] > button,
+  .desk .firstBooking a { width: 100%; }
+}

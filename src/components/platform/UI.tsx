@@ -114,11 +114,30 @@ export function Signup({
       </PublicSignup>
     );
   return (
-    <Action label="Crear barbería" action="create">
+    <Action
+      label={demo ? "Activar cuenta real" : "Crear barbería"}
+      action="create"
+      ask={
+        demo
+          ? "Se creará una cuenta real con 14 días de prueba y el enlace dejará de funcionar. ¿Continuar?"
+          : undefined
+      }
+    >
+      {" "}
+      {demo && (
+        <>
+          <input type="hidden" name="demo" value={demo.token} />
+          <label>
+            <input type="checkbox" required /> El titular autorizó el alta y
+            confirmó los datos y las tarifas.
+          </label>
+        </>
+      )}
       <label>
         Barbería
         <input
           name="name"
+          defaultValue={demo?.name}
           required
           minLength={2}
           maxLength={80}
