@@ -1,17 +1,19 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="es-PE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>Trimly · Prueba una reserva</title>
+<title>Trimly ┬À Prueba una reserva</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 77% 15%,#153733,transparent 49%),#090e14;color:#f6f4ef;font:16px/1.5 system-ui;min-height:100vh}
 main,header,footer{max-width:1160px;margin:auto;padding:25px clamp(18px,4vw,52px)}
 header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-header{border-bottom:1px solid #ffffff21}header b{font-size:22px;letter-spacing:-1px;color:#edc781}
+header{border-bottom:1px solid #ffffff21}header b{display:flex;align-items:center;gap:8px;font-size:26px;letter-spacing:-1px;color:#edc781}
 small{font-size:12px;color:#77e3cc;text-transform:uppercase;letter-spacing:1.5px}
 h1{font-size:clamp(38px,6vw,78px);line-height:1.02;letter-spacing:-.06em;margin:18px 0}em{color:#edc781;font-style:normal}p,footer,output{color:#bac4cd}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center;margin:32px 0}
 section{padding:clamp(14px,3vw,30px);border-radius:10px;background:#111c27;border:1px solid #2d3e4c}
 h2{font-size:24px;letter-spacing:-.04em;margin:0 0 18px}
+#summary{font-size:11px;letter-spacing:1px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #edc781;outline-offset:3px}
 label{display:block;margin:16px 0 5px;color:#c7d2dd;font-size:14px}
 button,select,input{font:inherit;background:#0a131d;color:white;border:1px solid #415265;padding:12px;border-radius:6px;max-width:100%}
 select,input,.cta{width:100%}button{cursor:pointer}button[aria-pressed=true]{color:#7ee9cf;border-color:#7ee9cf;background:#123133}
@@ -21,32 +23,32 @@ button:disabled{opacity:.45;cursor:default}
 #agenda span{color:#b8c6d1}footer{font-size:13px;border-top:1px solid #33424e}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr);margin:5px 0 24px;gap:16px}button{padding:10px}header,main,footer{padding:16px}}
 </style></head>
-<body><header><b>Trimly</b><small>Demostración interactiva</small></header>
-<main><div class="grid"><div><small>La experiencia de tu cliente</small><h1>Una reserva.<br><em>Un turno en tu agenda.</em></h1>
-<p>Personaliza el ejemplo con el nombre de tu barbería. Elige un servicio y una hora para ver cómo se actualiza tu agenda.</p>
+<body><header><b><svg aria-hidden="true" viewBox="0 0 128 128" width="38" height="38"><rect width="128" height="128" rx="24" fill="#081a21"/><path d="M24 30H86L76 48H65L54 98H34L45 48H20Z" fill="#6bf3ce"/><path d="M95 30H111L100 48H84ZM81 56H98L75 96H58Z" fill="#ffd48a"/></svg>Trimly</b><small>Demostraci├│n interactiva</small></header>
+<main><div class="grid"><div><small>La experiencia de tu cliente</small><h1>Tu cliente reserva.<br><em>Tu agenda se actualiza.</em></h1>
+<p>Personaliza el ejemplo con el nombre de tu barber├¡a. Elige un servicio y una hora para ver c├│mo se actualiza tu agenda.</p>
 <label for="name">Nombre de ejemplo</label><input id="name" maxlength="48" value="Estudio Norte" autocomplete="off"></div>
-<section><small>Hoy · Alex</small><h2 id="shop">Estudio Norte</h2>
-<label for="service">Servicio</label><select id="service"><option>Corte clásico · S/ 30</option><option>Perfilado de barba · S/ 20</option><option>Corte y barba · S/ 45</option></select>
+<section><small>Hoy ┬À Alex</small><h2 id="shop">Estudio Norte</h2>
+<label for="service">Servicio</label><select id="service"><option data-price="30">Corte cl├ísico ┬À S/ 30</option><option data-price="20">Perfilado de barba ┬À S/ 20</option><option data-price="45">Corte y barba ┬À S/ 45</option></select>
 <label>Horarios disponibles</label><div class="row" id="hours"><button aria-pressed="true">10:00</button><button aria-pressed="false">11:00</button><button aria-pressed="false">12:00</button></div>
-<button id="book" class="cta">Simular reserva</button><output aria-live="polite" id="result">Solo una prueba. No se envían datos ni se cobra.</output></section></div>
-<section><div class="row"><h2>Agenda del negocio</h2><button id="reset">Reiniciar demo</button></div><div id="agenda" aria-live="polite"></div></section></main>
-<footer>Ejemplo independiente sin conexión a clientes, pagos ni citas reales. Los cambios se borran al recargar.</footer>
+<button id="book" class="cta">Simular reserva</button><output aria-live="polite" id="result">Solo una prueba. No se env├¡an datos ni se cobra.</output></section></div>
+<section><div class="row"><h2>Agenda del negocio</h2><small id="summary"></small><button id="reset">Reiniciar demo</button></div><div id="agenda" aria-live="polite"></div></section></main>
+<footer>Ejemplo independiente sin conexi├│n a clientes, pagos ni citas reales. Los cambios se borran al recargar.</footer>
 <script>
 const el=id=>document.getElementById(id)
 const slots=Array.from(el("hours").children)
 function choose(b){slots.forEach(s=>s.setAttribute("aria-pressed",String(s===b)));el("book").disabled=!b}
-function render(){el("agenda").replaceChildren();for(const s of slots){
+function render(){const used=slots.filter(b=>b.disabled);el("summary").textContent=used.length+" de 3 turnos ┬À S/ "+used.reduce((total,b)=>total+Number(b.dataset.amount),0)+" previstos";el("agenda").replaceChildren();for(const s of slots){
  const div=document.createElement("div"),time=document.createElement("b"),label=document.createElement(s.disabled?"strong":"span")
  div.className="row";time.textContent=s.textContent;label.textContent=s.dataset.service||"Disponible";div.append(time,label);el("agenda").append(div)
 }}
 slots.forEach(b=>b.onclick=()=>choose(b))
-el("name").oninput=e=>el("shop").textContent=e.target.value.trim()||"Mi barbería"
+el("name").oninput=e=>el("shop").textContent=e.target.value.trim()||"Mi barber├¡a"
 el("book").onclick=()=>{
  const s=slots.find(b=>b.getAttribute("aria-pressed")==="true")
  if(!s||s.disabled)return
- s.disabled=true;s.dataset.service=el("service").value;el("result").textContent="Reserva simulada a las "+s.textContent+". Revisa la agenda de abajo."
+ s.disabled=true;s.dataset.amount=el("service").selectedOptions[0].dataset.price;s.dataset.service=el("service").value;el("result").textContent="Reserva simulada a las "+s.textContent+". Revisa la agenda de abajo."
  choose(slots.find(b=>!b.disabled));render()
 }
-el("reset").onclick=()=>{slots.forEach(b=>{b.disabled=false;delete b.dataset.service});choose(slots[0]);render();el("result").textContent="Agenda de ejemplo reiniciada."}
+el("reset").onclick=()=>{el("name").value=el("shop").textContent="Estudio Norte";el("service").selectedIndex=0;slots.forEach(b=>{b.disabled=false;delete b.dataset.amount;delete b.dataset.service});choose(slots[0]);render();el("result").textContent="Agenda de ejemplo reiniciada."}
 render()
 </script></body></html>

@@ -1,0 +1,10 @@
+﻿[build]
+  command = "npm run db:generate && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[functions]
+  included_files = ["node_modules/.prisma/client/libquery_engine-*.so.node"]
