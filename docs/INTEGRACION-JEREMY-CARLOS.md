@@ -25,6 +25,16 @@ Se simuló la integración en una copia temporal de `carlos` con el commit remot
 
 El conflicto requiere acordar el comportamiento de ambas versiones antes de resolverlo. La combinación automática también necesita pruebas funcionales. La copia temporal se eliminó y no se creó una fusión en `carlos`.
 
+## Integración parcial de interfaz
+
+Se incorporaron de forma selectiva las mejoras visuales de `b75b65c` sobre `carlos`. Incluyen el editor y su vista previa, el comparador, la navegación pública, el panel comercial y la exportación estática de propuestas. Se conservaron los cambios locales de publicación y portabilidad al combinar los archivos compartidos.
+
+La entrega utiliza cambios de archivos y conserva la historia actual de `carlos`. Quedan fuera la página principal, la demo pública precompilada, la configuración de despliegue y los cambios de servidor de Jeremy. El conflicto de `src/app/api/public/launch/route.ts` sigue pendiente para una integración completa.
+
+La consulta remota mantuvo `feat/public-booking` en `b75b65c`. Las demás ramas remotas de Jeremy consultadas eran anteriores a ese commit. No se modificaron sus ramas.
+
+La combinación parcial pasó instalación limpia, generación de Prisma, TypeScript, ESLint, 184 pruebas funcionales y compilación de producción. Las suites especializadas de seguridad quedaron fuera de esta ejecución.
+
 ## Secuencia para integrar
 
 1. Acordar una rama de integración entre ambos colaboradores.

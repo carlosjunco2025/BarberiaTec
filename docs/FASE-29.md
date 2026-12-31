@@ -42,4 +42,5 @@ Para producción, acordar una ventana, verificar el respaldo y obtener autorizac
 - El adaptador se probó por HTTP contra S3rver local. Se verificaron escritura, lectura, conversión al respaldo portátil y eliminación de objetos de prueba.
 - Con PostgreSQL 16 temporal y S3rver se verificaron el registro de la carga, su confirmación, lectura, conversión portátil y limpieza mediante la cola.
 - Se ejecutó un respaldo completo con una imagen S3 local y se restauró en una segunda base temporal. La imagen restaurada quedó en PostgreSQL con los mismos bytes.
+- Se incorporaron mejoras visuales de Jeremy de forma selectiva y se verificó la combinación con 184 pruebas funcionales, TypeScript, ESLint y build. La integración completa sigue pendiente según `docs/INTEGRACION-JEREMY-CARLOS.md`.
 - La revisión de las capturas mostró imágenes externas pendientes de carga en algunas vistas. Se revisaron en Chrome el editor, el panel central y el aviso de publicación. Al pulsar Actualizar página, el aviso desapareció tras cargar la revisión nueva.
